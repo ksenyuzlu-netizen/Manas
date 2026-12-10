@@ -11,7 +11,7 @@
 | 6 | 2026-12-10 | Kaynak araştırması yapılmadan hiçbir şey yapılmaz | Kullanıcının kesin kuralı, hata yapmamak için |
 | 7 | 2026-12-10 | Ekip: tek kişi (kullanıcı) + Claude. Cihaz: yalnızca iPhone 16 Pro | Kullanıcının durumu |
 | 8 | 2026-12-10 | Kullanıcı sohbete dosya ve görsel ekleyebiliyor | Adım 0.5 |
-| 9 | 2026-12-10 | Kullanıcının Meshy kredisi var; 3D model üretiminde aday araç (Adım 8.1'de denenecek) | Adım 0.6 |
+| 9 | 2026-12-10 | Kullanıcının ücretli Meshy planı var; 3D model üretiminde aday araç (Adım 8.1'de denenecek). Ücretli planda tam ticari hak. | Adım 0.6 |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |

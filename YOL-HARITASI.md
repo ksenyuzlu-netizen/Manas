@@ -10,7 +10,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-**Aşama 0: Temel hazırlık.** Kalan: 0.6'daki Meshy plan sorusu ve Aşama 0 onay kapısı. Sonra Aşama 1: Kaynak araştırması.
+**Aşama 0: Temel hazırlık.** Tüm adımlar tamam, **onay kapısı bekleniyor.** Sonra Aşama 1: Kaynak araştırması.
 
 ---
 
@@ -22,7 +22,7 @@
 | 0.3 | İlk belgelerdeki yanlışların düzeltilmesi (Unity ve ekip varsayımı, "Aybalta Manas'ın silahı" hatası) | ✅ |
 | 0.4 | Hedef cihaz: **iPhone 16 Pro** (iOS sürümü ❓) → performans bütçesi | ✅ |
 | 0.5 | Dosya alışverişi: Kullanıcı sohbete dosya ekleyebiliyor. İlk 3D dosyada (Aşama 8) tekrar doğrulanacak. | ✅ |
-| 0.6 | Bütçe: Kullanıcının **Meshy kredisi** var. Plan türü (ücretsiz/ücretli) lisansı etkiliyor ❓ | ⏳ |
+| 0.6 | Bütçe: Kullanıcının **ücretli Meshy planı** var → üretilen modellerde tam ticari kullanım hakkı, isim belirtme zorunluluğu yok | ✅ |
 
 🔒 Onay kapısı
 
