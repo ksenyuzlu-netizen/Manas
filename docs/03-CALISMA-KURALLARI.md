@@ -10,12 +10,12 @@
    - Teknik kararlar (araçlar, iPhone uyumluluğu, performans, lisans, fiyat) güncel kaynaklarla kontrol edilir.
    - Kullanılan kaynaklar yazılır: önemli bulgular `YOL-HARITASI.md` içindeki "Araştırma notları" tablosuna eklenir.
    - Bir hata fark edilirse gizlenmez, hemen söylenir ve düzeltme önerilir.
-6. **Yol haritası:** Her çalışma `YOL-HARITASI.md` dosyasına bakılarak başlar ve orada durum güncellenerek biter.
 1. **Her büyük karar karar günlüğüne yazılır** (`04-KARAR-GUNLUGU.md`): ne, neden, tarih.
 2. **Önce prototip, sonra güzellik.** Bir mekanik gri kutuda eğlenceli değilse grafik onu kurtarmaz.
 3. **Küçük adımlar:** Her çalışma oturumunun sonunda depoda çalışan, test edilebilir bir şey olur.
 4. **Sen yönetmensin, ben ekibin teknik ve yaratıcı ortağıyım.** Önerilerim öneridir, son söz senindir.
 5. **Dürüst geri bildirim:** Bir fikir kapsamı patlatacaksa ya da mobilde çalışmayacaksa açıkça söylerim.
+6. **Yol haritası:** Her çalışma `YOL-HARITASI.md` dosyasına bakılarak başlar ve orada durum güncellenerek biter.
 
 ## Kültürel ve hukuki kurallar
 1. **Kültüre saygı:** Manas Destanı Kırgız halkının UNESCO listesindeki kültürel mirasıdır. Karikatürleştirmeyiz, aşağılamayız; kaynaklara (Radloff, Sagımbay Orozbakov ve Sayakbay Karalayev varyantları) dayanırız.
