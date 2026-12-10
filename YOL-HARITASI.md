@@ -1,0 +1,198 @@
+# 🗺️ YOL HARİTASI
+
+> **Her çalışmaya buradan başlarız, her çalışmayı burada bitiririz.**
+> Nerede olduğumuzu, ne yapıldığını ve sırada ne olduğunu bu sayfa söyler.
+
+## Nasıl kullanılır
+- Adımlar **sırayla** yapılır. Bir adım bitmeden sonrakine geçilmez.
+- Her aşamanın sonunda bir **🔒 Onay kapısı** vardır: Sen "tamam" demeden bir sonraki aşamaya geçilmez.
+- Her adım başlamadan önce **📚 Kaynak kontrolü** yapılır (bkz. [Çalışma Kuralları](docs/03-CALISMA-KURALLARI.md), Kural 0-B).
+- Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
+
+## 📍 ŞU AN NEREDEYİZ?
+**Aşama 0: Temel hazırlık.** Sıradaki adımlar: 0.3, 0.4, 0.5 ve 0.6
+
+---
+
+## AŞAMA 0: Temel hazırlık
+| # | Adım | Durum |
+|---|---|---|
+| 0.1 | Çalışma kuralları | ✅ |
+| 0.2 | Teknoloji kararı: web (Three.js, önce WebGL2), iPhone'da bağlantıyla test, sonra bulut derlemeyle App Store | ✅ |
+| 0.3 | İlk belgelerdeki yanlışların düzeltilmesi (Unity ve ekip varsayımı, "Aybalta Manas'ın silahı" hatası) | ⏳ |
+| 0.4 | Hedef cihaz: iPhone modeli ve iOS sürümü → performans bütçesi | ❓ |
+| 0.5 | Dosya alışverişi testi: Telefondan görsel/dosya nasıl gönderilecek? | ❓ |
+| 0.6 | Bütçe: Sadece ücretsiz araçlar mı, gerekirse ücretli yapay zekâ aracı mı? | ❓ |
+
+🔒 Onay kapısı
+
+## AŞAMA 1: Kaynak araştırması
+| # | Adım | Durum |
+|---|---|---|
+| 1.1 | Manas üçlemesinin (Manas, Semetey, Seytek) olay özeti | ⬜ |
+| 1.2 | Karakter, at, silah ve yer adlarının kaynaklarla doğrulanması | ⬜ |
+| 1.3 | Türk mitolojisi listesi: tanrılar, ruhlar, yaratıklar ve her birinin kaynağı | ⬜ |
+| 1.4 | Görsel referanslar: giysi, kalpak, zırh, yurt, at koşumu, balbal, keçe desenleri (şırdak, ala kiyiz) | ⬜ |
+| 1.5 | Kültürel hassasiyet listesi: Manas Kırgızistan'da milli ve kutsal sayılır, neyi yapmamalıyız? | ⬜ |
+
+**Çıktı:** `docs/arastirma/` klasöründe araştırma belgeleri · 🔒 Onay kapısı
+
+## AŞAMA 2: Hikâye
+| # | Adım | Durum |
+|---|---|---|
+| 2.1 | Ana fikir ve tema (tek paragraf) | ⬜ |
+| 2.2 | Kapsam: oyun süresi ve bölüm sayısı (tek kişilik proje için gerçekçi) | ⬜ |
+| 2.3 | Açılış sahnesi ve final | ⬜ |
+| 2.4 | Üç perdelik iskelet | ⬜ |
+| 2.5 | Bölüm bölüm akış: ne olur, hangi düşman, hangi yeni yetenek, oyuncu ne hisseder | ⬜ |
+| 2.6 | Ara sahneler (sinematikler) listesi | ⬜ |
+| 2.7 | Manasçı anlatıcı metinleri | ⬜ |
+| 2.8 | Diyalog dili: sade mi, destansı mı | ⬜ |
+
+🔒 Onay kapısı
+
+## AŞAMA 3: Karakterler
+| # | Adım | Durum |
+|---|---|---|
+| 3.1 | Karakter listesi ve önem sırası (oynanan, yoldaş, boss, düşman, yan karakter) | ⬜ |
+| 3.2 | Kimlik kartları: ad ve kaynağı, rol, kişilik, motivasyon, görünüş, kıyafet, silah, renk, ses | ⬜ |
+| 3.3 | Düşman ansiklopedisi (bestiary) | ⬜ |
+| 3.4 | Boss kartları | ⬜ |
+| 3.5 | Silahlar ve güçler (destana dayalı) | ⬜ |
+
+🔒 Onay kapısı
+
+## AŞAMA 4: Davranışlar ve oyun kuralları (önce yazılı)
+| # | Adım | Durum |
+|---|---|---|
+| 4.1 | Manas'ın hareket seti: yürüme, koşma, kaçınma, savuşturma, kombolar, bitirici, Kut gücü | ⬜ |
+| 4.2 | Dövüş kuralları: hasar, can, sersemletme, kaçınma zamanlaması, "süper zırh" | ⬜ |
+| 4.3 | Her düşmanın davranış şeması: fark etme, yaklaşma, uyarı işareti, saldırı, toparlanma, zayıf nokta | ⬜ |
+| 4.4 | Boss evreleri | ⬜ |
+| 4.5 | Yoldaş davranışı | ⬜ |
+| 4.6 | iPhone kontrol şeması: tuş yerleri, otomatik hedefleme | ⬜ |
+| 4.7 | Kamera kuralları | ⬜ |
+| 4.8 | İlerleme sistemi taslağı: yetenekler, ganimet | ⬜ |
+
+🔒 Onay kapısı
+
+## AŞAMA 5: Görsel üslup kararı
+| # | Adım | Durum |
+|---|---|---|
+| 5.1 | 3 stil önerisi ve küçük örnekler | ⬜ |
+| 5.2 | Renk paletleri (Yer, Yeraltı ve Gök için) | ⬜ |
+| 5.3 | Karakter oranları (gerçekçi mi, kahramanca abartılı mı) | ⬜ |
+| 5.4 | Stil kuralları belgesi | ⬜ |
+
+🔒 Onay kapısı
+
+## AŞAMA 6: Teknik altyapı
+| # | Adım | Durum |
+|---|---|---|
+| 6.1 | Proje iskeleti | ⬜ |
+| 6.2 | Her yeni sürümün iPhone'da açılacak bir bağlantıyla sana ulaşması | ⬜ |
+| 6.3 | Ekranda FPS ve performans göstergesi | ⬜ |
+| 6.4 | Dokunmatik kontrol sistemi | ⬜ |
+| 6.5 | Kayıt sisteminin temeli | ⬜ |
+
+🔒 Onay kapısı: "iPhone'umda açıldı ve akıcı çalışıyor"
+
+## AŞAMA 7: Boş ekranda aksiyon (karakterler basit bloklar, her adımda sen test edersin)
+| # | Adım | Durum |
+|---|---|---|
+| 7.1 | Hareket ve kamera | ⬜ |
+| 7.2 | Saldırılar ve vuruş hissi: kısa donma, ekran sarsıntısı, ses | ⬜ |
+| 7.3 | Kaçınma ve savuşturma | ⬜ |
+| 7.4 | İlk düşman türü | ⬜ |
+| 7.5 | Diğer düşmanlar, tek tek | ⬜ |
+| 7.6 | Boss'lar, tek tek | ⬜ |
+| 7.7 | Kut gücü ve yoldaş | ⬜ |
+| 7.8 | İlk zorluk ayarı | ⬜ |
+
+🔒 **BÜYÜK ONAY KAPISI: "Dövüş tamam"**
+
+## AŞAMA 8: Gerçek karakter modelleri
+| # | Adım | Durum |
+|---|---|---|
+| 8.1 | Model üretim yolu: (a) yapay zekâ ile görselden 3D, (b) ücretsiz modellerin uyarlanması, (c) kodla stilize modeller. Önce küçük deneme ve karşılaştırma. | ⬜ |
+| 8.2 | Konsept görseller (yapay zekâ görsel araçları için komutları Claude yazar) | ⬜ |
+| 8.3 | Manas: model, animasyonlar, oyuna yerleştirme, test | ⬜ |
+| 8.4 | Diğer karakterler, sırayla | ⬜ |
+| 8.5 | Performans kontrolü | ⬜ |
+
+🔒 Onay kapısı
+
+## AŞAMA 9: Mekân planı
+| # | Adım | Durum |
+|---|---|---|
+| 9.1 | Hikâyeye göre mekân listesi | ⬜ |
+| 9.2 | Her bölümün kuşbakışı haritası: yollar, savaş alanları, gizli yerler, bulmacalar | ⬜ |
+| 9.3 | Zamanlama: ne zaman ne çıkacak (düşman dalgaları, ara sahneler) | ⬜ |
+| 9.4 | Bölümü bloklarla kurup oynamak | ⬜ |
+
+🔒 Onay kapısı
+
+## AŞAMA 10: Mekân nesneleri
+| # | Adım | Durum |
+|---|---|---|
+| 10.1 | Nesne listesi: yurt, balbal, kurgan, kaya, ağaç, köprü… (tekrar kullanılabilir parçalar) | ⬜ |
+| 10.2 | Zemin, gökyüzü, uzak dağlar | ⬜ |
+| 10.3 | Nesneleri üretip bölüm bölüm yerleştirme | ⬜ |
+| 10.4 | Performans kontrolü | ⬜ |
+
+🔒 Onay kapısı
+
+## AŞAMA 11: Sinematik cila
+| # | Adım | Durum |
+|---|---|---|
+| 11.1 | Işık: her bölümün günün hangi saatinde geçtiği, gölgeler | ⬜ |
+| 11.2 | Atmosfer: sis, toz, hava durumu | ⬜ |
+| 11.3 | Renk düzenleme, parlama (bloom), vinyet | ⬜ |
+| 11.4 | Efektler: vuruş, yıldırım, büyü | ⬜ |
+| 11.5 | Ara sahneler ve kamera hareketleri | ⬜ |
+| 11.6 | Arayüz: menüler, yazı tipi, Türk motifleri | ⬜ |
+
+🔒 Onay kapısı
+
+## AŞAMA 12: Ses ve müzik
+| # | Adım | Durum |
+|---|---|---|
+| 12.1 | Ses efektleri | ⬜ |
+| 12.2 | Müzik: komuz, kopuz, davul (lisansı temiz kaynaklardan) | ⬜ |
+| 12.3 | Anlatıcı sesi: senin sesin, yapay zekâ sesi ya da seslendirme sanatçısı | ⬜ |
+| 12.4 | Ses dengesi (miksaj) | ⬜ |
+
+🔒 Onay kapısı
+
+## AŞAMA 13: Test
+| # | Adım | Durum |
+|---|---|---|
+| 13.1 | Baştan sona oynama | ⬜ |
+| 13.2 | Zorluk dengesi | ⬜ |
+| 13.3 | Hata ayıklama | ⬜ |
+| 13.4 | Farklı iPhone'larda deneme | ⬜ |
+| 13.5 | 3–5 kişiye oynatıp gözlem | ⬜ |
+
+🔒 Onay kapısı
+
+## AŞAMA 14: Yayın
+| # | Adım | Durum |
+|---|---|---|
+| 14.1 | İsim, logo, ikon, mağaza görselleri, fragman | ⬜ |
+| 14.2 | Oyunu bulut derlemeyle uygulamaya dönüştürme | ⬜ |
+| 14.3 | Apple Geliştirici hesabı (yıllık 99 $), gizlilik politikası, yaş derecesi | ⬜ |
+| 14.4 | TestFlight ile kapalı test | ⬜ |
+| 14.5 | App Store başvurusu | ⬜ |
+| 14.6 | (İsteğe bağlı) Google Play | ⬜ |
+
+---
+
+## 📚 Araştırma notları (planı etkileyen bulgular)
+| Tarih | Bulgu | Etkisi | Kaynak |
+|---|---|---|---|
+| 2026-12-10 | Akademik kaynaklar aybaltayı Bakay ve Almambet ile ilişkilendiriyor, Manas ile değil. Manas'la anılanlar: kılıcı Ach Albars, atı Ak Kula, şahini Ak Şumkar. "Ak Kelte" genelde tüfek olarak geçiyor ama doğrulanmadı. | Adım 0.3 ve 1.2 | [DergiPark](https://dergipark.org.tr/tr/download/article-file/2128309), [Teke Dergisi](https://tekedergisi.com/DergiPdfDetay.aspx?ID=3823), [Orexca](https://www.orexca.com/kyrgyzstan/legends/manas.htm) |
+| 2026-12-10 | iOS 26 Safari WebGPU destekliyor, ama 2026 başında iOS'ta WebGPU hata raporları vardı. | Önce WebGL2 ile başla | [web.dev](https://web.dev/blog/webgpu-supported-major-browsers), [WebKit hata kaydı](https://bugs.webkit.org/show_bug.cgi?id=301627) |
+| 2026-12-10 | Mobilde asıl darboğaz çizim komutu sayısı (draw call) ve bellek. iPhone'da bellek dolunca sayfa çöker. | Performans bütçesi (0.4, 8.5, 10.4) | [three.js forum](https://discourse.threejs.org/t/issues-with-complex-scene-on-ios/46356) |
+| 2026-12-10 | iPhone Safari titreşimi desteklemiyor. Uygulama hâlinde eklenebilir. | Aşama 14 | — |
+| 2026-12-10 | Görselden 3D model ve otomatik iskelet çıkaran yapay zekâ araçları var (Meshy, Tripo vb.). Kalite kendi karakterlerimizle test edilmeli. | Adım 8.1 | [Meshy](https://www.meshy.ai/features/ai-auto-rigging), [Krea](https://www.krea.ai/blog/best-ai-3d-model-generators-2026) |
+| 2026-12-10 | Mac olmadan iOS uygulaması bulut derleme servisleriyle yapılabilir. | Adım 14.2 | [Capawesome](https://capawesome.io/solutions/build-without-mac/), [Capgo](https://capgo.app/blog/capacitor-ios-development-without-mac-faq/) |

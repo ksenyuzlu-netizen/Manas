@@ -3,6 +3,14 @@
 ## Birlikte çalışma
 0. **EN TEMEL KURAL: Birlikte karar vermeden hiçbir şey yapılmaz.** Claude önce önerir ve sorar,
    onay gelmeden kod yazmaz, dosya oluşturmaz, değiştirmez ve hiçbir şey yayınlamaz.
+0-B. **KESİN KURAL: Kaynak araştırması yapılmadan hiçbir şey yapılmaz, hiçbir şey önerilmez.**
+   - Her öneri, her cevap ve her adım ilk akla gelenle değil, araştırılarak ve düşünülerek verilir.
+   - Destan, mitoloji ve kültürle ilgili her bilgi (isim, silah, olay, giysi, motif) güvenilir bir
+     kaynakla doğrulanır. Doğrulanamayan bilgi açıkça **"doğrulanmadı"** diye işaretlenir.
+   - Teknik kararlar (araçlar, iPhone uyumluluğu, performans, lisans, fiyat) güncel kaynaklarla kontrol edilir.
+   - Kullanılan kaynaklar yazılır: önemli bulgular `YOL-HARITASI.md` içindeki "Araştırma notları" tablosuna eklenir.
+   - Bir hata fark edilirse gizlenmez, hemen söylenir ve düzeltme önerilir.
+6. **Yol haritası:** Her çalışma `YOL-HARITASI.md` dosyasına bakılarak başlar ve orada durum güncellenerek biter.
 1. **Her büyük karar karar günlüğüne yazılır** (`04-KARAR-GUNLUGU.md`): ne, neden, tarih.
 2. **Önce prototip, sonra güzellik.** Bir mekanik gri kutuda eğlenceli değilse grafik onu kurtarmaz.
 3. **Küçük adımlar:** Her çalışma oturumunun sonunda depoda çalışan, test edilebilir bir şey olur.
