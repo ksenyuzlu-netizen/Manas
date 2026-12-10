@@ -10,7 +10,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-**Aşama 0: Temel hazırlık.** Tüm adımlar tamam, **onay kapısı bekleniyor.** Sonra Aşama 1: Kaynak araştırması.
+**Aşama 1: Kaynak araştırması.** Aşama 0 ✅ onaylandı. Şu an: Adım 1.1 (Manas üçlemesinin olay özeti).
 
 ---
 
@@ -24,12 +24,12 @@
 | 0.5 | Dosya alışverişi: Kullanıcı sohbete dosya ekleyebiliyor. İlk 3D dosyada (Aşama 8) tekrar doğrulanacak. | ✅ |
 | 0.6 | Bütçe: Kullanıcının **ücretli Meshy planı** var → üretilen modellerde tam ticari kullanım hakkı, isim belirtme zorunluluğu yok | ✅ |
 
-🔒 Onay kapısı
+🔒 Onay kapısı ✅ (2026-12-10)
 
 ## AŞAMA 1: Kaynak araştırması
 | # | Adım | Durum |
 |---|---|---|
-| 1.1 | Manas üçlemesinin (Manas, Semetey, Seytek) olay özeti | ⬜ |
+| 1.1 | Manas üçlemesinin (Manas, Semetey, Seytek) olay özeti | ⏳ |
 | 1.2 | Karakter, at, silah ve yer adlarının kaynaklarla doğrulanması | ⬜ |
 | 1.3 | Türk mitolojisi listesi: tanrılar, ruhlar, yaratıklar ve her birinin kaynağı | ⬜ |
 | 1.4 | Görsel referanslar: giysi, kalpak, zırh, yurt, at koşumu, balbal, keçe desenleri (şırdak, ala kiyiz) | ⬜ |
@@ -114,7 +114,7 @@
 ## AŞAMA 8: Gerçek karakter modelleri
 | # | Adım | Durum |
 |---|---|---|
-| 8.1 | Model üretim yolu: (a) yapay zekâ ile görselden 3D, (b) ücretsiz modellerin uyarlanması, (c) kodla stilize modeller. Önce küçük deneme ve karşılaştırma. | ⬜ |
+| 8.1 | Model üretim yolu: (a) yapay zekâ ile görselden 3D, (b) ücretsiz modellerin uyarlanması, (c) kodla stilize modeller. Önce küçük deneme ve karşılaştırma. **Not:** Meshy API kurulumu bu adımda, o günün güncel bilgisiyle yapılacak (API anahtarı güvenli formla, sohbete yazılmadan; Pro planda API anahtarı olup olmadığı hesapta kontrol edilecek). **Kural:** Her Meshy üretiminden önce ne üretileceği ve kaç kredi tutacağı söylenip onay alınır. | ⬜ |
 | 8.2 | Konsept görseller (yapay zekâ görsel araçları için komutları Claude yazar) | ⬜ |
 | 8.3 | Manas: model, animasyonlar, oyuna yerleştirme, test | ⬜ |
 | 8.4 | Diğer karakterler, sırayla | ⬜ |
