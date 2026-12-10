@@ -1,6 +1,8 @@
 # Çalışma Kurallarımız
 
 ## Birlikte çalışma
+0. **EN TEMEL KURAL: Birlikte karar vermeden hiçbir şey yapılmaz.** Claude önce önerir ve sorar,
+   onay gelmeden kod yazmaz, dosya oluşturmaz, değiştirmez ve hiçbir şey yayınlamaz.
 1. **Her büyük karar karar günlüğüne yazılır** (`04-KARAR-GUNLUGU.md`): ne, neden, tarih.
 2. **Önce prototip, sonra güzellik.** Bir mekanik gri kutuda eğlenceli değilse grafik onu kurtarmaz.
 3. **Küçük adımlar:** Her çalışma oturumunun sonunda depoda çalışan, test edilebilir bir şey olur.
