@@ -23,23 +23,16 @@
 3. **Lisans temizliği:** Her asset'in (model, ses, font, yapay zekâ çıktısı) kaynağı ve lisansı `assets/LISANSLAR.md` dosyasına yazılır.
 
 ## Teknik kurallar
-- **Motor:** Unity 6 LTS, URP · **Dil:** C# · **Sürüm kontrolü:** Git + Git LFS
-- **Klasör yapısı (Unity):**
-  ```
-  Assets/_Manas/
-    Art/ (Characters, Environments, VFX, UI)
-    Audio/
-    Code/ (Combat, Player, AI, UI, Core)
-    Prefabs/  Scenes/  ScriptableObjects/
-  ```
-- **İsimlendirme:** İngilizce kod (`PlayerCombatController`), Türkçe oyun içi metin yerelleştirme dosyalarında
-- **Performans bütçesi (orta segment telefon):**
-  - 60 FPS hedef / en az 30 FPS
-  - Sahne başına en fazla ~150 draw call
-  - Kahraman modeli en fazla ~25 bin üçgen, düşmanlar 5–12 bin
-  - Uygulama ilk indirme boyutu en fazla 200 MB, gerisi bölüm bazlı indirme
-- **Dallar:** `main` her zaman çalışır durumda; özellikler ayrı dallarda geliştirilir.
+- **Teknoloji:** Web, Three.js (önce WebGL2, WebGPU sonra değerlendirilecek) · **Dil:** JavaScript · **Sürüm kontrolü:** Git (GitHub)
+- **Geliştirme:** Kodu Claude bulutta yazar. Kullanıcı her sürümü iPhone'da bir bağlantıyla açıp test eder. Bilgisayar gerekmez.
+- **Klasör yapısı:** Adım 6.1'de araştırılıp birlikte belirlenecek.
+- **İsimlendirme:** Kod İngilizce (`PlayerCombat`), oyun içi metinler Türkçe dil dosyalarında
+- **Performans bütçesi (ana cihaz iPhone 16 Pro, TASLAK):** Kesin rakamlar Adım 6.3'te gerçek cihazda ölçülerek belirlenecek.
+  - Hedef 60 FPS, en az 30 FPS
+  - **En büyük risk bellek:** iOS Safari, sekme başına telefonun fiziksel belleğinden çok daha düşük bir sınır uygular. Aşılırsa sayfa çöker ve yeniden yüklenir. Doku boyutları ve model sayısı bu yüzden sıkı tutulacak.
+  - Çizim komutu (draw call) sayısı düşük tutulacak: tekrar eden nesneler birleştirilecek veya örneklenecek (instancing).
+- **Dallar:** Ana dal her zaman çalışır durumda tutulur.
 
 ## Kalite çıtası ("bitti" ne demek?)
-Bir özellik ancak şu durumda bitmiştir: gerçek telefonda test edildi, performans bütçesini aşmıyor,
+Bir özellik ancak şu durumda bitmiştir: kullanıcının iPhone'unda test edildi, performans bütçesini aşmıyor,
 karar günlüğünde ve belgelerde güncel.

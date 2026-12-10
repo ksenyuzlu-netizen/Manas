@@ -9,12 +9,14 @@
 | 4 | 2026-12-10 | Teknoloji: web (Three.js, önce WebGL2), iPhone'da bağlantıyla test, sonra bulut derlemeyle App Store | Tek geliştirici ve yalnızca iPhone var, bilgisayar yok |
 | 5 | 2026-12-10 | Çalışma sırası: YOL-HARITASI.md içindeki 15 aşama, her aşamanın sonunda onay kapısı | Birlikte belirlendi |
 | 6 | 2026-12-10 | Kaynak araştırması yapılmadan hiçbir şey yapılmaz | Kullanıcının kesin kuralı, hata yapmamak için |
+| 7 | 2026-12-10 | Ekip: tek kişi (kullanıcı) + Claude. Cihaz: yalnızca iPhone 16 Pro | Kullanıcının durumu |
+| 8 | 2026-12-10 | Kullanıcı sohbete dosya ve görsel ekleyebiliyor | Adım 0.5 |
+| 9 | 2026-12-10 | Kullanıcının Meshy kredisi var; 3D model üretiminde aday araç (Adım 8.1'de denenecek) | Adım 0.6 |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
 |---|---|---|
 | B | İş modeli | Perde I ücretsiz, tam oyun tek seferlik ücret |
-| C | Ekip ve bütçe: yalnız mı, ekip var mı, kaynak ayırabilecek misin? | — |
 | D | Görsel stil: stilize gerçekçilik mi, daha çizgisel/boyanmış bir stil mi? | Stilize gerçekçilik |
 | E | Ana silah: Balta mı, kılıç mı, mızrak mı? | Balta + yay, II. perdede mızrak |
 | F | Oyun adı | "Manas: Gök Tengri'nin Kılıcı" (çalışma adı) |

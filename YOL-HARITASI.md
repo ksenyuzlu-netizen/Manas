@@ -10,7 +10,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-**Aşama 0: Temel hazırlık.** Sıradaki adımlar: 0.3, 0.4, 0.5 ve 0.6
+**Aşama 0: Temel hazırlık.** Kalan: 0.6'daki Meshy plan sorusu ve Aşama 0 onay kapısı. Sonra Aşama 1: Kaynak araştırması.
 
 ---
 
@@ -19,10 +19,10 @@
 |---|---|---|
 | 0.1 | Çalışma kuralları | ✅ |
 | 0.2 | Teknoloji kararı: web (Three.js, önce WebGL2), iPhone'da bağlantıyla test, sonra bulut derlemeyle App Store | ✅ |
-| 0.3 | İlk belgelerdeki yanlışların düzeltilmesi (Unity ve ekip varsayımı, "Aybalta Manas'ın silahı" hatası) | ⏳ |
-| 0.4 | Hedef cihaz: iPhone modeli ve iOS sürümü → performans bütçesi | ❓ |
-| 0.5 | Dosya alışverişi testi: Telefondan görsel/dosya nasıl gönderilecek? | ❓ |
-| 0.6 | Bütçe: Sadece ücretsiz araçlar mı, gerekirse ücretli yapay zekâ aracı mı? | ❓ |
+| 0.3 | İlk belgelerdeki yanlışların düzeltilmesi (Unity ve ekip varsayımı, "Aybalta Manas'ın silahı" hatası) | ✅ |
+| 0.4 | Hedef cihaz: **iPhone 16 Pro** (iOS sürümü ❓) → performans bütçesi | ✅ |
+| 0.5 | Dosya alışverişi: Kullanıcı sohbete dosya ekleyebiliyor. İlk 3D dosyada (Aşama 8) tekrar doğrulanacak. | ✅ |
+| 0.6 | Bütçe: Kullanıcının **Meshy kredisi** var. Plan türü (ücretsiz/ücretli) lisansı etkiliyor ❓ | ⏳ |
 
 🔒 Onay kapısı
 
@@ -196,3 +196,6 @@
 | 2026-12-10 | iPhone Safari titreşimi desteklemiyor. Uygulama hâlinde eklenebilir. | Aşama 14 | — |
 | 2026-12-10 | Görselden 3D model ve otomatik iskelet çıkaran yapay zekâ araçları var (Meshy, Tripo vb.). Kalite kendi karakterlerimizle test edilmeli. | Adım 8.1 | [Meshy](https://www.meshy.ai/features/ai-auto-rigging), [Krea](https://www.krea.ai/blog/best-ai-3d-model-generators-2026) |
 | 2026-12-10 | Mac olmadan iOS uygulaması bulut derleme servisleriyle yapılabilir. | Adım 14.2 | [Capawesome](https://capawesome.io/solutions/build-without-mac/), [Capgo](https://capgo.app/blog/capacitor-ios-development-without-mac-faq/) |
+| 2026-12-10 | iOS Safari sekme başına bellek sınırı uygular. iPhone 16 Pro dahil yeni iPhone'larda ağır WebGL sayfalarının bellek aşımıyla kapandığı raporlar var. | Performans bütçesi, Adım 6.3 | [WebKit hata kaydı 1](https://bugs.webkit.org/show_bug.cgi?id=253172), [WebKit hata kaydı 2](https://bugs.webkit.org/show_bug.cgi?id=282379), [three.js forum](https://discourse.threejs.org/t/safari-any-web-browser-crash-on-iphone-when-use-webgl/81629) |
+| 2026-12-10 | Meshy: Ücretsiz plandaki modeller CC BY 4.0 lisanslı (ticari kullanım serbest ama isim belirtmek zorunlu). Ücretli planlarda tam ticari hak. Ücretsiz planda indirme sınırları olabilir (kaynaklar çelişkili). | Adım 0.6, 8.1, lisans kaydı | [Meshy fiyatlandırma](https://docs.meshy.ai/webapp/pricing), [Meshy planları](https://help.meshy.ai/en/articles/12062933-meshy-pricing-plans-free-pro-studio-enterprise) |
+| 2026-12-10 | Meshy'nin otomatik iskelet ve animasyon özelliği var, ayrıca bir API'si var (web uygulaması ile API kredilerinin ayrı olup olmadığı *doğrulanmadı*). meshy-7 modeli 31 Aralık 2026'da emekliye ayrılıyor. | Adım 8.1 | [Meshy API fiyat](https://docs.meshy.ai/api/pricing), [Rigging & Animation](https://docs.meshy.ai/api/rigging-and-animation), [Değişiklik günlüğü](https://docs.meshy.ai/api/changelog) |
