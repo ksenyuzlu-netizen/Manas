@@ -1,0 +1,35 @@
+# Çalışma Kurallarımız
+
+## Birlikte çalışma
+1. **Her büyük karar karar günlüğüne yazılır** (`04-KARAR-GUNLUGU.md`): ne, neden, tarih.
+2. **Önce prototip, sonra güzellik.** Bir mekanik gri kutuda eğlenceli değilse grafik onu kurtarmaz.
+3. **Küçük adımlar:** Her çalışma oturumunun sonunda depoda çalışan, test edilebilir bir şey olur.
+4. **Sen yönetmensin, ben ekibin teknik ve yaratıcı ortağıyım.** Önerilerim öneridir, son söz senindir.
+5. **Dürüst geri bildirim:** Bir fikir kapsamı patlatacaksa ya da mobilde çalışmayacaksa açıkça söylerim.
+
+## Kültürel ve hukuki kurallar
+1. **Kültüre saygı:** Manas Destanı Kırgız halkının UNESCO listesindeki kültürel mirasıdır. Karikatürleştirmeyiz, aşağılamayız; kaynaklara (Radloff, Sagımbay Orozbakov ve Sayakbay Karalayev varyantları) dayanırız.
+2. **Kopya yok:** Başka oyunlardan karakter, silah tasarımı, arayüz veya müzik kopyalamayız. Tür ve mekanik ilhamı serbest, görünüm ve kimlik bize özgü.
+3. **Lisans temizliği:** Her asset'in (model, ses, font, yapay zekâ çıktısı) kaynağı ve lisansı `assets/LISANSLAR.md` dosyasına yazılır.
+
+## Teknik kurallar
+- **Motor:** Unity 6 LTS, URP · **Dil:** C# · **Sürüm kontrolü:** Git + Git LFS
+- **Klasör yapısı (Unity):**
+  ```
+  Assets/_Manas/
+    Art/ (Characters, Environments, VFX, UI)
+    Audio/
+    Code/ (Combat, Player, AI, UI, Core)
+    Prefabs/  Scenes/  ScriptableObjects/
+  ```
+- **İsimlendirme:** İngilizce kod (`PlayerCombatController`), Türkçe oyun içi metin yerelleştirme dosyalarında
+- **Performans bütçesi (orta segment telefon):**
+  - 60 FPS hedef / en az 30 FPS
+  - Sahne başına en fazla ~150 draw call
+  - Kahraman modeli en fazla ~25 bin üçgen, düşmanlar 5–12 bin
+  - Uygulama ilk indirme boyutu en fazla 200 MB, gerisi bölüm bazlı indirme
+- **Dallar:** `main` her zaman çalışır durumda; özellikler ayrı dallarda geliştirilir.
+
+## Kalite çıtası ("bitti" ne demek?)
+Bir özellik ancak şu durumda bitmiştir: gerçek telefonda test edildi, performans bütçesini aşmıyor,
+karar günlüğünde ve belgelerde güncel.
