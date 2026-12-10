@@ -29,7 +29,7 @@
 ## AŞAMA 1: Kaynak araştırması
 | # | Adım | Durum |
 |---|---|---|
-| 1.1 | Manas üçlemesinin (Manas, Semetey, Seytek) olay özeti | ⏳ |
+| 1.1 | Manas üçlemesinin (Manas, Semetey, Seytek) olay özeti → [taslak](docs/arastirma/1.1-manas-uclemesi-ozet.md), onay bekliyor | ⏳ |
 | 1.2 | Karakter, at, silah ve yer adlarının kaynaklarla doğrulanması | ⬜ |
 | 1.3 | Türk mitolojisi listesi: tanrılar, ruhlar, yaratıklar ve her birinin kaynağı | ⬜ |
 | 1.4 | Görsel referanslar: giysi, kalpak, zırh, yurt, at koşumu, balbal, keçe desenleri (şırdak, ala kiyiz) | ⬜ |
