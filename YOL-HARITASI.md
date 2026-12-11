@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1 ✅ ve Aşama 2 ✅ onaylandı. Aşama 3 adımları ✅ ve oyunun adı (Karar #25) ✅ bitti. Şu an: **Aşama 3 onay kapısı** bekleniyor.
+Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kuralları**, Adım 4.1 (Manas'ın hareket seti).
 
 ---
 
@@ -71,7 +71,7 @@ Aşama 1 ✅ ve Aşama 2 ✅ onaylandı. Aşama 3 adımları ✅ ve oyunun adı 
 | 3.4 | Boss kartları → Karar #23, [v1](docs/karakterler/3.4-patron-kartlari.md), onaylandı (2026-12-11) | ✅ |
 | 3.5 | Silahlar ve güçler (destana dayalı) → Karar #24, [v1](docs/karakterler/3.5-silahlar-ve-gucler.md), onaylandı (2026-12-11) | ✅ |
 
-🔒 Onay kapısı
+🔒 Onay kapısı ✅ (2026-12-11)
 
 ## AŞAMA 4: Davranışlar ve oyun kuralları (önce yazılı)
 | # | Adım | Durum |
