@@ -22,6 +22,7 @@
 | 17 | 2026-12-11 | **Ara sahneler:** 14 sahne, her biri en fazla 1 dk, ilk izlemeden sonra atlanabilir. Karma yapı: manasçı perdeleri (boyalı görsel ve ses) ile duygusal doruklarda kısa 3D sahneler. | Mobilde dikkat süresi ve tek kişinin animasyon yükü ([2.6](hikaye/2.6-ara-sahneler.md)). Kullanıcı onayladı. |
 | 18 | 2026-12-11 | **Manasçı:** çerçeve, perdeler ve seyrek kısa oyun içi sözler. Oyuncu ölünce "Manas orada düşmedi, bir daha dinle" diye kendini düzeltir. Şiirli bölümler 7–8 heceli ve ses tekrarlı, özgün dizeler; destandan alıntı gibi sunulmaz. | Destanın ölçüsü (K3) ve Bastion örneği ([2.7](hikaye/2.7-manasci-metinleri.md)). Kullanıcı onayladı. |
 | 19 | 2026-12-11 | **Diyalog dili:** sade Türkçe, hafif destan tadıyla (yiğit, er, han, yurt...). Şiirli dil yalnızca manasçıda. Metinler Türkçe, ileride İngilizce altyazı. Manasçının Kırgızca seslendirilmesi Aşama 12'de konuşulacak. | Okunaklılık ve "hafif dokunuş" ilkesi ([2.8](hikaye/2.8-diyalog-dili.md)). Kullanıcı onayladı. |
+| 20 | 2026-12-11 | **Karakter kademeleri:** A (Manas, Almambet, Akkula), B patronlar (Albarstı, kızıl tilki, Makel, Kocacaş), C sahne (Kanıkey, Konurbay, manasçı, Sırgak, Çubak, Sarala, Akşumkar), D yalnızca perde çizimi. Yaklaşık 15 adet 3D model. Konurbay'la dövüş yok. | Tek kişinin model ve animasyon yükü ([3.1](karakterler/3.1-karakter-listesi.md)). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
