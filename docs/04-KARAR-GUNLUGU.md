@@ -29,6 +29,7 @@
 | 24 | 2026-12-11 | **Silahlar:** ana silah aybalta (fırlatma yok), özel atış Akkelte, pasif zırh Akkübe (ok işlemez, tüfek işler). Güçler: Akşumkar, hava taşı, gizlenme, Kırk Çilten. Karar E kapandı. 1.2'deki aybalta notu düzeltildi. | Karalayev tam metni ([3.5](karakterler/3.5-silahlar-ve-gucler.md)). Kullanıcı onayladı. |
 | 25 | 2026-12-11 | **Oyunun adı: "Kökcal"** (Manas'ın destandaki lakabı, "boz yeleli kurt"). Alt başlık: "Büyük Sefer Destanı". Ana adda kahraman adları (Manas vb.) kullanılmayacak. Karar F kapandı. | Kırgızistan'ın Aralık 2025 usulü kahraman adlarını marka olarak sınırlıyor (1.5'e eklendi). "Kökcal" adıyla oyun bulunamadı. Yayından önce hukukçuya sorulacak. Kullanıcı onayladı. |
 | 26 | 2026-12-11 | **Hareket seti:** 4 tuş (Vuruş, Kaçınma, Savuşturma, Güç), otomatik hedefleme, aybaltayla savuşturma (kalkan yok), iki kombo, Kut göstergesi ve Kırk Çilten. Balta fırlatma ve Spartan Rage benzeri mod yok. | Mobil kontrol ilkeleri ve animasyon yükü ([4.1](oynanis/4.1-hareket-seti.md)). Kullanıcı onayladı. |
+| 27 | 2026-12-11 | **Dövüş kuralları:** kımız tulumuyla iyileşme (3 yudum), denge çubuğu ve sendeleme, kaçınma ~0,4 sn, savuşturma ~0,25 sn, beyaz/kızıl uyarı, Akkübe oklara karşı, sık kayıt noktası, 3 zorluk. Sayılar testte ayarlanacak. | Dokunmatik gecikme ve tür örnekleri ([4.2](oynanis/4.2-dovus-kurallari.md)). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
