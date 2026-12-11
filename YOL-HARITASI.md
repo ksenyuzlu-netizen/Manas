@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kuralları**, Adım 4.3 (düşman davranışları).
+Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kuralları**, Adım 4.4 (patron evreleri).
 
 ---
 
@@ -78,7 +78,7 @@ Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kural
 |---|---|---|
 | 4.1 | Manas'ın hareket seti: yürüme, koşma, kaçınma, savuşturma, kombolar, bitirici, Kut gücü → Karar #26, [v1](docs/oynanis/4.1-hareket-seti.md), onaylandı (2026-12-11) | ✅ |
 | 4.2 | Dövüş kuralları: hasar, can, sersemletme, kaçınma zamanlaması, "süper zırh" → Karar #27, [v1](docs/oynanis/4.2-dovus-kurallari.md), onaylandı (2026-12-11) | ✅ |
-| 4.3 | Her düşmanın davranış şeması: fark etme, yaklaşma, uyarı işareti, saldırı, toparlanma, zayıf nokta | ⬜ |
+| 4.3 | Her düşmanın davranış şeması: fark etme, yaklaşma, uyarı işareti, saldırı, toparlanma, zayıf nokta → Karar #28, [v1](docs/oynanis/4.3-dusman-davranislari.md), onaylandı (2026-12-11) | ✅ |
 | 4.4 | Boss evreleri | ⬜ |
 | 4.5 | Yoldaş davranışı | ⬜ |
 | 4.6 | iPhone kontrol şeması: tuş yerleri, otomatik hedefleme | ⬜ |
