@@ -31,6 +31,7 @@
 | 26 | 2026-12-11 | **Hareket seti:** 4 tuş (Vuruş, Kaçınma, Savuşturma, Güç), otomatik hedefleme, aybaltayla savuşturma (kalkan yok), iki kombo, Kut göstergesi ve Kırk Çilten. Balta fırlatma ve Spartan Rage benzeri mod yok. | Mobil kontrol ilkeleri ve animasyon yükü ([4.1](oynanis/4.1-hareket-seti.md)). Kullanıcı onayladı. |
 | 27 | 2026-12-11 | **Dövüş kuralları:** kımız tulumuyla iyileşme (3 yudum), denge çubuğu ve sendeleme, kaçınma ~0,4 sn, savuşturma ~0,25 sn, beyaz/kızıl uyarı, Akkübe oklara karşı, sık kayıt noktası, 3 zorluk. Sayılar testte ayarlanacak. | Dokunmatik gecikme ve tür örnekleri ([4.2](oynanis/4.2-dovus-kurallari.md)). Kullanıcı onayladı. |
 | 28 | 2026-12-11 | **Düşman davranışları:** ortak 6 adımlı şema; aynı anda en fazla 2 saldıran, ekranda en fazla 6 düşman; gözcülerde 4 aşamalı şüphe göstergesi. | Okunaklılık, telefon performansı ve gizlenme tasarımı kaynakları ([4.3](oynanis/4.3-dusman-davranislari.md)). Kullanıcı onayladı. |
+| 29 | 2026-12-11 | **Patron evreleri:** canla geçiş (%66, %33; tilki ve Kocacaş'ta olayla), her aşama başında kayıt, kısa geçiş sahnesi, aşama rolleri tanıtım/ustalık/birleşim. | Kayıt ve boss tasarımı kaynakları ([4.4](oynanis/4.4-patron-evreleri.md)). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
