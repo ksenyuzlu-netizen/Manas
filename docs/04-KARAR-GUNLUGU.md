@@ -12,6 +12,7 @@
 | 7 | 2026-12-10 | Ekip: tek kişi (kullanıcı) + Claude. Cihaz: yalnızca iPhone 16 Pro | Kullanıcının durumu |
 | 8 | 2026-12-10 | Kullanıcı sohbete dosya ve görsel ekleyebiliyor | Adım 0.5 |
 | 9 | 2026-12-10 | Kullanıcının ücretli Meshy planı var; 3D model üretiminde aday araç (Adım 8.1'de denenecek). Ücretli planda tam ticari hak. | Adım 0.6 |
+| 10 | 2026-12-11 | **Hikâye yönü: A yolu: "Manas ve Almambet: Büyük Sefer".** Oynanan kahraman Manas, yoldaşı kan kardeşi Almambet. Ayrıntılar Aşama 2'de, Aşama 1 araştırması bittikten sonra. B (Seytek ve Külçoro) ve C (özgün hikâye) ileride devam oyunu adayı. | Kahraman Manas olur, destanın en güçlü bölümü, God of War tarzı iki kişilik yoldaşlık. Kullanıcı seçti. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |

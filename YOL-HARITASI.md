@@ -39,7 +39,7 @@
 | # | Adım | Durum |
 |---|---|---|
 | 1.1 | Manas üçlemesinin (Manas, Semetey, Seytek) olay özeti → [taslak v2, tam metin kaynaklarla](docs/arastirma/1.1-manas-uclemesi-ozet.md), onay bekliyor | ⏳ |
-| 1.2 | Karakter, at, silah ve yer adlarının kaynaklarla doğrulanması | ⬜ |
+| 1.2 | Karakter, at, silah ve yer adlarının kaynaklarla doğrulanması (öncelik: Manas, Almambet, Büyük Sefer'deki kişiler, silahlar ve atlar) | ⬜ |
 | 1.3 | Türk mitolojisi listesi: tanrılar, ruhlar, yaratıklar ve her birinin kaynağı | ⬜ |
 | 1.4 | Görsel referanslar: giysi, kalpak, zırh, yurt, at koşumu, balbal, keçe desenleri (şırdak, ala kiyiz) | ⬜ |
 | 1.5 | Kültürel hassasiyet listesi: Manas Kırgızistan'da milli ve kutsal sayılır, neyi yapmamalıyız? | ⬜ |
@@ -49,6 +49,7 @@
 ## AŞAMA 2: Hikâye
 | # | Adım | Durum |
 |---|---|---|
+| 2.0 | **Hikâye yönü seçildi: A yolu, "Manas ve Almambet: Büyük Sefer"** (Karar #10). Not: GDD'deki eski "Erlik Semetey'i kaçırır" kurgusu bu karara göre Aşama 2'de yeniden yazılacak. | ✅ |
 | 2.1 | Ana fikir ve tema (tek paragraf) | ⬜ |
 | 2.2 | Kapsam: oyun süresi ve bölüm sayısı (tek kişilik proje için gerçekçi) | ⬜ |
 | 2.3 | Açılış sahnesi ve final | ⬜ |
