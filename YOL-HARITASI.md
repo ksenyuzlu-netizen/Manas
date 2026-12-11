@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-**Aşama 1: Kaynak araştırması.** Aşama 0 ✅ onaylandı. Adım 1.1 ✅. Şu an: Adım 1.2 (adların, silahların ve atların kaynaklarla doğrulanması).
+**Aşama 1: Kaynak araştırması.** Aşama 0 ✅ onaylandı. Adım 1.1 ✅, 1.2 ✅. Şu an: Adım 1.3 (Türk mitolojisi listesi).
 
 ---
 
@@ -39,8 +39,8 @@
 | # | Adım | Durum |
 |---|---|---|
 | 1.1 | Manas üçlemesinin (Manas, Semetey, Seytek) olay özeti → [v2, kaynaklarla](docs/arastirma/1.1-manas-uclemesi-ozet.md), onaylandı (2026-12-11) | ✅ |
-| 1.2 | Karakter, at, silah ve yer adlarının kaynaklarla doğrulanması (öncelik: Manas, Almambet, Büyük Sefer'deki kişiler, silahlar ve atlar) → [taslak v1](docs/arastirma/1.2-adlar-silahlar-atlar.md), onay bekliyor | ⏳ |
-| 1.3 | Türk mitolojisi listesi: tanrılar, ruhlar, yaratıklar ve her birinin kaynağı | ⬜ |
+| 1.2 | Karakter, at, silah ve yer adlarının kaynaklarla doğrulanması (öncelik: Manas, Almambet, Büyük Sefer'deki kişiler, silahlar ve atlar) → [v1](docs/arastirma/1.2-adlar-silahlar-atlar.md), onaylandı (2026-12-11) | ✅ |
+| 1.3 | Türk mitolojisi listesi: tanrılar, ruhlar, yaratıklar ve her birinin kaynağı | ⏳ |
 | 1.4 | Görsel referanslar: giysi, kalpak, zırh, yurt, at koşumu, balbal, keçe desenleri (şırdak, ala kiyiz) | ⬜ |
 | 1.5 | Kültürel hassasiyet listesi: Manas Kırgızistan'da milli ve kutsal sayılır, neyi yapmamalıyız? (İlke kararlaştırıldı: düşmanlar gerçek halklar olarak gösterilmeyecek, Karar #11) | ⬜ |
 
