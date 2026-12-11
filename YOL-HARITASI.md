@@ -29,7 +29,7 @@
 ## AŞAMA 1: Kaynak araştırması
 | # | Adım | Durum |
 |---|---|---|
-| 1.1 | Manas üçlemesinin (Manas, Semetey, Seytek) olay özeti → [taslak](docs/arastirma/1.1-manas-uclemesi-ozet.md), onay bekliyor | ⏳ |
+| 1.1 | Manas üçlemesinin (Manas, Semetey, Seytek) olay özeti → [taslak v2, tam metin kaynaklarla](docs/arastirma/1.1-manas-uclemesi-ozet.md), onay bekliyor | ⏳ |
 | 1.2 | Karakter, at, silah ve yer adlarının kaynaklarla doğrulanması | ⬜ |
 | 1.3 | Türk mitolojisi listesi: tanrılar, ruhlar, yaratıklar ve her birinin kaynağı | ⬜ |
 | 1.4 | Görsel referanslar: giysi, kalpak, zırh, yurt, at koşumu, balbal, keçe desenleri (şırdak, ala kiyiz) | ⬜ |
@@ -199,3 +199,7 @@
 | 2026-12-10 | iOS Safari sekme başına bellek sınırı uygular. iPhone 16 Pro dahil yeni iPhone'larda ağır WebGL sayfalarının bellek aşımıyla kapandığı raporlar var. | Performans bütçesi, Adım 6.3 | [WebKit hata kaydı 1](https://bugs.webkit.org/show_bug.cgi?id=253172), [WebKit hata kaydı 2](https://bugs.webkit.org/show_bug.cgi?id=282379), [three.js forum](https://discourse.threejs.org/t/safari-any-web-browser-crash-on-iphone-when-use-webgl/81629) |
 | 2026-12-10 | Meshy: Ücretsiz plandaki modeller CC BY 4.0 lisanslı (ticari kullanım serbest ama isim belirtmek zorunlu). Ücretli planlarda tam ticari hak. Ücretsiz planda indirme sınırları olabilir (kaynaklar çelişkili). | Adım 0.6, 8.1, lisans kaydı | [Meshy fiyatlandırma](https://docs.meshy.ai/webapp/pricing), [Meshy planları](https://help.meshy.ai/en/articles/12062933-meshy-pricing-plans-free-pro-studio-enterprise) |
 | 2026-12-10 | Meshy'nin otomatik iskelet ve animasyon özelliği var, ayrıca bir API'si var (web uygulaması ile API kredilerinin ayrı olup olmadığı *doğrulanmadı*). meshy-7 modeli 31 Aralık 2026'da emekliye ayrılıyor. | Adım 8.1 | [Meshy API fiyat](https://docs.meshy.ai/api/pricing), [Rigging & Animation](https://docs.meshy.ai/api/rigging-and-animation), [Değişiklik günlüğü](https://docs.meshy.ai/api/changelog) |
+| 2026-12-11 | Ağ izni verildi (16 kaynak site); 13 kaynağın tam metni okundu. | Aşama 1'in tamamı | Ortam ayarı |
+| 2026-12-11 | Manasçılar büyük ihtimalle **çalgısız** anlatır (TDV "kopuz" diyor, Wikipedia EN/KY çalgısız diyor). GDD'deki "komuz eşliğinde" ifadesi düzeltilmeli. | Anlatıcı tasarımı, GDD | [1.1 belgesi](docs/arastirma/1.1-manas-uclemesi-ozet.md) K1, K4, K6 |
+| 2026-12-11 | Destanın kendisinde tek gözlü dev (Makel/Malgun), dağ oynatan dev (Madıkan), kuğuya dönüşen Ayçürök, büyücü Almambet var. Tengri/Umay/Erlik bu kaynaklarda geçmiyor. | Aşama 2–3 | 1.1 belgesi |
+| 2026-12-11 | Manas'ın iki ayrı UNESCO kaydı var (Çin 2009, Kırgızistan 2013); düşmanlar gerçek halklar olduğu için siyasi hassasiyet yüksek. | Adım 1.5 | 1.1 belgesi K5, K6 |
