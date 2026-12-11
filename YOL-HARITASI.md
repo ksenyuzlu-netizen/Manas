@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1 ✅ onaylandı. Şu an: **Aşama 2: Hikâye**, Adım 2.8 (diyalog dili).
+Aşama 1 ✅ onaylandı. Aşama 2 adımları ✅ bitti. Şu an: **Aşama 2 onay kapısı** bekleniyor.
 
 ---
 
@@ -58,7 +58,7 @@ Aşama 1 ✅ onaylandı. Şu an: **Aşama 2: Hikâye**, Adım 2.8 (diyalog dili)
 | 2.5 | Bölüm bölüm akış: ne olur, hangi düşman, hangi yeni yetenek, oyuncu ne hisseder → Karar #16, [v1](docs/hikaye/2.5-bolum-bolum-akis.md), onaylandı (2026-12-11) | ✅ |
 | 2.6 | Ara sahneler (sinematikler) listesi → Karar #17, [v1](docs/hikaye/2.6-ara-sahneler.md), onaylandı (2026-12-11) | ✅ |
 | 2.7 | Manasçı anlatıcı metinleri → Karar #18, [v1](docs/hikaye/2.7-manasci-metinleri.md), onaylandı (2026-12-11) | ✅ |
-| 2.8 | Diyalog dili: sade mi, destansı mı | ⬜ |
+| 2.8 | Diyalog dili: sade mi, destansı mı → Karar #19, [v1](docs/hikaye/2.8-diyalog-dili.md), onaylandı (2026-12-11) | ✅ |
 
 🔒 Onay kapısı
 
