@@ -25,6 +25,7 @@
 | 20 | 2026-12-11 | **Karakter kademeleri:** A (Manas, Almambet, Akkula), B patronlar (Albarstı, kızıl tilki, Makel, Kocacaş), C sahne (Kanıkey, Konurbay, manasçı, Sırgak, Çubak, Sarala, Akşumkar), D yalnızca perde çizimi. Yaklaşık 15 adet 3D model. Konurbay'la dövüş yok. | Tek kişinin model ve animasyon yükü ([3.1](karakterler/3.1-karakter-listesi.md)). Kullanıcı onayladı. |
 | 21 | 2026-12-11 | **Kimlik kartları:** Manas beyaz ve altın, Almambet altın ve kırmızı, Kocacaş yeşil. **Dev'in adı Malgun** (Makel değil). **Akşumkar Bölüm 2'ye alındı** (Albarstı'yı yalnızca kartal görür). Kızıl tilki Esen Han'ın gözcüsü. Açalbars Manas'ın kılıcı değil. Karar #16'yı günceller. | Karalayev tam metni ve Albarstı makaleleri ([3.2](karakterler/3.2-kimlik-kartlari.md)). Kullanıcı onayladı. |
 | 22 | 2026-12-11 | **Sıradan düşmanlar:** at yağmacıları, kurtlar, gözcüler, kalkanlı mızrakçı, okçu/tüfekçi. Ejderha sahnesi Bölüm 3'te cesaret anı. Beejin'de sur ve hendek. Kanışay ileride. | Rol tabanlı düşman tasarımı ve Karalayev metni ([3.3](karakterler/3.3-dusman-ansiklopedisi.md)). Kullanıcı onayladı. |
+| 23 | 2026-12-11 | **Patronlar:** Albarstı öldürülmez, saçı kesilip bağlanır. Kızıl tilki: gizlenme, hava taşı ve at üstünde kovalamaca. Malgun: kırk gözcü, göze vuruş; son vuruş Almambet'te. Kocacaş: Manas onu Akkelte ile vurur. | Karalayev metni ve Albarstı makaleleri ([3.4](karakterler/3.4-patron-kartlari.md)). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
