@@ -43,7 +43,7 @@
 | 1.3 | Türk mitolojisi listesi: tanrılar, ruhlar, yaratıklar ve her birinin kaynağı → [v1](docs/arastirma/1.3-turk-mitolojisi-listesi.md), onaylandı (2026-12-11) | ✅ |
 | 1.4 | Görsel referanslar: giysi, kalpak, zırh, yurt, at koşumu, balbal, keçe desenleri (şırdak, ala kiyiz) → [taslak v1](docs/arastirma/1.4-gorsel-referanslar.md) ve [telefon panosu](https://claude.ai/artifact/WbCfitFZFdkTmRm7W5pHWF), onaylandı (2026-12-11) | ✅ |
 | 1.4b | Mekân ve ortam: destan coğrafyası, Büyük Sefer güzergâhı, dönem, iklim (sıcaklık, kar, sis), doğa (dağ, orman, mağara, çöl), yaşantı (göç, yiyecek, şölen) → [v1](docs/arastirma/1.4b-mekan-ve-ortam.md), onaylandı (2026-12-11) | ✅ |
-| 1.5 | Kültürel hassasiyet listesi: Manas Kırgızistan'da milli ve kutsal sayılır, neyi yapmamalıyız? (İlke kararlaştırıldı: düşmanlar gerçek halklar olarak gösterilmeyecek, Karar #11) | ⏳ |
+| 1.5 | Kültürel hassasiyet listesi: Manas Kırgızistan'da milli ve kutsal sayılır, neyi yapmamalıyız? (İlke kararlaştırıldı: düşmanlar gerçek halklar olarak gösterilmeyecek, Karar #11) → [taslak v1](docs/arastirma/1.5-kulturel-hassasiyet.md), onay bekliyor | ⏳ |
 
 **Çıktı:** `docs/arastirma/` klasöründe araştırma belgeleri · 🔒 Onay kapısı
 
