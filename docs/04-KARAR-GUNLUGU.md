@@ -17,6 +17,7 @@
 | 12 | 2026-12-11 | **Ana tema: Kardeşlik** ("Kardeş kandan değil, seçimden doğar"), **anlatım çerçevesi: Hafıza** (bir manasçının ağzından; "Kahraman ölür, hikâyesi yaşar"). "Zaferin bedeli" duygusu Almambet'in ölümüyle doğal olarak gelir. | Kırgızistan'ın UNESCO dosyasındaki halkların kardeşliği vurgusu, Karar #11 ve manasçılığa saygı (1.5). Kullanıcı seçti. |
 | 13 | 2026-12-11 | **Kapsam: 5 bölüm, toplam 2–3 saat** (Talas, Altay geçidi, Kobuldu-Urkun-Sayas, Sarı-Bel, Pekin ve dönüş). Bölümler 10–15 dakikalık parçalara bölünür. Kural: önce bu kapsamla bitir, gerekirse güncellemeyle 8 bölüme büyüt. | Tek kişilik proje; ilk bölümün yapım süresi kesin ölçüyü verecek ([2.2](hikaye/2.2-kapsam.md)). Kullanıcı onayladı. |
 | 14 | 2026-12-11 | **Açılış:** manasçının yurdu → Kökötöy'ün aşı (öğretici) → Maaniker kavgası (ilk dövüş) → sefer kararı. **Final:** Konurbay'ın hilesi namazda, uzaktan ve oynanamaz, mızrak inmeden kararan ekran → dönüş → Semetey'in emaneti → ölüm → kümbez → manasçı. | Mobilde hızlı başlangıç, kaynağa sadakat, 1.5 madde 6 ([2.3](hikaye/2.3-acilis-ve-final.md)). Kullanıcı onayladı. |
+| 15 | 2026-12-11 | **Üç perde:** I Kuruluş (Bölüm 1), II Yolculuk (Bölüm 2–4, orta nokta Makel), III Bedel (Bölüm 5). **Düşman kişilerdir:** Konurbay (baş düşman), Esen Han, Kocacaş, Makel. Ordunun adı "Esen Han'ın ordusu", etnik iz taşımaz. Şehrin oyundaki adı **Beejin**. | Kaynağa sadakat ve Karar #11 ([2.4](hikaye/2.4-uc-perdelik-iskelet.md)). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
