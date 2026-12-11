@@ -33,9 +33,9 @@ Talas'ın hanı Manas, kan kardeşi Almambet ve kırk yiğitle Altay'ın karlar�
 | Perde | Bölüm | Olay | Duygu |
 |---|---|---|---|
 | I. Kuruluş | 1. Talas | Kökötöy'ün aşı (öğretici), at yağması, sefer kararı, Kanıkey'e veda | Güç ve ait olma |
-| II. Yolculuk | 2. Altay | 40 günlük kar yolu, Albarstı, Almambet'in yada taşı | Zorluk ve güven |
+| II. Yolculuk | 2. Altay | 40 günlük kar yolu, Albarstı, Almambet'in hava taşı, Akşumkar | Zorluk ve güven |
 | | 3. Kobuldu · Urkun · Sayas | Keşif, kılık değiştirme, kızıl tilki | Gerilim ve zekâ |
-| | 4. Sarı-Bel | Makel (tek gözlü dev); Beejin görünür (orta nokta) | Doruk ve kardeşlik |
+| | 4. Sarı-Bel | Malgun (tek gözlü dev); Beejin görünür (orta nokta) | Doruk ve kardeşlik |
 | III. Bedel | 5. Beejin ve dönüş | Zafer, Konurbay'ın bağışlanması, Kocacaş, Almambet'in ölümü, final | Zafer, sonra yas |
 
 Ayrıntılı akış: [2.4](hikaye/2.4-uc-perdelik-iskelet.md), [2.5](hikaye/2.5-bolum-bolum-akis.md) (Karar #15, #16).
@@ -47,12 +47,12 @@ Ayrıntılı akış: [2.4](hikaye/2.4-uc-perdelik-iskelet.md), [2.5](hikaye/2.5-
 Kaynak: [2.3](hikaye/2.3-acilis-ve-final.md) (Karar #14).
 
 ### 4.4 Düşman, ara sahneler, dil
-- **Düşman:** Kişilerdir, halklar değil. Konurbay, Esen Han, Kocacaş, Makel. Ordunun adı "Esen Han'ın ordusu". Şehrin adı Beejin. (Karar #11, #15)
+- **Düşman:** Kişilerdir, halklar değil. Konurbay, Esen Han, Kocacaş, Malgun. Ordunun adı "Esen Han'ın ordusu". Şehrin adı Beejin. (Karar #11, #15)
 - **Ara sahneler:** 14 sahne, her biri en fazla 1 dk, atlanabilir. Manasçı perdeleri ve kısa 3D sahneler. ([2.6](hikaye/2.6-ara-sahneler.md), Karar #17)
 - **Dil:** Sade Türkçe ve hafif destan tadı; şiirli dil yalnızca manasçıda. ([2.8](hikaye/2.8-diyalog-dili.md), Karar #19)
 
 ## 5. Karakterler (kaynak: Manas Destanı ve genel Türk mitolojisi)
-> ⚠️ **ESKİ TASLAK:** Bu tablo Aşama 1 araştırmasından önce yazıldı. Bir kısmı artık geçersiz: Erlik ve Umay hikâyede yok (1.3, Karar #10); Tepegöz yerine Makel geliyor. Aşama 3'te (Karakterler) baştan yazılacak.
+> ⚠️ **ESKİ TASLAK:** Bu tablo Aşama 1 araştırmasından önce yazıldı. Bir kısmı artık geçersiz: Erlik ve Umay hikâyede yok (1.3, Karar #10); Tepegöz yerine Malgun geliyor. Aşama 3'te (Karakterler) baştan yazılacak.
 
 | Karakter | Rol | Not |
 |---|---|---|
@@ -83,7 +83,7 @@ Keşfet → Savaş → Ganimet / Kut topla → Yurtta yükselt → Daha güçlü
 - **Silahlar: KARAR VERİLMEDİ.** Adım 1.2'de kaynaklarla doğrulanacak, Adım 3.5'te birlikte seçilecek.
   - ⚠️ Düzeltme: Bu belgenin ilk sürümünde "Aybalta"yı Manas'ın silahı olarak yazmıştım. Bu yanlıştı.
     Akademik kaynaklar aybaltayı Bakay ve Almambet ile ilişkilendiriyor.
-  - Kaynaklarda Manas'la anılanlar: kılıcı **Ach Albars**, atı **Ak Kula**, şahini **Ak Şumkar**.
+  - Kaynaklarda Manas'la anılanlar: kılıcı ~~**Ach Albars**~~ → Karalayev metninde **Zulpukor** (3.2), atı **Ak Kula**, şahini **Ak Şumkar**.
     **Ak Kelte** genelde tüfek olarak geçiyor, *doğrulanmadı*. Mızrak destanda önemli bir silah, adı *doğrulanmadı*.
 - **Kut göstergesi:** Vurdukça dolar. Dolunca **"Tengri Öfkesi"** modu: yıldırım tabanlı süper saldırılar
 - **Börü Çağrısı:** Kısa süreli bozkurt ruhu çağırma (yetenek ağacıyla gelişir)

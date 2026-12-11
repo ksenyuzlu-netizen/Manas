@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1 ✅ ve Aşama 2 ✅ onaylandı. Şu an: **Aşama 3: Karakterler**, Adım 3.2 (kimlik kartları).
+Aşama 1 ✅ ve Aşama 2 ✅ onaylandı. Şu an: **Aşama 3: Karakterler**, Adım 3.3 (düşman ansiklopedisi).
 
 ---
 
@@ -66,7 +66,7 @@ Aşama 1 ✅ ve Aşama 2 ✅ onaylandı. Şu an: **Aşama 3: Karakterler**, Adı
 | # | Adım | Durum |
 |---|---|---|
 | 3.1 | Karakter listesi ve önem sırası (oynanan, yoldaş, boss, düşman, yan karakter) → Karar #20, [v1](docs/karakterler/3.1-karakter-listesi.md), onaylandı (2026-12-11) | ✅ |
-| 3.2 | Kimlik kartları: ad ve kaynağı, rol, kişilik, motivasyon, görünüş, kıyafet, silah, renk, ses | ⬜ |
+| 3.2 | Kimlik kartları: ad ve kaynağı, rol, kişilik, motivasyon, görünüş, kıyafet, silah, renk, ses → Karar #21, [v1](docs/karakterler/3.2-kimlik-kartlari.md), onaylandı (2026-12-11) | ✅ |
 | 3.3 | Düşman ansiklopedisi (bestiary) | ⬜ |
 | 3.4 | Boss kartları | ⬜ |
 | 3.5 | Silahlar ve güçler (destana dayalı) | ⬜ |

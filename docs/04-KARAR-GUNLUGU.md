@@ -23,6 +23,7 @@
 | 18 | 2026-12-11 | **Manasçı:** çerçeve, perdeler ve seyrek kısa oyun içi sözler. Oyuncu ölünce "Manas orada düşmedi, bir daha dinle" diye kendini düzeltir. Şiirli bölümler 7–8 heceli ve ses tekrarlı, özgün dizeler; destandan alıntı gibi sunulmaz. | Destanın ölçüsü (K3) ve Bastion örneği ([2.7](hikaye/2.7-manasci-metinleri.md)). Kullanıcı onayladı. |
 | 19 | 2026-12-11 | **Diyalog dili:** sade Türkçe, hafif destan tadıyla (yiğit, er, han, yurt...). Şiirli dil yalnızca manasçıda. Metinler Türkçe, ileride İngilizce altyazı. Manasçının Kırgızca seslendirilmesi Aşama 12'de konuşulacak. | Okunaklılık ve "hafif dokunuş" ilkesi ([2.8](hikaye/2.8-diyalog-dili.md)). Kullanıcı onayladı. |
 | 20 | 2026-12-11 | **Karakter kademeleri:** A (Manas, Almambet, Akkula), B patronlar (Albarstı, kızıl tilki, Makel, Kocacaş), C sahne (Kanıkey, Konurbay, manasçı, Sırgak, Çubak, Sarala, Akşumkar), D yalnızca perde çizimi. Yaklaşık 15 adet 3D model. Konurbay'la dövüş yok. | Tek kişinin model ve animasyon yükü ([3.1](karakterler/3.1-karakter-listesi.md)). Kullanıcı onayladı. |
+| 21 | 2026-12-11 | **Kimlik kartları:** Manas beyaz ve altın, Almambet altın ve kırmızı, Kocacaş yeşil. **Dev'in adı Malgun** (Makel değil). **Akşumkar Bölüm 2'ye alındı** (Albarstı'yı yalnızca kartal görür). Kızıl tilki Esen Han'ın gözcüsü. Açalbars Manas'ın kılıcı değil. Karar #16'yı günceller. | Karalayev tam metni ve Albarstı makaleleri ([3.2](karakterler/3.2-kimlik-kartlari.md)). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
