@@ -1,12 +1,11 @@
-# Oyun Tasarım Belgesi (GDD) — v0.2 Taslak
+# Oyun Tasarım Belgesi (GDD) — v0.3 Taslak
 
 > ⚠️ Bu belge erken bir taslaktır. Hikâye, karakterler ve mekanikler Aşama 1–4'te kaynak araştırmasıyla
 > yeniden ele alınacak. İçerideki her şey öneri niteliğindedir, kesinleşmiş karar değildir.
 > Kesin kararlar için [Karar Günlüğü](04-KARAR-GUNLUGU.md), sıra için [Yol Haritası](../YOL-HARITASI.md).
 
 ## 1. Tek cümlelik özet
-Tengri'nin seçtiği bozkır kahramanı Manas, oğlu Semetey'i kurtarmak ve Erlik Han'ın yeraltından
-taşan karanlığını durdurmak için Gök, Yer ve Yeraltı olmak üzere üç âlemi aşar.
+Talas'ın hanı Manas, kan kardeşi Almambet ve kırk yiğitle Altay'ın karlarından Beejin'in surlarına uzanan Büyük Sefer'e çıkar; sefer kazanılır ama bedeli kardeşini ve kendi canını alır. Bütün bunları yaşlı bir manasçı anlatır. *(v0.3: Aşama 2 kararlarına göre yeniden yazıldı, Karar #10–#19.)*
 
 ## 2. Tasarım sütunları (her kararı bunlara göre tartarız)
 1. **Ağır ve anlamlı dövüş:** Her vuruşta ağırlık hissedilmeli: vuruş durması (hit-stop), kamera sarsıntısı, kan/toz efekti.
@@ -22,24 +21,39 @@ taşan karanlığını durdurmak için Gök, Yer ve Yeraltı olmak üzere üç �
 - **Diller:** Türkçe (seslendirme), İngilizce altyazı; ileride Kırgızca, Kazakça, Azerice
 
 ## 4. Hikâye
+> v0.3: Bu bölüm Aşama 2 kararlarıyla (#12–#19) yeniden yazıldı. Ayrıntılar `docs/hikaye/` klasöründe. Eski "Erlik Semetey'i kaçırır / üç âlem" kurgusu Karar #10 ile kaldırıldı.
 
-### 4.1 Çerçeve anlatı
-Oyun bir yurtta, ocak başında yaşlı bir **manasçının** destanı çalgısız, ezgili söylemesiyle açılır. *(Düzeltme: manasçılar destanı çalgı eşliği olmadan söyler; eski taslakta yanlışlıkla "komuz eşliğinde" yazıyordu. Kaynak: 1.1 araştırma özeti.)*
-Bölüm geçişleri bu anlatıcının sesiyle yapılır. Oyuncu öldüğünde anlatıcı "Hayır, öyle olmadı..."
-der ve sahne geri sarılır. Ölümü hikâyenin içine yerleştiren, akılda kalan bir imza.
+### 4.1 Tema ve çerçeve
+- **Tema:** "Kardeş kandan değil, seçimden doğar; kahraman ölür, hikâyesi yaşar." ([2.1](hikaye/2.1-ana-fikir-ve-tema.md), Karar #12)
+- **Çerçeve:** Yurtta, ocak başında yaşlı bir manasçı destanı çalgısız, ezgili sesiyle söyler. Oyuncu ölünce manasçı "Yok… Manas orada düşmedi. Bir daha dinle." der. ([2.7](hikaye/2.7-manasci-metinleri.md), Karar #18)
 
-### 4.2 Üç perdelik yapı (taslak)
-| Perde | Âlem | Olay | Duygu |
+### 4.2 Kapsam ve üç perde
+5 bölüm, toplam yaklaşık 2,5 saat; bölümler 10–15 dakikalık parçalara bölünür (Karar #13).
+
+| Perde | Bölüm | Olay | Duygu |
 |---|---|---|---|
-| I | **Yer** (Bozkır, Ala-Too dağları) | Erlik'in kara kamları obayı basar, Semetey kaçırılır. Manas, Kırk Çoro ile yola çıkar. | Öfke, kayıp |
-| II | **Yeraltı** (Erlik'in dokuz katı) | Manas, Umay Ana'nın rehberliğinde yeraltına iner. Sadık dostu Almambet'in sırrı açığa çıkar. | Şüphe, yalnızlık |
-| III | **Gök** (Tengri'nin katları, Ülgen'in sarayı) | Manas, Tulpar'ı Ak Kula ile göğe yükselir. Son yüzleşme: babalık mı, intikam mı? | Fedakârlık, kabul |
+| I. Kuruluş | 1. Talas | Kökötöy'ün aşı (öğretici), at yağması, sefer kararı, Kanıkey'e veda | Güç ve ait olma |
+| II. Yolculuk | 2. Altay | 40 günlük kar yolu, Albarstı, Almambet'in yada taşı | Zorluk ve güven |
+| | 3. Kobuldu · Urkun · Sayas | Keşif, kılık değiştirme, kızıl tilki | Gerilim ve zekâ |
+| | 4. Sarı-Bel | Makel (tek gözlü dev); Beejin görünür (orta nokta) | Doruk ve kardeşlik |
+| III. Bedel | 5. Beejin ve dönüş | Zafer, Konurbay'ın bağışlanması, Kocacaş, Almambet'in ölümü, final | Zafer, sonra yas |
 
-### 4.3 Ana tema
-**"Güç mü, töre mi?"** Manas destandaki gibi yenilmez bir savaşçıdır ama oğluna bıraktığı şey
-kılıcı değil töresi (değerleri) olmalı. Final, Semetey'e gücü değil bilgeliği devretmek üzerine kurulu.
+Ayrıntılı akış: [2.4](hikaye/2.4-uc-perdelik-iskelet.md), [2.5](hikaye/2.5-bolum-bolum-akis.md) (Karar #15, #16).
+
+### 4.3 Açılış ve final
+- **Açılış:** Manasçı → Kökötöy'ün aşı → Maaniker kavgası ve at yağması → sefer kararı.
+- **Final:** Konurbay'ın hilesi şafakta, uzaktan ve oynanamaz bir sahneyle gösterilir; mızrak inmeden ekran kararır → Talas'a dönüş → Semetey'in emaneti → ölüm → kümbez → manasçının son sözü.
+
+Kaynak: [2.3](hikaye/2.3-acilis-ve-final.md) (Karar #14).
+
+### 4.4 Düşman, ara sahneler, dil
+- **Düşman:** Kişilerdir, halklar değil. Konurbay, Esen Han, Kocacaş, Makel. Ordunun adı "Esen Han'ın ordusu". Şehrin adı Beejin. (Karar #11, #15)
+- **Ara sahneler:** 14 sahne, her biri en fazla 1 dk, atlanabilir. Manasçı perdeleri ve kısa 3D sahneler. ([2.6](hikaye/2.6-ara-sahneler.md), Karar #17)
+- **Dil:** Sade Türkçe ve hafif destan tadı; şiirli dil yalnızca manasçıda. ([2.8](hikaye/2.8-diyalog-dili.md), Karar #19)
 
 ## 5. Karakterler (kaynak: Manas Destanı ve genel Türk mitolojisi)
+> ⚠️ **ESKİ TASLAK:** Bu tablo Aşama 1 araştırmasından önce yazıldı. Bir kısmı artık geçersiz: Erlik ve Umay hikâyede yok (1.3, Karar #10); Tepegöz yerine Makel geliyor. Aşama 3'te (Karakterler) baştan yazılacak.
+
 | Karakter | Rol | Not |
 |---|---|---|
 | **Manas** | Oynanan kahraman | Kırk boyu birleştiren han. Yaşlanmaya başlamış, öfkesini dizginlemeye çalışan bir baba. |
@@ -95,7 +109,7 @@ Keşfet → Savaş → Ganimet / Kut topla → Yurtta yükselt → Daha güçlü
 
 ### 6.5 Dünya yapısı
 - **Yarı açık bölgeler** (tam açık dünya değil; mobilde performans ve odak için)
-- Her perde 1 ana merkez + 4–6 bölüm
+- ~~Her perde 1 ana merkez + 4–6 bölüm~~ → Karar #13: toplam 5 bölüm (Aşama 4–6'da ayrıntılanacak)
 - Gizli kurganlar, balbal bulmacaları, isteğe bağlı bosslar (Albastı Kraliçesi vb.)
 - Ak Kula ile bozkırda at sürme ve at üstünde dövüş
 

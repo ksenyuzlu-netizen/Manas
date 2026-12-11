@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1 ✅ onaylandı. Aşama 2 adımları ✅ bitti. Şu an: **Aşama 2 onay kapısı** bekleniyor.
+Aşama 1 ✅ ve Aşama 2 ✅ onaylandı. Şu an: **Aşama 3: Karakterler**, Adım 3.1 (karakter listesi ve önem sırası).
 
 ---
 
@@ -60,7 +60,7 @@ Aşama 1 ✅ onaylandı. Aşama 2 adımları ✅ bitti. Şu an: **Aşama 2 onay 
 | 2.7 | Manasçı anlatıcı metinleri → Karar #18, [v1](docs/hikaye/2.7-manasci-metinleri.md), onaylandı (2026-12-11) | ✅ |
 | 2.8 | Diyalog dili: sade mi, destansı mı → Karar #19, [v1](docs/hikaye/2.8-diyalog-dili.md), onaylandı (2026-12-11) | ✅ |
 
-🔒 Onay kapısı
+🔒 Onay kapısı ✅ (2026-12-11)
 
 ## AŞAMA 3: Karakterler
 | # | Adım | Durum |
