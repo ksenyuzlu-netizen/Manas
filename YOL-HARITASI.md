@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1 ✅ onaylandı. Şu an: **Aşama 2: Hikâye**, Adım 2.2 (kapsam: oyun süresi ve bölüm sayısı).
+Aşama 1 ✅ onaylandı. Şu an: **Aşama 2: Hikâye**, Adım 2.3 (açılış sahnesi ve final).
 
 ---
 
@@ -52,7 +52,7 @@ Aşama 1 ✅ onaylandı. Şu an: **Aşama 2: Hikâye**, Adım 2.2 (kapsam: oyun 
 |---|---|---|
 | 2.0 | **Hikâye yönü seçildi: A yolu, "Manas ve Almambet: Büyük Sefer"** (Karar #10). Not: GDD'deki eski "Erlik Semetey'i kaçırır" kurgusu bu karara göre Aşama 2'de yeniden yazılacak. | ✅ |
 | 2.1 | Ana fikir ve tema (tek paragraf) → Karar #12, [v1](docs/hikaye/2.1-ana-fikir-ve-tema.md), onaylandı (2026-12-11) | ✅ |
-| 2.2 | Kapsam: oyun süresi ve bölüm sayısı (tek kişilik proje için gerçekçi) | ⬜ |
+| 2.2 | Kapsam: oyun süresi ve bölüm sayısı (tek kişilik proje için gerçekçi) → Karar #13, [v1](docs/hikaye/2.2-kapsam.md), onaylandı (2026-12-11) | ✅ |
 | 2.3 | Açılış sahnesi ve final | ⬜ |
 | 2.4 | Üç perdelik iskelet | ⬜ |
 | 2.5 | Bölüm bölüm akış: ne olur, hangi düşman, hangi yeni yetenek, oyuncu ne hisseder | ⬜ |
