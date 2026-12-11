@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kuralları**, Adım 4.1 (Manas'ın hareket seti).
+Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kuralları**, Adım 4.2 (dövüş kuralları).
 
 ---
 
@@ -76,7 +76,7 @@ Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kural
 ## AŞAMA 4: Davranışlar ve oyun kuralları (önce yazılı)
 | # | Adım | Durum |
 |---|---|---|
-| 4.1 | Manas'ın hareket seti: yürüme, koşma, kaçınma, savuşturma, kombolar, bitirici, Kut gücü | ⬜ |
+| 4.1 | Manas'ın hareket seti: yürüme, koşma, kaçınma, savuşturma, kombolar, bitirici, Kut gücü → Karar #26, [v1](docs/oynanis/4.1-hareket-seti.md), onaylandı (2026-12-11) | ✅ |
 | 4.2 | Dövüş kuralları: hasar, can, sersemletme, kaçınma zamanlaması, "süper zırh" | ⬜ |
 | 4.3 | Her düşmanın davranış şeması: fark etme, yaklaşma, uyarı işareti, saldırı, toparlanma, zayıf nokta | ⬜ |
 | 4.4 | Boss evreleri | ⬜ |

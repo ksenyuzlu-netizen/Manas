@@ -88,9 +88,9 @@ Keşfet → Savaş → Ganimet / Kut topla → Yurtta yükselt → Daha güçlü
   - Aşağıdaki eski not tarihçe için duruyor:
   - Kaynaklarda Manas'la anılanlar: kılıcı ~~**Ach Albars**~~ → Karalayev metninde **Zulpukor** (3.2), atı **Ak Kula**, şahini **Ak Şumkar**.
     **Ak Kelte** genelde tüfek olarak geçiyor, *doğrulanmadı*. Mızrak destanda önemli bir silah, adı *doğrulanmadı*.
-- **Kut göstergesi:** Vurdukça dolar. Dolunca **"Tengri Öfkesi"** modu: yıldırım tabanlı süper saldırılar
-- **Börü Çağrısı:** Kısa süreli bozkurt ruhu çağırma (yetenek ağacıyla gelişir)
-- **Savunma:** Kalkan savuşturma (parry) + kaydırarak kaçınma (dodge)
+- **Kut göstergesi:** Vurdukça ve savuşturdukça dolar; dolunca **Kırk Çilten** çağrılır (Karar #26, [4.1](oynanis/4.1-hareket-seti.md)). ~~Tengri Öfkesi~~
+- ~~Börü Çağrısı~~ → Kırk Çilten'e dahil edildi (Karar #26)
+- **Savunma:** Aybaltayla savuşturma (kalkan yok) + kaçınma (Karar #26)
 - **Bitirici hareketler:** Sersemlemiş düşmanda sinematik "infaz" animasyonları
 - **Dost:** Almambet'e "ok at / büyü yap" emri verme (tek tuş)
 
