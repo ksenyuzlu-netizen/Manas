@@ -13,6 +13,7 @@
 | 8 | 2026-12-10 | Kullanıcı sohbete dosya ve görsel ekleyebiliyor | Adım 0.5 |
 | 9 | 2026-12-10 | Kullanıcının ücretli Meshy planı var; 3D model üretiminde aday araç (Adım 8.1'de denenecek). Ücretli planda tam ticari hak. | Adım 0.6 |
 | 10 | 2026-12-11 | **Hikâye yönü: A yolu: "Manas ve Almambet: Büyük Sefer".** Oynanan kahraman Manas, yoldaşı kan kardeşi Almambet. Ayrıntılar Aşama 2'de, Aşama 1 araştırması bittikten sonra. B (Seytek ve Külçoro) ve C (özgün hikâye) ileride devam oyunu adayı. | Kahraman Manas olur, destanın en güçlü bölümü, God of War tarzı iki kişilik yoldaşlık. Kullanıcı seçti. |
+| 11 | 2026-12-11 | **Düşmanlar gerçek halklar olarak gösterilmeyecek.** Destanda düşman olarak geçen Kıtay ve Kalmuk gibi bugün yaşayan halklar oyunda "kötü halk" olarak kullanılmayacak. Düşman tarafının nasıl kurulacağı Adım 1.5 ve Aşama 2'de birlikte belirlenecek. | Kültürel ve siyasi hassasiyet (1.1 özeti). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
@@ -21,4 +22,4 @@
 | D | Görsel stil: stilize gerçekçilik mi, daha çizgisel/boyanmış bir stil mi? | Stilize gerçekçilik |
 | E | Ana silah: Balta mı, kılıç mı, mızrak mı? | Balta + yay, II. perdede mızrak |
 | F | Oyun adı | "Manas: Gök Tengri'nin Kılıcı" (çalışma adı) |
-| G | Hikâyede Semetey'in kaçırılması ana motivasyon olarak kalsın mı? | Evet |
+| G | ~~Hikâyede Semetey'in kaçırılması ana motivasyon olarak kalsın mı?~~ Karar #10 ile geçersiz; hikâye Aşama 2'de yeniden kurulacak. | — |
