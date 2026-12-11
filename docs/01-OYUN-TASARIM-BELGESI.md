@@ -24,7 +24,7 @@ taşan karanlığını durdurmak için Gök, Yer ve Yeraltı olmak üzere üç �
 ## 4. Hikâye
 
 ### 4.1 Çerçeve anlatı
-Oyun bir yurtta, ocak başında yaşlı bir **manasçının** komuz eşliğinde destanı anlatmasıyla açılır.
+Oyun bir yurtta, ocak başında yaşlı bir **manasçının** destanı çalgısız, ezgili söylemesiyle açılır. *(Düzeltme: manasçılar destanı çalgı eşliği olmadan söyler; eski taslakta yanlışlıkla "komuz eşliğinde" yazıyordu. Kaynak: 1.1 araştırma özeti.)*
 Bölüm geçişleri bu anlatıcının sesiyle yapılır. Oyuncu öldüğünde anlatıcı "Hayır, öyle olmadı..."
 der ve sahne geri sarılır. Ölümü hikâyenin içine yerleştiren, akılda kalan bir imza.
 
