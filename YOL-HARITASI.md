@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1 ✅ ve Aşama 2 ✅ onaylandı. Şu an: **Aşama 3: Karakterler**, Adım 3.5 (silahlar ve güçler).
+Aşama 1 ✅ ve Aşama 2 ✅ onaylandı. Aşama 3 adımları ✅ bitti. Şu an: **oyunun adı (Karar F)**, sonra Aşama 3 onay kapısı.
 
 ---
 
@@ -69,7 +69,7 @@ Aşama 1 ✅ ve Aşama 2 ✅ onaylandı. Şu an: **Aşama 3: Karakterler**, Adı
 | 3.2 | Kimlik kartları: ad ve kaynağı, rol, kişilik, motivasyon, görünüş, kıyafet, silah, renk, ses → Karar #21, [v1](docs/karakterler/3.2-kimlik-kartlari.md), onaylandı (2026-12-11) | ✅ |
 | 3.3 | Düşman ansiklopedisi (bestiary) → Karar #22, [v1](docs/karakterler/3.3-dusman-ansiklopedisi.md), onaylandı (2026-12-11) | ✅ |
 | 3.4 | Boss kartları → Karar #23, [v1](docs/karakterler/3.4-patron-kartlari.md), onaylandı (2026-12-11) | ✅ |
-| 3.5 | Silahlar ve güçler (destana dayalı) | ⬜ |
+| 3.5 | Silahlar ve güçler (destana dayalı) → Karar #24, [v1](docs/karakterler/3.5-silahlar-ve-gucler.md), onaylandı (2026-12-11) | ✅ |
 
 🔒 Onay kapısı
 

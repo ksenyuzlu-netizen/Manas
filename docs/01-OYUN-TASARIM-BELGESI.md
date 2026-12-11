@@ -80,9 +80,9 @@ Keşfet → Savaş → Ganimet / Kut topla → Yurtta yükselt → Daha güçlü
 ```
 
 ### 6.2 Dövüş sistemi
-- **Silahlar: KARAR VERİLMEDİ.** Adım 1.2'de kaynaklarla doğrulanacak, Adım 3.5'te birlikte seçilecek.
-  - ⚠️ Düzeltme: Bu belgenin ilk sürümünde "Aybalta"yı Manas'ın silahı olarak yazmıştım. Bu yanlıştı.
-    Akademik kaynaklar aybaltayı Bakay ve Almambet ile ilişkilendiriyor.
+- **Silahlar (Karar #24, [3.5](karakterler/3.5-silahlar-ve-gucler.md)):** Ana silah **aybalta** (fırlatma ve geri çağırma yok); özel atış **Akkelte**; pasif zırh **Akkübe** (ok işlemez, tüfek işler).
+  - 🔧 Düzeltme (3.5): Destanın tam metninde (Karalayev) Manas aybalta kullanıyor. Aybalta bir silah türüdür, özel bir ad değil. 1.2'deki "hiçbir kaynakta yok" notu yanlıştı.
+  - Aşağıdaki eski not tarihçe için duruyor:
   - Kaynaklarda Manas'la anılanlar: kılıcı ~~**Ach Albars**~~ → Karalayev metninde **Zulpukor** (3.2), atı **Ak Kula**, şahini **Ak Şumkar**.
     **Ak Kelte** genelde tüfek olarak geçiyor, *doğrulanmadı*. Mızrak destanda önemli bir silah, adı *doğrulanmadı*.
 - **Kut göstergesi:** Vurdukça dolar. Dolunca **"Tengri Öfkesi"** modu: yıldırım tabanlı süper saldırılar

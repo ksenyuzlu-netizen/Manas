@@ -26,12 +26,13 @@
 | 21 | 2026-12-11 | **Kimlik kartları:** Manas beyaz ve altın, Almambet altın ve kırmızı, Kocacaş yeşil. **Dev'in adı Malgun** (Makel değil). **Akşumkar Bölüm 2'ye alındı** (Albarstı'yı yalnızca kartal görür). Kızıl tilki Esen Han'ın gözcüsü. Açalbars Manas'ın kılıcı değil. Karar #16'yı günceller. | Karalayev tam metni ve Albarstı makaleleri ([3.2](karakterler/3.2-kimlik-kartlari.md)). Kullanıcı onayladı. |
 | 22 | 2026-12-11 | **Sıradan düşmanlar:** at yağmacıları, kurtlar, gözcüler, kalkanlı mızrakçı, okçu/tüfekçi. Ejderha sahnesi Bölüm 3'te cesaret anı. Beejin'de sur ve hendek. Kanışay ileride. | Rol tabanlı düşman tasarımı ve Karalayev metni ([3.3](karakterler/3.3-dusman-ansiklopedisi.md)). Kullanıcı onayladı. |
 | 23 | 2026-12-11 | **Patronlar:** Albarstı öldürülmez, saçı kesilip bağlanır. Kızıl tilki: gizlenme, hava taşı ve at üstünde kovalamaca. Malgun: kırk gözcü, göze vuruş; son vuruş Almambet'te. Kocacaş: Manas onu Akkelte ile vurur. | Karalayev metni ve Albarstı makaleleri ([3.4](karakterler/3.4-patron-kartlari.md)). Kullanıcı onayladı. |
+| 24 | 2026-12-11 | **Silahlar:** ana silah aybalta (fırlatma yok), özel atış Akkelte, pasif zırh Akkübe (ok işlemez, tüfek işler). Güçler: Akşumkar, hava taşı, gizlenme, Kırk Çilten. Karar E kapandı. 1.2'deki aybalta notu düzeltildi. | Karalayev tam metni ([3.5](karakterler/3.5-silahlar-ve-gucler.md)). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
 |---|---|---|
 | B | İş modeli | Perde I ücretsiz, tam oyun tek seferlik ücret |
 | D | Görsel stil: stilize gerçekçilik mi, daha çizgisel/boyanmış bir stil mi? | Stilize gerçekçilik |
-| E | Ana silah: Balta mı, kılıç mı, mızrak mı? | Balta + yay, II. perdede mızrak |
+| E | ~~Ana silah~~ → Karar #24 ile kapandı: aybalta | — |
 | F | Oyun adı | "Manas: Gök Tengri'nin Kılıcı" (çalışma adı) |
 | G | ~~Hikâyede Semetey'in kaçırılması ana motivasyon olarak kalsın mı?~~ Karar #10 ile geçersiz; hikâye Aşama 2'de yeniden kurulacak. | — |
