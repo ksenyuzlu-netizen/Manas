@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1 ✅ ve Aşama 2 ✅ onaylandı. Aşama 3 adımları ✅ bitti. Şu an: **oyunun adı (Karar F)**, sonra Aşama 3 onay kapısı.
+Aşama 1 ✅ ve Aşama 2 ✅ onaylandı. Aşama 3 adımları ✅ ve oyunun adı (Karar #25) ✅ bitti. Şu an: **Aşama 3 onay kapısı** bekleniyor.
 
 ---
 
@@ -191,7 +191,7 @@ Aşama 1 ✅ ve Aşama 2 ✅ onaylandı. Aşama 3 adımları ✅ bitti. Şu an: 
 |---|---|---|
 | 14.1 | İsim, logo, ikon, mağaza görselleri, fragman | ⬜ |
 | 14.2 | Oyunu bulut derlemeyle uygulamaya dönüştürme | ⬜ |
-| 14.3 | Apple Geliştirici hesabı (yıllık 99 $), gizlilik politikası, yaş derecesi | ⬜ |
+| 14.3 | Apple Geliştirici hesabı (yıllık 99 $), gizlilik politikası, yaş derecesi, **hukuk kontrolü: Kırgızistan Manas Kanunu ve kahraman adları usulü (Karar #25)** | ⬜ |
 | 14.4 | TestFlight ile kapalı test | ⬜ |
 | 14.5 | App Store başvurusu | ⬜ |
 | 14.6 | (İsteğe bağlı) Google Play | ⬜ |
@@ -214,3 +214,5 @@ Aşama 1 ✅ ve Aşama 2 ✅ onaylandı. Aşama 3 adımları ✅ bitti. Şu an: 
 | 2026-12-11 | Manasçılar büyük ihtimalle **çalgısız** anlatır (TDV "kopuz" diyor, Wikipedia EN/KY çalgısız diyor). GDD'deki "komuz eşliğinde" ifadesi düzeltilmeli. | Anlatıcı tasarımı, GDD | [1.1 belgesi](docs/arastirma/1.1-manas-uclemesi-ozet.md) K1, K4, K6 |
 | 2026-12-11 | Destanın kendisinde tek gözlü dev (Makel/Malgun), dağ oynatan dev (Madıkan), kuğuya dönüşen Ayçürök, büyücü Almambet var. Tengri/Umay/Erlik bu kaynaklarda geçmiyor. | Aşama 2–3 | 1.1 belgesi |
 | 2026-12-11 | Manas'ın iki ayrı UNESCO kaydı var (Çin 2009, Kırgızistan 2013); düşmanlar gerçek halklar olduğu için siyasi hassasiyet yüksek. | Adım 1.5 | 1.1 belgesi K5, K6 |
+| 2026-12-11 | Kırgızistan Aralık 2025'te Manas, Almambet, Kanıkey vb. kahraman adlarının marka olarak kullanımını sınırladı. | Oyunun adı "Kökcal" (Karar #25); yayından önce hukukçu (Aşama 14) | [24.kg](https://24.kg/vlast/356639_kabmin_utverdil_poryadok_ispolzovaniya_imen_geroev_eposa_manas/) |
+

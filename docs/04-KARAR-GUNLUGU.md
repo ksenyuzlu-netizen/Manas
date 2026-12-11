@@ -27,6 +27,7 @@
 | 22 | 2026-12-11 | **Sıradan düşmanlar:** at yağmacıları, kurtlar, gözcüler, kalkanlı mızrakçı, okçu/tüfekçi. Ejderha sahnesi Bölüm 3'te cesaret anı. Beejin'de sur ve hendek. Kanışay ileride. | Rol tabanlı düşman tasarımı ve Karalayev metni ([3.3](karakterler/3.3-dusman-ansiklopedisi.md)). Kullanıcı onayladı. |
 | 23 | 2026-12-11 | **Patronlar:** Albarstı öldürülmez, saçı kesilip bağlanır. Kızıl tilki: gizlenme, hava taşı ve at üstünde kovalamaca. Malgun: kırk gözcü, göze vuruş; son vuruş Almambet'te. Kocacaş: Manas onu Akkelte ile vurur. | Karalayev metni ve Albarstı makaleleri ([3.4](karakterler/3.4-patron-kartlari.md)). Kullanıcı onayladı. |
 | 24 | 2026-12-11 | **Silahlar:** ana silah aybalta (fırlatma yok), özel atış Akkelte, pasif zırh Akkübe (ok işlemez, tüfek işler). Güçler: Akşumkar, hava taşı, gizlenme, Kırk Çilten. Karar E kapandı. 1.2'deki aybalta notu düzeltildi. | Karalayev tam metni ([3.5](karakterler/3.5-silahlar-ve-gucler.md)). Kullanıcı onayladı. |
+| 25 | 2026-12-11 | **Oyunun adı: "Kökcal"** (Manas'ın destandaki lakabı, "boz yeleli kurt"). Alt başlık: "Büyük Sefer Destanı". Ana adda kahraman adları (Manas vb.) kullanılmayacak. Karar F kapandı. | Kırgızistan'ın Aralık 2025 usulü kahraman adlarını marka olarak sınırlıyor (1.5'e eklendi). "Kökcal" adıyla oyun bulunamadı. Yayından önce hukukçuya sorulacak. Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
@@ -34,5 +35,5 @@
 | B | İş modeli | Perde I ücretsiz, tam oyun tek seferlik ücret |
 | D | Görsel stil: stilize gerçekçilik mi, daha çizgisel/boyanmış bir stil mi? | Stilize gerçekçilik |
 | E | ~~Ana silah~~ → Karar #24 ile kapandı: aybalta | — |
-| F | Oyun adı | "Manas: Gök Tengri'nin Kılıcı" (çalışma adı) |
+| F | ~~Oyun adı~~ → Karar #25 ile kapandı: "Kökcal" | — |
 | G | ~~Hikâyede Semetey'in kaçırılması ana motivasyon olarak kalsın mı?~~ Karar #10 ile geçersiz; hikâye Aşama 2'de yeniden kurulacak. | — |

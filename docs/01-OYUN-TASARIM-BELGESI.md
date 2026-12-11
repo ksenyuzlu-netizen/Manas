@@ -4,6 +4,9 @@
 > yeniden ele alınacak. İçerideki her şey öneri niteliğindedir, kesinleşmiş karar değildir.
 > Kesin kararlar için [Karar Günlüğü](04-KARAR-GUNLUGU.md), sıra için [Yol Haritası](../YOL-HARITASI.md).
 
+## 0. Ad
+**Kökcal** · *Büyük Sefer Destanı* (Karar #25). Ana adda kahraman adları kullanılmaz (Kırgızistan'ın Aralık 2025 usulü, bkz. 1.5).
+
 ## 1. Tek cümlelik özet
 Talas'ın hanı Manas, kan kardeşi Almambet ve kırk yiğitle Altay'ın karlarından Beejin'in surlarına uzanan Büyük Sefer'e çıkar; sefer kazanılır ama bedeli kardeşini ve kendi canını alır. Bütün bunları yaşlı bir manasçı anlatır. *(v0.3: Aşama 2 kararlarına göre yeniden yazıldı, Karar #10–#19.)*
 
