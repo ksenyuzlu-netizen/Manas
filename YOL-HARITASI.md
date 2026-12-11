@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1 ✅ onaylandı. Şu an: **Aşama 2: Hikâye**, Adım 2.5 (bölüm bölüm akış).
+Aşama 1 ✅ onaylandı. Şu an: **Aşama 2: Hikâye**, Adım 2.6 (ara sahneler).
 
 ---
 
@@ -55,7 +55,7 @@ Aşama 1 ✅ onaylandı. Şu an: **Aşama 2: Hikâye**, Adım 2.5 (bölüm böl�
 | 2.2 | Kapsam: oyun süresi ve bölüm sayısı (tek kişilik proje için gerçekçi) → Karar #13, [v1](docs/hikaye/2.2-kapsam.md), onaylandı (2026-12-11) | ✅ |
 | 2.3 | Açılış sahnesi ve final → Karar #14, [v1](docs/hikaye/2.3-acilis-ve-final.md), onaylandı (2026-12-11) | ✅ |
 | 2.4 | Üç perdelik iskelet → Karar #15, [v1](docs/hikaye/2.4-uc-perdelik-iskelet.md), onaylandı (2026-12-11) | ✅ |
-| 2.5 | Bölüm bölüm akış: ne olur, hangi düşman, hangi yeni yetenek, oyuncu ne hisseder | ⬜ |
+| 2.5 | Bölüm bölüm akış: ne olur, hangi düşman, hangi yeni yetenek, oyuncu ne hisseder → Karar #16, [v1](docs/hikaye/2.5-bolum-bolum-akis.md), onaylandı (2026-12-11) | ✅ |
 | 2.6 | Ara sahneler (sinematikler) listesi | ⬜ |
 | 2.7 | Manasçı anlatıcı metinleri | ⬜ |
 | 2.8 | Diyalog dili: sade mi, destansı mı | ⬜ |
