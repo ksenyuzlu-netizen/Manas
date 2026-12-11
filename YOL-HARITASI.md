@@ -3,6 +3,15 @@
 > **Her çalışmaya buradan başlarız, her çalışmayı burada bitiririz.**
 > Nerede olduğumuzu, ne yapıldığını ve sırada ne olduğunu bu sayfa söyler.
 
+## ⚠️ TEMEL KISIT: SADECE TELEFON VAR, BİLGİSAYAR YOK
+> **Bu projede elimizde sadece bir iPhone 16 Pro var. Bilgisayar yok.**
+> Her karar, her araç ve her adım buna göre seçilir.
+
+- ❌ Bilgisayar isteyen hiçbir araç kullanılmaz: **Unity, Unreal, Blender (masaüstü), Xcode** ve benzerleri.
+- ✅ Kodu Claude bulutta yazar. Kullanıcı her şeyi iPhone'dan yapar: bağlantıyı açıp test eder, sohbete dosya ekler, telefondan web araçlarını (örneğin Meshy) kullanır.
+- ✅ Teknoloji: web (Three.js). Oyun iPhone'da tarayıcıda çalışır, App Store'a Mac'siz bulut derlemeyle çıkar.
+- ✅ Her öneri önce şu soruyla kontrol edilir: **"Bu sadece telefonla yapılabilir mi?"** Cevap hayırsa öneri yapılmaz.
+
 ## Nasıl kullanılır
 - Adımlar **sırayla** yapılır. Bir adım bitmeden sonrakine geçilmez.
 - Her aşamanın sonunda bir **🔒 Onay kapısı** vardır: Sen "tamam" demeden bir sonraki aşamaya geçilmez.
