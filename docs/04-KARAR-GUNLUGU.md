@@ -19,6 +19,7 @@
 | 14 | 2026-12-11 | **Açılış:** manasçının yurdu → Kökötöy'ün aşı (öğretici) → Maaniker kavgası (ilk dövüş) → sefer kararı. **Final:** Konurbay'ın hilesi namazda, uzaktan ve oynanamaz, mızrak inmeden kararan ekran → dönüş → Semetey'in emaneti → ölüm → kümbez → manasçı. | Mobilde hızlı başlangıç, kaynağa sadakat, 1.5 madde 6 ([2.3](hikaye/2.3-acilis-ve-final.md)). Kullanıcı onayladı. |
 | 15 | 2026-12-11 | **Üç perde:** I Kuruluş (Bölüm 1), II Yolculuk (Bölüm 2–4, orta nokta Makel), III Bedel (Bölüm 5). **Düşman kişilerdir:** Konurbay (baş düşman), Esen Han, Kocacaş, Makel. Ordunun adı "Esen Han'ın ordusu", etnik iz taşımaz. Şehrin oyundaki adı **Beejin**. | Kaynağa sadakat ve Karar #11 ([2.4](hikaye/2.4-uc-perdelik-iskelet.md)). Kullanıcı onayladı. |
 | 16 | 2026-12-11 | **Bölüm akışı:** 1 Talas (aş, at yağması, veda), 2 Altay (Albarstı, yada taşı), 3 Kobuldu-Urkun-Sayas (kızıl tilki, Akşumkar, gizlenme), 4 Sarı-Bel (Makel, Kırk Çilten), 5 Beejin ve dönüş (bağışlama, Kocacaş, Almambet'in ölümü, final). Toplam ~2,5 saat. | Aşın destandaki sırası (K9) ve Büyük Sefer özeti (K3) ([2.5](hikaye/2.5-bolum-bolum-akis.md)). Kullanıcı onayladı. |
+| 17 | 2026-12-11 | **Ara sahneler:** 14 sahne, her biri en fazla 1 dk, ilk izlemeden sonra atlanabilir. Karma yapı: manasçı perdeleri (boyalı görsel ve ses) ile duygusal doruklarda kısa 3D sahneler. | Mobilde dikkat süresi ve tek kişinin animasyon yükü ([2.6](hikaye/2.6-ara-sahneler.md)). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
