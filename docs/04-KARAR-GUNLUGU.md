@@ -14,6 +14,7 @@
 | 9 | 2026-12-10 | Kullanıcının ücretli Meshy planı var; 3D model üretiminde aday araç (Adım 8.1'de denenecek). Ücretli planda tam ticari hak. | Adım 0.6 |
 | 10 | 2026-12-11 | **Hikâye yönü: A yolu: "Manas ve Almambet: Büyük Sefer".** Oynanan kahraman Manas, yoldaşı kan kardeşi Almambet. Ayrıntılar Aşama 2'de, Aşama 1 araştırması bittikten sonra. B (Seytek ve Külçoro) ve C (özgün hikâye) ileride devam oyunu adayı. | Kahraman Manas olur, destanın en güçlü bölümü, God of War tarzı iki kişilik yoldaşlık. Kullanıcı seçti. |
 | 11 | 2026-12-11 | **Düşmanlar gerçek halklar olarak gösterilmeyecek.** Destanda düşman olarak geçen Kıtay ve Kalmuk gibi bugün yaşayan halklar oyunda "kötü halk" olarak kullanılmayacak. Düşman tarafının nasıl kurulacağı Adım 1.5 ve Aşama 2'de birlikte belirlenecek. | Kültürel ve siyasi hassasiyet (1.1 özeti). Kullanıcı onayladı. |
+| 12 | 2026-12-11 | **Ana tema: Kardeşlik** ("Kardeş kandan değil, seçimden doğar"), **anlatım çerçevesi: Hafıza** (bir manasçının ağzından; "Kahraman ölür, hikâyesi yaşar"). "Zaferin bedeli" duygusu Almambet'in ölümüyle doğal olarak gelir. | Kırgızistan'ın UNESCO dosyasındaki halkların kardeşliği vurgusu, Karar #11 ve manasçılığa saygı (1.5). Kullanıcı seçti. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
