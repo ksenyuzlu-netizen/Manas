@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-**Aşama 1: Kaynak araştırması.** Aşama 0 ✅ onaylandı. Adım 1.1-1.4b ✅. Şu an: Adım 1.5 (kültürel hassasiyet listesi).
+Aşama 1 ✅ onaylandı. Şu an: **Aşama 2: Hikâye**, Adım 2.1 (ana fikir ve tema).
 
 ---
 
@@ -43,15 +43,15 @@
 | 1.3 | Türk mitolojisi listesi: tanrılar, ruhlar, yaratıklar ve her birinin kaynağı → [v1](docs/arastirma/1.3-turk-mitolojisi-listesi.md), onaylandı (2026-12-11) | ✅ |
 | 1.4 | Görsel referanslar: giysi, kalpak, zırh, yurt, at koşumu, balbal, keçe desenleri (şırdak, ala kiyiz) → [taslak v1](docs/arastirma/1.4-gorsel-referanslar.md) ve [telefon panosu](https://claude.ai/artifact/WbCfitFZFdkTmRm7W5pHWF), onaylandı (2026-12-11) | ✅ |
 | 1.4b | Mekân ve ortam: destan coğrafyası, Büyük Sefer güzergâhı, dönem, iklim (sıcaklık, kar, sis), doğa (dağ, orman, mağara, çöl), yaşantı (göç, yiyecek, şölen) → [v1](docs/arastirma/1.4b-mekan-ve-ortam.md), onaylandı (2026-12-11) | ✅ |
-| 1.5 | Kültürel hassasiyet listesi: Manas Kırgızistan'da milli ve kutsal sayılır, neyi yapmamalıyız? (İlke kararlaştırıldı: düşmanlar gerçek halklar olarak gösterilmeyecek, Karar #11) → [taslak v1](docs/arastirma/1.5-kulturel-hassasiyet.md), onay bekliyor | ⏳ |
+| 1.5 | Kültürel hassasiyet listesi: Manas Kırgızistan'da milli ve kutsal sayılır, neyi yapmamalıyız? (İlke kararlaştırıldı: düşmanlar gerçek halklar olarak gösterilmeyecek, Karar #11) → [v1](docs/arastirma/1.5-kulturel-hassasiyet.md), onaylandı (2026-12-11) | ✅ |
 
-**Çıktı:** `docs/arastirma/` klasöründe araştırma belgeleri · 🔒 Onay kapısı
+**Çıktı:** `docs/arastirma/` klasöründe araştırma belgeleri · 🔒 Onay kapısı ✅ (2026-12-11)
 
 ## AŞAMA 2: Hikâye
 | # | Adım | Durum |
 |---|---|---|
 | 2.0 | **Hikâye yönü seçildi: A yolu, "Manas ve Almambet: Büyük Sefer"** (Karar #10). Not: GDD'deki eski "Erlik Semetey'i kaçırır" kurgusu bu karara göre Aşama 2'de yeniden yazılacak. | ✅ |
-| 2.1 | Ana fikir ve tema (tek paragraf) | ⬜ |
+| 2.1 | Ana fikir ve tema (tek paragraf) | ⏳ |
 | 2.2 | Kapsam: oyun süresi ve bölüm sayısı (tek kişilik proje için gerçekçi) | ⬜ |
 | 2.3 | Açılış sahnesi ve final | ⬜ |
 | 2.4 | Üç perdelik iskelet | ⬜ |
