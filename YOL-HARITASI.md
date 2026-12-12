@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1–5 ✅ onaylandı. Şu an: **Aşama 6: Teknik altyapı**, Aşama 6 onay kapısı bekleniyor.
+Aşama 1–6 ✅ onaylandı. Şu an: **Aşama 7: Boş ekranda aksiyon**, Adım 7.1 (hareket ve kamera).
 
 ---
 
@@ -106,7 +106,7 @@ Aşama 1–5 ✅ onaylandı. Şu an: **Aşama 6: Teknik altyapı**, Aşama 6 ona
 | 6.4 | Dokunmatik kontrol sistemi → Karar #42, [v1](docs/teknik/6.4-dokunmatik-kontroller.md); iPhone'da denendi: tuşlar rahat, joystick iyi (2026-12-12) | ✅ |
 | 6.5 | Kayıt sisteminin temeli → Karar #43, [v1](docs/teknik/6.5-kayit-sistemi.md); iPhone'da kapat-aç ve "Yeni oyun" çalıştı | ✅ |
 
-🔒 Onay kapısı: "iPhone'umda açıldı ve akıcı çalışıyor"
+🔒 Onay kapısı ✅ (2026-12-12): "iPhone'umda açıldı ve akıcı çalışıyor"
 
 ## AŞAMA 7: Boş ekranda aksiyon (karakterler basit bloklar, her adımda sen test edersin)
 | # | Adım | Durum |
