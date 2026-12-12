@@ -7,6 +7,7 @@ import { Savunma } from './savunma';
 import { Yagmaci, SaldiriHakki } from './dusman';
 import { Kurt, Suru } from './kurt';
 import { Gozcu } from './gozcu';
+import { Kalkanli } from './kalkanli';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -76,6 +77,7 @@ export class Oyuncu {
   readonly hak: SaldiriHakki;
   readonly suru = new Suru();
   readonly gozculer: Gozcu[] = [];
+  readonly kalkanlilar: Kalkanli[] = [];
   /** 7.5b: uzun otta kendiliğinden eğilir (4.1); gözcüler daha zor görür. */
   gizli = false;
   private gizliYazi: HTMLDivElement;
@@ -120,6 +122,9 @@ export class Oyuncu {
     }
     new Gozcu('gözcü 1', { x: 17.5, z: -6 }, { x: 17.5, z: 3 }, sahne, carpismalar, this.savas, this.yagmacilar, this.gozculer);
     new Gozcu('gözcü 2', { x: 10, z: -9.5 }, { x: 16, z: -9.5 }, sahne, carpismalar, this.savas, this.yagmacilar, this.gozculer);
+    // 7.5c: kalkanlı mızrakçı ve yanında bir yağmacı (birbirinin zayıf yanını kapatsınlar). Başlangıcın arkasında.
+    this.yagmacilar.push(new Yagmaci('yağmacı (kalkanlının yanında)', { x: 5, z: -10.5 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
+    this.kalkanlilar.push(new Kalkanli('kalkanlı mızrakçı', { x: 3, z: -9 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
     this.gizliYazi = document.createElement('div');
     this.gizliYazi.id = 'gizli';
     this.gizliYazi.textContent = 'Gizlisin';
@@ -157,6 +162,7 @@ export class Oyuncu {
     for (const y of this.yagmacilar) y.sifirla();
     this.suru.sifirla();
     for (const g of this.gozculer) g.sifirla();
+    for (const k of this.kalkanlilar) k.sifirla();
   }
 
   /** Panel satırı. */
@@ -202,6 +208,7 @@ export class Oyuncu {
     this.savunma.guncelle(dt, this.govde.position, k.basiliMi('savustur'));
     for (const y of this.yagmacilar) y.guncelle(dt, this.govde.position);
     for (const k of this.suru.kurtlar) k.guncelle(dt, this.govde.position, this.yon);
+    for (const k of this.kalkanlilar) k.guncelle(dt, this.govde.position);
     {
       const p = this.govde.position;
       this.gizli = this.otlar.some((o) => p.x > o.x1 && p.x < o.x2 && p.z > o.z1 && p.z < o.z2);

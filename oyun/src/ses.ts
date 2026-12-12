@@ -197,3 +197,19 @@ export function supheSesi(): void {
   ton(c, 'sine', 620, 520, 0.18, 0.12);
   ton(c, 'sine', 780, 700, 0.16, 0.06, 0.12);
 }
+
+/** 7.5c: vuruş kalkana geldi: tok ses (yer tutucu). */
+export function kalkanSesi(): void {
+  const c = hazir();
+  if (!c) return;
+  ton(c, 'triangle', 170, 110, 0.16, 0.45);
+  ton(c, 'square', 900, 700, 0.06, 0.05);
+}
+
+/** 7.5c: kalkan kırıldı. */
+export function kalkanKirildiSesi(): void {
+  const c = hazir();
+  if (!c) return;
+  ton(c, 'sawtooth', 240, 60, 0.4, 0.3);
+  ton(c, 'triangle', 1300, 500, 0.25, 0.1, 0.03);
+}

@@ -490,7 +490,7 @@ export class Kurt implements Hedef {
   }
 }
 
-function yildiz(dis: number, ic: number, uc: number): THREE.Shape {
+export function yildiz(dis: number, ic: number, uc: number): THREE.Shape {
   const s = new THREE.Shape();
   for (let i = 0; i < uc * 2; i++) {
     const r = i % 2 === 0 ? dis : ic;

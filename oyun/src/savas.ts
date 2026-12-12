@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
-import { savurusSesi, vurusSesi, sesDurumu } from './ses';
+import { savurusSesi, vurusSesi, sesDurumu, kalkanSesi } from './ses';
 
 // Adım 7.2 (Karar #45, #46): hafif vuruş zinciri, basılı tut-bırak ağır vuruş, erken basma hafızası,
 // vuruşta kısa donma, travma modeliyle ekran sarsıntısı, yer tutucu ses, deneme kuklaları.
@@ -53,7 +53,8 @@ export interface Hedef {
   readonly canli: boolean;
   /** Dengesi bitmiş, sendeliyor: Vuruş'a dokununca bitirici (4.1). */
   readonly bitirilebilir: boolean;
-  vurul(yon: THREE.Vector2, guc: number, hasar: number, denge: number): void;
+  /** agir: basılı tutulan ağır vuruş (7.5c: kalkanı ağır vuruş kırar). 'kalkan' dönerse vuruş kalkana geldi, hasar yok. */
+  vurul(yon: THREE.Vector2, guc: number, hasar: number, denge: number, agir?: boolean): void | 'kalkan';
   bitir(yon: THREE.Vector2): void;
 }
 
@@ -398,6 +399,7 @@ export class Savas {
     }
     const ad = s.tur === 'agir' ? (s.son ? 'hafif-hafif-ağır' : 'ağır') : `hafif ${s.adim}`;
     let vurdu = false;
+    let kalkana = 0;
     const guc = s.tur === 'agir' ? (s.son ? 3 : 2) : s.son ? 2 : 1;
     const anahtar = s.tur === 'agir' ? (s.son ? 'hha' : 'agir') : s.son ? 'hafifSon' : 'hafif';
     const hasar = ayar.hasarHafif * HASAR_CARPAN[anahtar];
@@ -406,8 +408,16 @@ export class Savas {
       const dx = k.konum.x - konum.x;
       const dz = k.konum.z - konum.z;
       if (Math.hypot(dx, dz) > s.z.menzil || Math.abs(aciFark(Math.atan2(dx, dz), yon)) > VURUS_ACISI) continue;
-      k.vurul(new THREE.Vector2(dx, dz).normalize(), guc, hasar, DENGE_HASAR[anahtar]);
-      vurdu = true;
+      if (k.vurul(new THREE.Vector2(dx, dz).normalize(), guc, hasar, DENGE_HASAR[anahtar], s.tur === 'agir') === 'kalkan') kalkana++;
+      else vurdu = true;
+    }
+    if (!vurdu && kalkana) {
+      // 7.5c: yalnız kalkana geldi: tok ses, kısa donma, sarsıntı az.
+      this.sonVurus = `${ad} (kalkana)`;
+      this.donma = ayar.donmaHafif;
+      this.travma = Math.min(1, this.travma + 0.2);
+      kalkanSesi();
+      return;
     }
     if (!vurdu) { this.sonVurus = `${ad} (boşa)`; return; }
     this.isabet++;

@@ -163,6 +163,11 @@ export class Savunma {
     this.kimiz = KIMIZ_YUDUM;
   }
 
+  /** 7.5c: kalkana çarpan vuruşta Manas geri seker. */
+  sek(yon: THREE.Vector3, guc: number): void {
+    this.bekleyenItme = yon.clone().setY(0).normalize().multiplyScalar(guc);
+  }
+
   /** Bu kare biriken itme (m/sn); okununca sıfırlanır. */
   itmeAl(): THREE.Vector3 | null {
     const i = this.bekleyenItme;
