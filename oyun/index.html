@@ -44,6 +44,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .uyari-ok-isaret{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 22px system-ui;color:#fff;text-shadow:0 0 4px #000}
 .uyari-ok[data-tur=kirmizi] .uyari-ok-ok::after{border-left-color:#ff2a1a}
 .uyari-ok[data-tur=kirmizi] .uyari-ok-isaret{color:#ff2a1a;font-size:28px}
+.uyari-ok[data-tur=supheli] .uyari-ok-ok::after{border-left-color:#f2c85b}
+.uyari-ok[data-tur=supheli] .uyari-ok-isaret{color:#f2c85b}
+.uyari-ok[data-tur=alarm] .uyari-ok-ok::after{border-left-color:#ff8a1a}
+.uyari-ok[data-tur=alarm] .uyari-ok-isaret{color:#ff8a1a;font-size:26px}
+#gizli{position:fixed;left:max(12px,env(safe-area-inset-left));top:62px;padding:3px 10px;border-radius:10px;background:#0008;color:#d8e6a8;font:600 13px system-ui,sans-serif;pointer-events:none;display:none;z-index:2}
 #hud{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px;z-index:2}
 #hud .can{width:160px;height:10px;background:#1c1714aa;border:1px solid #efe4cc88;border-radius:5px;overflow:hidden}
 #hud .can-dolgu{height:100%;width:100%;background:#d0453a;transition:width .15s}

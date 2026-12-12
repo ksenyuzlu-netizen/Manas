@@ -165,3 +165,35 @@ export function ulumaSesi(): void {
   o.start(t);
   o.stop(t + 1.8);
 }
+
+/** 7.5b: gözcünün borusu (yer tutucu; gerçek ses Aşama 12'de). */
+export function boruSesi(): void {
+  const c = hazir();
+  if (!c) return;
+  const t = c.currentTime;
+  const o = c.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(180, t);
+  o.frequency.linearRampToValueAtTime(205, t + 0.25);
+  o.frequency.setValueAtTime(205, t + 1.1);
+  o.frequency.linearRampToValueAtTime(170, t + 1.5);
+  const s = c.createBiquadFilter();
+  s.type = 'lowpass';
+  s.frequency.value = 900;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.35 * ayar.ses, t + 0.15);
+  g.gain.setValueAtTime(0.35 * ayar.ses, t + 1.2);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+  o.connect(s).connect(g).connect(c.destination);
+  o.start(t);
+  o.stop(t + 1.5);
+}
+
+/** 7.5b: gözcü şüphelenince kısa, yumuşak bir ses. */
+export function supheSesi(): void {
+  const c = hazir();
+  if (!c) return;
+  ton(c, 'sine', 620, 520, 0.18, 0.12);
+  ton(c, 'sine', 780, 700, 0.16, 0.06, 0.12);
+}

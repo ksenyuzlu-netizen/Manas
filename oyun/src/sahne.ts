@@ -22,6 +22,8 @@ export interface Sahne {
   /** Kameranın içinden geçmemesi gereken nesneler (Adım 7.1). */
   engeller: THREE.Object3D[];
   carpismalar: Carpisma[];
+  /** 7.5b: uzun ot alanları; içinde oyuncu kendiliğinden eğilir (4.1). */
+  otlar: { x1: number; x2: number; z1: number; z2: number }[];
   /** Güneş gölgesi oyuncuyu izler (geniş alanda gölge kalitesi düşmesin). */
   gunes: THREE.DirectionalLight;
 }
@@ -116,5 +118,28 @@ export function sahneKur(): Sahne {
     scene.add(m);
   }
 
-  return { scene, manas, engeller, carpismalar, gunes };
+  // Adım 7.5b: uzun ot tarlası (gizlenme denemesi). Tek çizim çağrısı: örneklenmiş ince koniler.
+  const otlar = [{ x1: 9, x2: 15, z1: -6, z2: 2 }];
+  const otGeo = new THREE.ConeGeometry(0.05, 1, 3);
+  otGeo.translate(0, 0.5, 0);
+  for (const o of otlar) {
+    const adet = Math.round((o.x2 - o.x1) * (o.z2 - o.z1) * 45);
+    const ot = new THREE.InstancedMesh(otGeo, new THREE.MeshStandardMaterial({ color: 0x9aa052, roughness: 1 }), adet);
+    const m = new THREE.Object3D();
+    const renk = new THREE.Color();
+    let tohum = 7;
+    const rnd = () => ((tohum = (tohum * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < adet; i++) {
+      m.position.set(o.x1 + rnd() * (o.x2 - o.x1), 0, o.z1 + rnd() * (o.z2 - o.z1));
+      m.rotation.set((rnd() - 0.5) * 0.4, rnd() * Math.PI, (rnd() - 0.5) * 0.4);
+      m.scale.set(1, 0.85 + rnd() * 0.45, 1);
+      m.updateMatrix();
+      ot.setMatrixAt(i, m.matrix);
+      ot.setColorAt(i, renk.setHSL(0.17 + rnd() * 0.05, 0.35, 0.38 + rnd() * 0.12));
+    }
+    ot.receiveShadow = true;
+    scene.add(ot);
+  }
+
+  return { scene, manas, engeller, carpismalar, otlar, gunes };
 }

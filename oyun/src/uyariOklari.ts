@@ -4,7 +4,11 @@ import * as THREE from 'three';
 // (Karar #35): beyaz ok + yuvarlak = savuşturulabilir; kırmızı ok + sivri yıldız = kaç.
 // Almambet'in "Arkanda!" uyarısı yoldaşla birlikte gelecek (7.7).
 
-interface Bildirim { konum: THREE.Vector3; kirmizi: boolean; ilerleme: number }
+/** beyaz/kırmızı: saldırı uyarısı (Karar #35); şüpheli/alarm: gözcü (7.5b, Karar #50). */
+export type UyariTuru = boolean | 'supheli' | 'alarm';
+interface Bildirim { konum: THREE.Vector3; tur: UyariTuru; ilerleme: number }
+const TUR_ADI = (t: UyariTuru): string => (t === true ? 'kirmizi' : t === false ? 'beyaz' : t);
+const ISARET: Record<string, string> = { beyaz: '●', kirmizi: '✶', supheli: '?', alarm: '!' };
 
 const KENAR = 46; // px: okun ekran kenarından uzaklığı
 const TUS_GEN = 220; // px: sağ alttaki tuş alanı
@@ -24,8 +28,8 @@ export class UyariOklari {
   }
 
   /** Uyarı süresince her kare çağrılır. konum: saldıranın ayak noktası; ilerleme 0..1 (darbeye yaklaşma). */
-  bildir(konum: THREE.Vector3, kirmizi: boolean, ilerleme: number): void {
-    this.bildirimler.push({ konum, kirmizi, ilerleme });
+  bildir(konum: THREE.Vector3, tur: UyariTuru, ilerleme: number): void {
+    this.bildirimler.push({ konum, tur, ilerleme });
   }
 
   /** Kare sonunda: ekran dışındakiler için ok çizer, listeyi boşaltır. */
@@ -62,8 +66,8 @@ export class UyariOklari {
       ok.style.transform = `translate(${x - 22}px,${y - 22}px) scale(${0.9 + 0.35 * b.ilerleme})`;
       const ic = ok.firstElementChild as HTMLDivElement;
       ic.style.transform = `rotate(${aci}rad)`;
-      ok.dataset.tur = b.kirmizi ? 'kirmizi' : 'beyaz';
-      (ok.lastElementChild as HTMLDivElement).textContent = b.kirmizi ? '✶' : '●';
+      ok.dataset.tur = TUR_ADI(b.tur);
+      (ok.lastElementChild as HTMLDivElement).textContent = ISARET[ok.dataset.tur];
     }
     for (; i < this.havuz.length; i++) this.havuz[i].style.display = 'none';
     this.bildirimler = [];

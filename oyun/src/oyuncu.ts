@@ -6,6 +6,7 @@ import { Savas } from './savas';
 import { Savunma } from './savunma';
 import { Yagmaci, SaldiriHakki } from './dusman';
 import { Kurt, Suru } from './kurt';
+import { Gozcu } from './gozcu';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -74,6 +75,10 @@ export class Oyuncu {
   readonly yagmacilar: Yagmaci[];
   readonly hak: SaldiriHakki;
   readonly suru = new Suru();
+  readonly gozculer: Gozcu[] = [];
+  /** 7.5b: uzun otta kendiliğinden eğilir (4.1); gözcüler daha zor görür. */
+  gizli = false;
+  private gizliYazi: HTMLDivElement;
   private olumSure = 0; // >0: düştü, karartma sürüyor
   private karartma: HTMLDivElement;
 
@@ -83,6 +88,7 @@ export class Oyuncu {
     sahne: THREE.Scene,
     private engeller: THREE.Object3D[],
     private carpismalar: Carpisma[],
+    private otlar: { x1: number; x2: number; z1: number; z2: number }[] = [],
   ) {
     this.halka = new THREE.Mesh(
       new THREE.RingGeometry(0.6, 0.75, 48),
@@ -108,6 +114,16 @@ export class Oyuncu {
     for (const [i, ev] of ([[-1.5, 19], [1.5, 19.5], [0, 21], [0, 19.8]] as const).entries()) {
       new Kurt(i === 3 ? 'boz önder' : `kurt ${i + 1}`, i === 3, { x: ev[0], z: ev[1] }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.suru);
     }
+    // 7.5b: ot tarlasının ötesinde iki gözcü devriye gezer; boru sesine kamptaki iki yağmacı koşar.
+    for (const [i, ev] of ([[28, -1], [28, 2]] as const).entries()) {
+      this.yagmacilar.push(new Yagmaci(`kamp yağmacısı ${i + 1}`, { x: ev[0], z: ev[1] }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
+    }
+    new Gozcu('gözcü 1', { x: 17.5, z: -6 }, { x: 17.5, z: 3 }, sahne, carpismalar, this.savas, this.yagmacilar, this.gozculer);
+    new Gozcu('gözcü 2', { x: 10, z: -9.5 }, { x: 16, z: -9.5 }, sahne, carpismalar, this.savas, this.yagmacilar, this.gozculer);
+    this.gizliYazi = document.createElement('div');
+    this.gizliYazi.id = 'gizli';
+    this.gizliYazi.textContent = 'Gizlisin';
+    document.body.appendChild(this.gizliYazi);
     this.karartma = document.createElement('div');
     Object.assign(this.karartma.style, {
       position: 'fixed', inset: '0', background: '#000', opacity: '0', pointerEvents: 'none', zIndex: '1',
@@ -140,6 +156,7 @@ export class Oyuncu {
     this.savunma.yenile();
     for (const y of this.yagmacilar) y.sifirla();
     this.suru.sifirla();
+    for (const g of this.gozculer) g.sifirla();
   }
 
   /** Panel satırı. */
@@ -185,6 +202,17 @@ export class Oyuncu {
     this.savunma.guncelle(dt, this.govde.position, k.basiliMi('savustur'));
     for (const y of this.yagmacilar) y.guncelle(dt, this.govde.position);
     for (const k of this.suru.kurtlar) k.guncelle(dt, this.govde.position, this.yon);
+    {
+      const p = this.govde.position;
+      this.gizli = this.otlar.some((o) => p.x > o.x1 && p.x < o.x2 && p.z > o.z1 && p.z < o.z2);
+      const kosuyor = this.hiz.length() > ayar.yurume + 0.15;
+      const iz = { konum: p, gorunurluk: this.gizli ? (kosuyor ? 0.5 : this.hiz.length() > 0.2 ? 0.1 : 0.05) : 1, kosuyor, can: this.savunma.can };
+      for (const g of this.gozculer) g.guncelle(dt, iz);
+      this.gizliYazi.style.display = this.gizli ? 'block' : 'none';
+      // Eğilme: gövde alçalır (ot ~1 m).
+      const hedefBoy = this.gizli && this.kacinSure <= 0 ? 0.62 : 1;
+      this.govde.scale.y += (hedefBoy - this.govde.scale.y) * Math.min(1, 10 * dt);
+    }
     const itme = this.savunma.itmeAl();
     if (itme) { this.itme.copy(itme); this.kacinSure = 0; }
     if (this.olumSure > 0) {
@@ -335,7 +363,7 @@ export class Oyuncu {
 
     // Keşif ↔ dövüş geçişi (4.7: ani kesme yok).
     const gecis = ayar.kamGecis / 2.5;
-    this.uzak = yay(this.uzak, this.dovus ? ayar.kamDovus : ayar.kamUzak, this.uzakHiz, gecis, dt);
+    this.uzak = yay(this.uzak, this.dovus ? ayar.kamDovus : this.gizli ? ayar.kamUzak * 0.75 : ayar.kamUzak, this.uzakHiz, gecis, dt); // 4.7: gizlenirken yakın
     this.omuz = yay(this.omuz, this.dovus ? 0 : OMUZ, this.omuzHiz, gecis, dt);
 
     // Kameranın geriye doğru yönü ve ekranın sağı.

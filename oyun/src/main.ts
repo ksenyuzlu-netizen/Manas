@@ -26,7 +26,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
-const { scene, manas, engeller, carpismalar, gunes } = sahneKur();
+const { scene, manas, engeller, carpismalar, otlar, gunes } = sahneKur();
 const kamera = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
 
 function boyutla(): void {
@@ -43,7 +43,7 @@ surumKontrol(__SURUM__);
 const gosterge = new Gosterge(renderer, scene, `sürüm ${__SURUM__} · ${__TARIH__}`);
 
 const kontrol = new Kontrol();
-const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar);
+const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar, otlar);
 
 // Adım 7.1: ayar sürgüleri ve dövüş modu düğmesi panelde; değerler rapora girer.
 gosterge.bolumEkle(ayarBolumu([
@@ -51,10 +51,11 @@ gosterge.bolumEkle(ayarBolumu([
   { ad: 'Saldıran kukla', al: () => oyuncu.savunma.acik, koy: (a) => (oyuncu.savunma.acik = a) },
   { ad: 'Yağmacıları yeniden getir', eylem: () => { for (const y of oyuncu.yagmacilar) y.sifirla(); } },
   { ad: 'Kurtları yeniden getir', eylem: () => oyuncu.suru.sifirla() },
+  { ad: 'Gözcüleri yeniden getir', eylem: () => { for (const g of oyuncu.gozculer) g.sifirla(); } },
   { ad: 'Canı doldur', eylem: () => oyuncu.savunma.yenile() },
 ]));
 const hud = new Hud(oyuncu.savunma);
-gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), ayarSatiri()];
+gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), `Gizlenme: ${oyuncu.gizli ? 'otta, eğik' : 'açıkta'}`, ...oyuncu.gozculer.map((g) => g.durumSatiri()), ayarSatiri()];
 sesHazirla();
 const saat = new THREE.Clock();
 
@@ -120,3 +121,6 @@ document.addEventListener('visibilitychange', () => {
   saat.getDelta();
   if (!document.hidden) gosterge.devam();
 });
+
+// Yalnız geliştirme sunucusunda: denemeler için oyun nesnesine erişim (yayın sürümüne girmez).
+if (import.meta.env.DEV) (window as unknown as { oyun: unknown }).oyun = oyuncu;

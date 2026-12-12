@@ -46,6 +46,10 @@ export const AYAR_TANIMLARI = {
   kurtCan: { ad: 'Kurt canı', min: 10, max: 120, adim: 5, varsayilan: 30, birim: '' },
   onderCan: { ad: 'Boz önder canı', min: 20, max: 200, adim: 5, varsayilan: 80, birim: '' },
   kurtHasar: { ad: 'Kurt ısırık hasarı (önder sıçraması ×2)', min: 0, max: 40, adim: 1, varsayilan: 9, birim: '' },
+  // Adım 7.5b (Karar #50)
+  gozcuMenzil: { ad: 'Gözcü görüş uzaklığı', min: 6, max: 30, adim: 1, varsayilan: 14, birim: ' m' },
+  supheHiz: { ad: 'Şüphe dolma hızı', min: 0.2, max: 3, adim: 0.1, varsayilan: 1, birim: '×' },
+  boruMenzil: { ad: 'Boru sesinin ulaştığı yer', min: 5, max: 40, adim: 1, varsayilan: 15, birim: ' m' },
   ses: { ad: 'Ses', min: 0, max: 1, adim: 0.05, varsayilan: 0.8, birim: '' },
 } satisfies Record<string, AyarTanimi>;
 
