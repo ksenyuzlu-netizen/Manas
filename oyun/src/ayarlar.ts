@@ -31,6 +31,12 @@ export const AYAR_TANIMLARI = {
   sarsinti: { ad: 'Ekran sarsıntısı', min: 0, max: 100, adim: 5, varsayilan: 60, birim: '' },
   tampon: { ad: 'Erken basma hafızası', min: 0, max: 0.4, adim: 0.02, varsayilan: 0.2, birim: 'sn' },
   agirEsik: { ad: 'Ağır vuruş için basılı tutma', min: 0.1, max: 0.5, adim: 0.02, varsayilan: 0.2, birim: 'sn' },
+  // Adım 7.3 (Karar #47)
+  savusturPencere: { ad: 'Savuşturma penceresi', min: 0.1, max: 0.5, adim: 0.01, varsayilan: 0.25, birim: 'sn' },
+  adimDokunulmaz: { ad: 'Yana adım dokunulmazlığı', min: 0.1, max: 0.6, adim: 0.02, varsayilan: 0.3, birim: 'sn' },
+  yuvarlanmaDokunulmaz: { ad: 'Yuvarlanma dokunulmazlığı', min: 0.1, max: 0.8, adim: 0.02, varsayilan: 0.4, birim: 'sn' },
+  ciftDokunma: { ad: 'Çift dokunma aralığı', min: 0.15, max: 0.5, adim: 0.01, varsayilan: 0.3, birim: 'sn' },
+  uyariSure: { ad: 'Uyarı → darbe süresi', min: 0.3, max: 1.2, adim: 0.05, varsayilan: 0.7, birim: 'sn' },
   ses: { ad: 'Ses', min: 0, max: 1, adim: 0.05, varsayilan: 0.8, birim: '' },
 } satisfies Record<string, AyarTanimi>;
 
@@ -84,20 +90,26 @@ export function ayarSatiri(): string {
 }
 
 /** Sürgü bölümü; dövüş modu düğmesi de burada. */
-export function ayarBolumu(dovus: { al: () => boolean; koy: (a: boolean) => void }): HTMLElement {
+export interface Anahtar { ad: string; al: () => boolean; koy: (a: boolean) => void }
+
+export function ayarBolumu(anahtarlar: Anahtar[]): HTMLElement {
   const bolum = document.createElement('details');
   bolum.open = true;
-  bolum.innerHTML = '<summary>Hareket, kamera ve vuruş ayarları (7.1–7.2)</summary>';
+  bolum.innerHTML = '<summary>Hareket, kamera, vuruş ve savunma ayarları (7.1–7.3)</summary>';
 
   const dugmeler = document.createElement('div');
   dugmeler.className = 'dugmeler';
-  const dovusD = document.createElement('button');
-  const dovusYaz = () => (dovusD.textContent = `Dövüş modu: ${dovus.al() ? 'AÇIK' : 'kapalı'}`);
-  dovusD.addEventListener('click', () => { dovus.koy(!dovus.al()); dovusYaz(); });
-  dovusYaz();
+  const anahtarDugmeleri = anahtarlar.map((a) => {
+    const d = document.createElement('button');
+    const yaz = () => (d.textContent = `${a.ad}: ${a.al() ? 'AÇIK' : 'kapalı'}`);
+    d.addEventListener('click', () => { a.koy(!a.al()); yaz(); });
+    yaz();
+    return d;
+  });
   const sifir = document.createElement('button');
   sifir.textContent = 'Varsayılana dön';
-  dugmeler.append(dovusD, sifir);
+  dugmeler.append(...anahtarDugmeleri, sifir);
+  dugmeler.style.flexWrap = 'wrap';
   bolum.appendChild(dugmeler);
 
   const girdiler: [AyarAdi, HTMLInputElement, HTMLElement][] = [];

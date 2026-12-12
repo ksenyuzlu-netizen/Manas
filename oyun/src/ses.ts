@@ -79,3 +79,68 @@ export function vurusSesi(guc: number): void {
   k.connect(s).connect(kg).connect(ctx.destination);
   k.start(t, Math.random() * 0.5, 0.1);
 }
+
+function hazir(): AudioContext | null {
+  if (!ctx || !gurultu || ctx.state !== 'running' || ayar.ses <= 0) return null;
+  return ctx;
+}
+
+/** Ton: sinüs/üçgen, inişli. */
+function ton(c: AudioContext, tur: OscillatorType, f1: number, f2: number, sure: number, guc: number, gecikme = 0): void {
+  const t = c.currentTime + gecikme;
+  const o = c.createOscillator();
+  o.type = tur;
+  o.frequency.setValueAtTime(f1, t);
+  o.frequency.exponentialRampToValueAtTime(f2, t + sure);
+  const g = c.createGain();
+  g.gain.setValueAtTime(guc * ayar.ses, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + sure);
+  o.connect(g).connect(c.destination);
+  o.start(t);
+  o.stop(t + sure);
+}
+
+/** Karar #35: savuşturulabilir uyarı, ince "çın". */
+export function cinSesi(): void {
+  const c = hazir();
+  if (!c) return;
+  ton(c, 'sine', 2350, 2300, 0.45, 0.18);
+  ton(c, 'sine', 3520, 3480, 0.3, 0.08);
+}
+
+/** Karar #35: savuşturulamaz uyarı, derin ses. */
+export function derinSes(): void {
+  const c = hazir();
+  if (!c) return;
+  const t = c.currentTime;
+  const o = c.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(70, t);
+  o.frequency.linearRampToValueAtTime(55, t + 0.55);
+  const s = c.createBiquadFilter();
+  s.type = 'lowpass';
+  s.frequency.value = 400;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.5 * ayar.ses, t + 0.06);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+  o.connect(s).connect(g).connect(c.destination);
+  o.start(t);
+  o.stop(t + 0.6);
+}
+
+/** Savuşturma: metal çınlaması. */
+export function savusturmaSesi(): void {
+  const c = hazir();
+  if (!c) return;
+  ton(c, 'triangle', 1180, 1100, 0.35, 0.3);
+  ton(c, 'triangle', 1770, 1700, 0.25, 0.18);
+  vurusSesi(1);
+}
+
+/** Korunma: boğuk tahta-metal. */
+export function korunmaSesi(): void {
+  const c = hazir();
+  if (!c) return;
+  ton(c, 'triangle', 520, 380, 0.15, 0.25);
+}

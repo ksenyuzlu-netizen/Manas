@@ -3,6 +3,7 @@ import type { Kontrol, Tus } from './kontrol';
 import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
 import { Savas } from './savas';
+import { Savunma } from './savunma';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -54,7 +55,12 @@ export class Oyuncu {
   private isin = new THREE.Raycaster();
 
   private kacinSure = 0;
+  private kacinToplam = 0;
+  private kacinHiz = 0;
+  private yuvarlaniyor = false;
   private kacinYon = new THREE.Vector3();
+  private itme = new THREE.Vector3(); // darbe alınca geri itilme (m/sn)
+  private koruyor = false;
   private halka: THREE.Mesh;
   private halkaSure = 0;
   private parilti: THREE.PointLight;
@@ -62,6 +68,7 @@ export class Oyuncu {
   /** Tuşa basıldığı an → bu karede çizilecek tepkiler; gecikme ölçümü için. */
   bekleyenDokunus: number[] = [];
   readonly savas: Savas;
+  readonly savunma: Savunma;
 
   constructor(
     private govde: THREE.Group,
@@ -81,6 +88,8 @@ export class Oyuncu {
     sahne.add(this.parilti);
     this.govde.position.set(0, 0, 3);
     this.savas = new Savas(sahne, carpismalar, kamera);
+    this.savunma = new Savunma(sahne, carpismalar, this.savas, kamera);
+    this.govde.rotation.order = 'YXZ'; // yuvarlanmada öne takla
   }
 
   /** Kayıt için: kapsülün yeri ve yönü. */
@@ -123,7 +132,7 @@ export class Oyuncu {
     const birakilan = k.birakilanlar();
     for (const [tus, an] of basilan) {
       if (tus === 'vurus') continue; // vuruş bırakınca çıkar (7.2)
-      this.tusTepkisi(tus, istekYon);
+      this.tusTepkisi(tus, istekYon, an);
       this.bekleyenDokunus.push(an);
     }
     const sv = this.savas.guncelle(
@@ -136,13 +145,21 @@ export class Oyuncu {
       return;
     }
 
+    // 7.3: saldıran kukla; darbe alınırsa geri itilir.
+    const itme = this.savunma.guncelle(dt, this.govde.position, k.basiliMi('savustur'));
+    if (itme) { this.itme.copy(itme); this.kacinSure = 0; }
+    this.koruyor = k.basiliMi('savustur') !== null && performance.now() - (k.basiliMi('savustur') ?? 0) > 150;
+
     const once = this.govde.position.clone();
     const kaciyor = this.kacinSure > 0;
     if (kaciyor) {
       this.kacinSure -= dt;
-      this.govde.position.addScaledVector(this.kacinYon, (dt * 3) / 0.3); // 0,3 sn'de 3 m
+      this.govde.position.addScaledVector(this.kacinYon, this.kacinHiz * dt);
+      const p = 1 - Math.max(0, this.kacinSure) / this.kacinToplam;
+      this.govde.rotation.x = this.yuvarlaniyor ? p * Math.PI * 2 : Math.sin(p * Math.PI) * 0.25;
+      if (this.kacinSure <= 0) { this.govde.rotation.x = 0; this.hiz.set(0, 0, 0); }
     } else {
-      this.hizGuncelle(dt, m * sv.hareketCarpan, istekYon);
+      this.hizGuncelle(dt, m * sv.hareketCarpan * (this.koruyor ? 0.4 : 1), istekYon); // korunurken yavaş
       this.govde.position.addScaledVector(this.hiz, dt);
       if (sv.ileriHiz > 0) this.govde.position.add(new THREE.Vector3(Math.sin(this.yon), 0, Math.cos(this.yon)).multiplyScalar(sv.ileriHiz * dt));
     }
@@ -151,6 +168,12 @@ export class Oyuncu {
       // Duvara doğru olan hız kaybolur, duvar boyunca kayılır.
       this.hiz.copy(this.govde.position).sub(once).divideScalar(dt);
       this.hiz.y = 0;
+    }
+    // Darbe/korunma itmesi hızdan ayrı uygulanır (yoksa hıza karışıp ikiye katlanır).
+    if (this.itme.lengthSq() > 0.0001) {
+      this.govde.position.addScaledVector(this.itme, dt);
+      this.itme.multiplyScalar(Math.max(0, 1 - 10 * dt));
+      this.carpismaCoz();
     }
 
     // Yüz: gidilen yöne döner; koşarken daha yavaş.
@@ -328,6 +351,12 @@ export class Oyuncu {
       this.halka.position.set(this.govde.position.x, 0.05, this.govde.position.z);
       this.halka.scale.setScalar(1 + t * 1.5);
       (this.halka.material as THREE.MeshBasicMaterial).opacity = 1 - t;
+    } else if (this.koruyor) {
+      // Aybaltayla korunma (basılı tut): sabit beyaz halka.
+      this.halka.visible = true;
+      this.halka.position.set(this.govde.position.x, 0.05, this.govde.position.z);
+      this.halka.scale.setScalar(1.1);
+      (this.halka.material as THREE.MeshBasicMaterial).opacity = 0.55;
     } else this.halka.visible = false;
     if (this.pariltiSure > 0) {
       this.pariltiSure -= dt;
@@ -336,15 +365,21 @@ export class Oyuncu {
     } else this.parilti.intensity = 0;
   }
 
-  private tusTepkisi(tus: Tus, gidis: THREE.Vector3 | null): void {
+  private tusTepkisi(tus: Tus, gidis: THREE.Vector3 | null, an: number): void {
     if (tus === 'vurus') return;
     if (tus === 'kacin') {
       this.savas.iptal();
-      this.kacinSure = 0.3;
-      // Gidilen yöne; dururken geriye.
-      if (gidis) this.kacinYon.copy(gidis);
-      else this.kacinYon.set(-Math.sin(this.yon), 0, -Math.cos(this.yon));
+      const k = this.savunma.kacinBasti(an);
+      // Yuvarlanma, sürmekte olan adımın yönünü korur; yeni adım gidilen yöne, dururken geriye.
+      if (k.tur === 'adim' || this.kacinSure <= 0) {
+        if (gidis) this.kacinYon.copy(gidis);
+        else this.kacinYon.set(-Math.sin(this.yon), 0, -Math.cos(this.yon));
+      }
+      this.yuvarlaniyor = k.tur === 'yuvarlanma';
+      this.kacinSure = this.kacinToplam = k.sure;
+      this.kacinHiz = k.mesafe / k.sure;
     } else if (tus === 'savustur') {
+      this.savunma.savusturBasti(an);
       this.halkaSure = 0.3;
       this.halka.visible = true;
     } else this.pariltiSure = 0.5;

@@ -44,8 +44,11 @@ const kontrol = new Kontrol();
 const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar);
 
 // Adım 7.1: ayar sürgüleri ve dövüş modu düğmesi panelde; değerler rapora girer.
-gosterge.bolumEkle(ayarBolumu({ al: () => oyuncu.dovus, koy: (a) => (oyuncu.dovus = a) }));
-gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), ayarSatiri()];
+gosterge.bolumEkle(ayarBolumu([
+  { ad: 'Dövüş modu', al: () => oyuncu.dovus, koy: (a) => (oyuncu.dovus = a) },
+  { ad: 'Saldıran kukla', al: () => oyuncu.savunma.acik, koy: (a) => (oyuncu.savunma.acik = a) },
+]));
+gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), ayarSatiri()];
 sesHazirla();
 const saat = new THREE.Clock();
 

@@ -44,17 +44,21 @@ function aciFark(a: number, b: number): number {
   return Math.atan2(Math.sin(f), Math.cos(f));
 }
 
-class Kukla {
+export class Kukla {
   readonly grup = new THREE.Group();
+  /** Gövde parçaları; y ekseninde döndürülerek kukla bir yöne bakar. */
+  readonly ic = new THREE.Group();
   readonly tutamak: THREE.Mesh; // dokunmayı kolaylaştıran görünmez küre
   private govdeMat: THREE.MeshStandardMaterial;
   private egim = new THREE.Vector2();
   private egimHiz = new THREE.Vector2();
   private parlama = 0;
+  /** Ek eğim (ör. sendeleme); sallanmaya eklenir. */
+  ekEgim = 0;
 
-  constructor(readonly ad: string, x: number, z: number, sahne: THREE.Scene, carpismalar: Carpisma[]) {
+  constructor(readonly ad: string, x: number, z: number, sahne: THREE.Scene, carpismalar: Carpisma[], renk = 0xe8dcc2, kolVar = true) {
     const agac = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.9 });
-    this.govdeMat = new THREE.MeshStandardMaterial({ color: 0xe8dcc2, roughness: 0.9, emissive: 0xa8322a, emissiveIntensity: 0 });
+    this.govdeMat = new THREE.MeshStandardMaterial({ color: renk, roughness: 0.9, emissive: 0xa8322a, emissiveIntensity: 0 });
     const direk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.9, 10), agac);
     direk.position.y = 0.95;
     const govde = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.9, 14), this.govdeMat);
@@ -64,13 +68,22 @@ class Kukla {
     kol.position.y = 1.45;
     const bas = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), this.govdeMat);
     bas.position.y = 1.8;
-    for (const m of [direk, govde, kol, bas]) { m.castShadow = true; this.grup.add(m); }
+    for (const m of kolVar ? [direk, govde, kol, bas] : [direk, govde, bas]) { m.castShadow = true; this.ic.add(m); }
+    this.grup.add(this.ic);
     this.tutamak = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
     this.tutamak.position.y = 1.1;
     this.grup.add(this.tutamak);
     this.grup.position.set(x, 0, z);
     sahne.add(this.grup);
-    carpismalar.push({ tur: 'daire', x, z, r: 0.3 });
+    this.carp = { tur: 'daire', x, z, r: 0.3 };
+    carpismalar.push(this.carp);
+  }
+
+  /** Yürüyen kuklalar için: yeri ve çarpışma dairesini birlikte taşır. */
+  readonly carp: { tur: 'daire'; x: number; z: number; r: number };
+  tasi(x: number, z: number): void {
+    this.grup.position.x = this.carp.x = x;
+    this.grup.position.z = this.carp.z = z;
   }
 
   get konum(): THREE.Vector3 { return this.grup.position; }
@@ -85,7 +98,7 @@ class Kukla {
     const ivme = this.egim.clone().multiplyScalar(-120).addScaledVector(this.egimHiz, -7);
     this.egimHiz.addScaledVector(ivme, dt);
     this.egim.addScaledVector(this.egimHiz, dt);
-    this.grup.rotation.set(this.egim.y * 0.35, 0, -this.egim.x * 0.35);
+    this.grup.rotation.set(this.egim.y * 0.35 + this.ekEgim, 0, -this.egim.x * 0.35);
     this.parlama = Math.max(0, this.parlama - dt / 0.15);
     this.govdeMat.emissiveIntensity = this.parlama * 0.8;
   }
@@ -101,7 +114,7 @@ export class Savas {
   private basmaAni: number | null = null;
   private sarj = false;
 
-  private kuklalar: Kukla[];
+  kuklalar: Kukla[];
   /** Seçili hedef (görünür işaretli). */
   hedef: Kukla | null = null;
   private dokunarakSecildi = false;
@@ -153,6 +166,12 @@ export class Savas {
   }
 
   get saldiriyor(): boolean { return this.saldiri !== null; }
+
+  /** Başka adımların etkisi (7.3: savuşturma, darbe): donma ve sarsıntı. */
+  etki(donma: number, travma: number): void {
+    this.donma = Math.max(this.donma, donma);
+    this.travma = Math.min(1, this.travma + travma);
+  }
 
   /** Kaçınma saldırıyı keser. */
   iptal(): void {
