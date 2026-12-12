@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1–5 ✅ onaylandı. Şu an: **Aşama 6: Teknik altyapı**, Adım 6.1 (proje iskeleti).
+Aşama 1–5 ✅ onaylandı. Şu an: **Aşama 6: Teknik altyapı**, Adım 6.2 (telefona bağlantı).
 
 ---
 
@@ -100,8 +100,8 @@ Aşama 1–5 ✅ onaylandı. Şu an: **Aşama 6: Teknik altyapı**, Adım 6.1 (p
 ## AŞAMA 6: Teknik altyapı
 | # | Adım | Durum |
 |---|---|---|
-| 6.1 | Proje iskeleti | ⬜ |
-| 6.2 | Her yeni sürümün iPhone'da açılacak bir bağlantıyla sana ulaşması | ⬜ |
+| 6.1 | Proje iskeleti → Karar #39, [v1](docs/teknik/6.1-proje-iskeleti.md), onaylandı (2026-12-12) | ✅ |
+| 6.2 | Her yeni sürümün iPhone'da açılacak bir bağlantıyla sana ulaşması → GitHub Pages hazır; kullanıcının Pages ayarı bekleniyor | ⏳ |
 | 6.3 | Ekranda FPS ve performans göstergesi | ⬜ |
 | 6.4 | Dokunmatik kontrol sistemi | ⬜ |
 | 6.5 | Kayıt sisteminin temeli | ⬜ |

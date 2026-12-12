@@ -41,6 +41,7 @@
 | 36 | 2026-12-12 | **Sinema havası:** oynanışta ucuz yöntemler (önceden hesaplanmış ışık, bölüm renk tonu, alçak güneş, kenar ışığı); alan derinliği, parlama ve sinema şeritleri yalnızca ara sahnelerde; film greni yalnızca manasçı geçmiş sahnelerinde; kamera sebepsiz hareket etmez. iPhone bedeli Aşama 6'da ölçülecek. | Sinema ve mobil kaynakları ([5.1b](gorsel/5.1b-sinema-havasi.md)). Kullanıcı onayladı. |
 | 37 | 2026-12-12 | **Karakter oranları:** gerçekçi boy (~7,5 baş) + kahramanca yapı (geniş omuz); yüzler hafif sadeleştirilmiş; silüetle tanınırlık; devler insan boyunun çok üstünde. Destanda Manas "orta boylu, geniş omuzlu" (K L.3653). | Destan metni ve tasarım kaynakları ([5.3](gorsel/5.3-karakter-oranlari.md)). Kullanıcı onayladı. |
 | 38 | 2026-12-12 | **Stil kuralları belgesi (sanat el kitabı):** #34–#37 tek belgede; malzeme kuralı 30–240 sRGB (metal 180–255); şırdak desenleri yalnızca giysi/eyer/yurt/arayüz, anlam yüklenmez; başlangıç telefon sınırları ~100 çizim çağrısı, ~100 bin üçgen, 1024 px KTX2 doku (Aşama 6'da ölçülecek). | [5.4](gorsel/5.4-stil-kurallari.md). Kullanıcı onayladı. |
+| 39 | 2026-12-12 | **Teknik altyapı:** `oyun/` klasöründe Three.js 0.187 (WebGL2) + TypeScript + Vite; her kayıtta GitHub Actions ile GitHub Pages'e yayın. Repo herkese açık kalıyor. | [6.1](teknik/6.1-proje-iskeleti.md). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
