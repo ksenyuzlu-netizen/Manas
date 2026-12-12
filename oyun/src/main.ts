@@ -5,6 +5,7 @@ import { surumKontrol } from './surum';
 import { Kontrol } from './kontrol';
 import { Oyuncu } from './oyuncu';
 import { Kayitci, yeniKayit, type Kayit } from './kayit';
+import { ayarBolumu, ayarSatiri } from './ayarlar';
 
 const tuval = document.getElementById('tuval') as HTMLCanvasElement;
 const ipucu = document.getElementById('ipucu') as HTMLDivElement;
@@ -22,7 +23,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
-const { scene, manas } = sahneKur();
+const { scene, manas, engeller, carpismalar, gunes } = sahneKur();
 const kamera = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
 
 function boyutla(): void {
@@ -39,7 +40,11 @@ surumKontrol(__SURUM__);
 const gosterge = new Gosterge(renderer, scene, `sürüm ${__SURUM__} · ${__TARIH__}`);
 
 const kontrol = new Kontrol();
-const oyuncu = new Oyuncu(manas, kamera, scene);
+const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar);
+
+// Adım 7.1: ayar sürgüleri ve dövüş modu düğmesi panelde; değerler rapora girer.
+gosterge.bolumEkle(ayarBolumu({ al: () => oyuncu.dovus, koy: (a) => (oyuncu.dovus = a) }));
+gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), ayarSatiri()];
 const saat = new THREE.Clock();
 
 // Kayıt (Adım 6.5): açılışta yükle; arka plana geçince ve kapanırken kaydet.
@@ -80,6 +85,8 @@ gosterge.yeniOyun = () => {
 function dongu(): void {
   const dt = Math.min(saat.getDelta(), 0.1);
   oyuncu.guncelle(dt, kontrol);
+  gunes.target.position.copy(manas.position);
+  gunes.position.set(manas.position.x + 10, 14, manas.position.z + 6);
 
   gosterge.kareBasi();
   renderer.render(scene, kamera);

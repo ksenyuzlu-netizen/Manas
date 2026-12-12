@@ -46,6 +46,7 @@
 | 41 | 2026-12-12 | **Telefon sınırları güncellendi:** iPhone 16 Pro'da ölçülen ~2.040 çağrı ve ~1,5 milyon üçgenin yarısı: ~1.000 çizim çağrısı, ~750 bin üçgen (gölge dahil). Karar #38'deki tahmini sınırların yerine. | Otomatik yük testi ([6.3](teknik/6.3-performans-gostergesi.md), [5.4](gorsel/5.4-stil-kurallari.md)). Kullanıcı onayladı. |
 | 42 | 2026-12-12 | **Dokunmatik kontroller:** sol %45'te yüzen joystick (ölü bölge %15, ölçekli), sağ altta 4 tuş (4.6), sağ alanı sürükleyince kamera, 2 sn sonra arkaya dönüş; çoklu dokunuş; iptal = parmak kalktı; kenarlarda 20 px pay. Tuş ayarı ve kumanda sonraya. | [6.4](teknik/6.4-dokunmatik-kontroller.md). Kullanıcı onayladı. |
 | 43 | 2026-12-12 | **Kayıt sistemi:** tek oyun, otomatik kayıt (kayıt noktası, arka plan, kapanış, ayar değişimi); iki yuva + doğrulama özeti; sürümlü biçim ve çevirici; depo katmanı (şimdi localStorage, App Store'da Capacitor Preferences); silme izni istenir. | [6.5](teknik/6.5-kayit-sistemi.md). Kullanıcı onayladı. |
+| 44 | 2026-12-12 | **Hareket ve kamera (7.1):** eşikli yürüme/koşma, ayarlanabilir hızlanma-durma-dönüş, yaylı kamera takibi, duvarda anında yaklaşıp yumuşak açılan kamera, dövüş modunda geri çekilme. Değerleri kullanıcı telefonda sürgülerle ayarlayacak, sonra sabitlenecek. | [7.1](teknik/7.1-hareket-kamera.md). Kullanıcı onayladı (seçenek A). |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |

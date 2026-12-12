@@ -1,17 +1,57 @@
 import * as THREE from 'three';
 import type { Kontrol, Tus } from './kontrol';
+import type { Carpisma } from './sahne';
+import { ayar } from './ayarlar';
 
-// Deneme oyuncusu: joystick ile yürür, tuşlara basit görsel tepki verir (gerçek dövüş sonraki aşamalarda).
-const HIZ = 5; // m/sn, joystick sonuna kadar
-const DONUS = 12; // yüze dönüş hızı
-const KAMERA_UZAKLIK = 5;
-const KAMERA_YUKSEKLIK = 2.2;
+// Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
+// yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
+const GOVDE_YARICAP = 0.35;
+const BAS_YUKSEKLIK = 1.4; // kameranın baktığı nokta
 const GERI_DONUS_BEKLE = 2000; // ms, 4.7: elle oynandıktan 2 sn sonra arkaya döner
+const OMUZ = 0.45; // keşifte omuz üstü kayma (m); dövüşte 0
+const EGIM = { kesif: 0.22, dovus: 0.42 }; // kamera bakış eğimi (radyan)
+const KAM_PAY = 0.25; // duvarla kamera arasında bırakılan boşluk
+const KAM_EN_YAKIN = 0.8;
+const ISIN_KAYMA = 0.22; // kalın ışın: merkez + 4 yan ışın
+
+/** Kritik sönümlü yay (Unity SmoothDamp yöntemi): hedefi geçmeden yumuşakça yaklaşır. */
+function yay(simdi: number, hedef: number, hiz: { v: number }, sure: number, dt: number): number {
+  if (sure <= 0.0001) { hiz.v = 0; return hedef; }
+  const omega = 2 / sure;
+  const x = omega * dt;
+  const us = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const fark = simdi - hedef;
+  const ara = (hiz.v + omega * fark) * dt;
+  hiz.v = (hiz.v - omega * ara) * us;
+  return hedef + (fark + ara) * us;
+}
+
+function aciFark(a: number, b: number): number {
+  const f = a - b;
+  return Math.atan2(Math.sin(f), Math.cos(f));
+}
 
 export class Oyuncu {
   private yon = 0; // karakterin baktığı yön (radyan, y ekseni)
-  private kamYaw = Math.PI; // kameranın karakter çevresindeki açısı
-  private kamPitch = 0.25;
+  private hiz = new THREE.Vector3(); // m/sn, yatay
+  private kamYaw = Math.PI;
+  private kamPitch = EGIM.kesif;
+  dovus = false;
+
+  // Kamera yayları
+  private odak = new THREE.Vector3();
+  private odakHiz = [{ v: 0 }, { v: 0 }, { v: 0 }];
+  private uzak = 4.5;
+  private uzakHiz = { v: 0 };
+  private egimHiz = { v: 0 };
+  private omuz = OMUZ;
+  private omuzHiz = { v: 0 };
+  private gercekUzak = 4.5; // çarpışmadan sonra
+  private gercekHiz = { v: 0 };
+  private carpti = false;
+  private ilkKare = true;
+  private isin = new THREE.Raycaster();
+
   private vurusSure = 0;
   private kacinSure = 0;
   private kacinYon = new THREE.Vector3();
@@ -26,6 +66,8 @@ export class Oyuncu {
     private govde: THREE.Group,
     private kamera: THREE.PerspectiveCamera,
     sahne: THREE.Scene,
+    private engeller: THREE.Object3D[],
+    private carpismalar: Carpisma[],
   ) {
     this.halka = new THREE.Mesh(
       new THREE.RingGeometry(0.6, 0.75, 48),
@@ -46,51 +88,217 @@ export class Oyuncu {
 
   konumKoy(k: { x: number; z: number; yon: number }): void {
     this.govde.position.set(k.x, 0, k.z);
+    this.carpismaCoz();
     this.yon = k.yon;
     this.kamYaw = k.yon + Math.PI;
+    this.hiz.set(0, 0, 0);
+    this.ilkKare = true;
+  }
+
+  /** Panel satırı. */
+  durumSatiri(): string {
+    const h = this.hiz.length();
+    const tur = h < 0.05 ? 'duruyor' : h > ayar.yurume + 0.15 ? 'koşuyor' : 'yürüyor';
+    const kam = this.carpti ? `${this.gercekUzak.toFixed(1)} m (engel yüzünden yaklaştı)` : `${this.gercekUzak.toFixed(1)} m`;
+    return `Hareket: ${h.toFixed(1)} m/sn, ${tur} · kamera ${kam} · ${this.dovus ? 'dövüş modu' : 'keşif'}`;
   }
 
   guncelle(dt: number, k: Kontrol): void {
-    // Kamera: sürükleme açıyı değiştirir; bırakınca 2 sn sonra karakterin arkasına yumuşakça döner.
+    // Kamera sürükleme
     const s = k.kameraSurukleAl();
-    this.kamYaw -= s.x * 0.006;
-    this.kamPitch = THREE.MathUtils.clamp(this.kamPitch + s.y * 0.004, -0.1, 0.9);
+    this.kamYaw -= s.x * 0.006 * ayar.kamHassas;
+    this.kamPitch = THREE.MathUtils.clamp(this.kamPitch + s.y * 0.004 * ayar.kamHassas, -0.1, 0.9);
     const elleBos = performance.now() - k.kameraSonDokunus > GERI_DONUS_BEKLE;
 
-    // Hareket kameraya göre: joystick yukarı = kameranın baktığı yön.
+    // İstenen yön kameraya göre: joystick yukarı = kameranın baktığı yön.
     const ileri = new THREE.Vector3(-Math.sin(this.kamYaw), 0, -Math.cos(this.kamYaw));
     const sag = new THREE.Vector3(-ileri.z, 0, ileri.x);
     const istek = ileri.multiplyScalar(k.hareket.y).add(sag.multiplyScalar(k.hareket.x));
-    const buyukluk = Math.min(1, istek.length());
+    const m = Math.min(1, istek.length());
+    const istekYon = m > 0 ? istek.clone().normalize() : null;
 
     for (const [tus, an] of k.basilanlar()) {
-      this.tusTepkisi(tus, buyukluk > 0 ? istek.clone().normalize() : null);
+      this.tusTepkisi(tus, istekYon);
       this.bekleyenDokunus.push(an);
     }
 
-    if (this.kacinSure > 0) {
+    const once = this.govde.position.clone();
+    const kaciyor = this.kacinSure > 0;
+    if (kaciyor) {
       this.kacinSure -= dt;
       this.govde.position.addScaledVector(this.kacinYon, (dt * 3) / 0.3); // 0,3 sn'de 3 m
-    } else if (buyukluk > 0) {
-      this.govde.position.addScaledVector(istek.normalize(), HIZ * buyukluk * dt);
-      const hedef = Math.atan2(istek.x, istek.z);
-      let fark = hedef - this.yon;
-      fark = Math.atan2(Math.sin(fark), Math.cos(fark));
-      this.yon += fark * Math.min(1, DONUS * dt);
+    } else {
+      this.hizGuncelle(dt, m, istekYon);
+      this.govde.position.addScaledVector(this.hiz, dt);
+    }
+    this.carpismaCoz();
+    if (dt > 0 && !kaciyor) {
+      // Duvara doğru olan hız kaybolur, duvar boyunca kayılır.
+      this.hiz.copy(this.govde.position).sub(once).divideScalar(dt);
+      this.hiz.y = 0;
+    }
+
+    // Yüz: gidilen yöne döner; koşarken daha yavaş.
+    const h = this.hiz.length();
+    const bakis = h > 0.2 ? Math.atan2(this.hiz.x, this.hiz.z) : istekYon ? Math.atan2(istekYon.x, istekYon.z) : null;
+    if (bakis !== null) {
+      const oran = ayar.donus * (h > ayar.yurume + 0.15 ? ayar.kosmaDonus : 1);
+      this.yon += aciFark(bakis, this.yon) * Math.min(1, oran * dt);
     }
     this.govde.rotation.y = this.yon;
 
     if (elleBos) {
-      // Kameranın arkada olacağı açı: karakterin yönünün tersi.
-      const arka = this.yon + Math.PI;
-      let fark = arka - this.kamYaw;
-      fark = Math.atan2(Math.sin(fark), Math.cos(fark));
-      const hiz = buyukluk > 0 ? 2.5 : 1.2;
-      this.kamYaw += fark * Math.min(1, hiz * dt);
-      this.kamPitch += (0.25 - this.kamPitch) * Math.min(1, dt);
+      const fark = aciFark(this.yon + Math.PI, this.kamYaw);
+      const donusHizi = h > 0.2 ? 2.5 : 1.2;
+      this.kamYaw += fark * Math.min(1, donusHizi * dt);
+      this.kamPitch = yay(this.kamPitch, this.dovus ? EGIM.dovus : EGIM.kesif, this.egimHiz, ayar.kamGecis / 2.5, dt);
     }
 
-    // Tepkiler
+    this.tepkiler(dt);
+    this.kameraGuncelle(dt);
+  }
+
+  private hizGuncelle(dt: number, m: number, yon: THREE.Vector3 | null): void {
+    const hedefHiz = !yon ? 0 : m < ayar.kosmaEsik ? ayar.yurume * (m / ayar.kosmaEsik) : ayar.kosma;
+    const hizlanma = ayar.kosma / Math.max(ayar.hizlanma, 0.001);
+    const frenleme = ayar.kosma / Math.max(ayar.durma, 0.001);
+    const simdi = this.hiz.length();
+
+    // Koşarken yön değiştirince geniş döner (keskin geri dönüşte önce frenler).
+    if (yon && simdi > ayar.yurume + 0.15 && hedefHiz > ayar.yurume) {
+      const a = Math.atan2(this.hiz.x, this.hiz.z);
+      const fark = aciFark(Math.atan2(yon.x, yon.z), a);
+      if (Math.abs(fark) < (2 * Math.PI) / 3) {
+        const enCok = ayar.donus * ayar.kosmaDonus * 0.5 * dt;
+        const yeniA = a + THREE.MathUtils.clamp(fark, -enCok, enCok);
+        const buyukluk = Math.min(hedefHiz, simdi + hizlanma * dt);
+        this.hiz.set(Math.sin(yeniA) * buyukluk, 0, Math.cos(yeniA) * buyukluk);
+        return;
+      }
+    }
+    // Hedef hıza doğru sabit oranla yaklaş.
+    const hedef = yon ? yon.clone().multiplyScalar(hedefHiz) : new THREE.Vector3();
+    const oran = hedefHiz > 0.001 ? hizlanma : frenleme;
+    const fark = hedef.sub(this.hiz);
+    const uzun = fark.length();
+    const adim = oran * dt;
+    if (uzun <= adim) this.hiz.add(fark);
+    else this.hiz.addScaledVector(fark, adim / uzun);
+  }
+
+  /** Kapsülü engellerin dışına iter (yukarıdan bakış, daire-daire ve daire-kutu). */
+  private carpismaCoz(): void {
+    const p = this.govde.position;
+    for (let tur = 0; tur < 2; tur++) {
+      for (const c of this.carpismalar) {
+        if (c.tur === 'daire') {
+          const dx = p.x - c.x;
+          const dz = p.z - c.z;
+          const d = Math.hypot(dx, dz);
+          const en = c.r + GOVDE_YARICAP;
+          if (d >= en) continue;
+          if (d < 1e-6) { p.x = c.x + en; continue; }
+          p.x = c.x + (dx / d) * en;
+          p.z = c.z + (dz / d) * en;
+        } else {
+          const yx = THREE.MathUtils.clamp(p.x, c.x1, c.x2);
+          const yz = THREE.MathUtils.clamp(p.z, c.z1, c.z2);
+          const dx = p.x - yx;
+          const dz = p.z - yz;
+          const d = Math.hypot(dx, dz);
+          if (d >= GOVDE_YARICAP) continue;
+          if (d > 1e-6) {
+            p.x = yx + (dx / d) * GOVDE_YARICAP;
+            p.z = yz + (dz / d) * GOVDE_YARICAP;
+          } else {
+            // Kutunun içinde: en yakın kenardan çık.
+            const secenek = [
+              [c.x1 - GOVDE_YARICAP - p.x, 0], [c.x2 + GOVDE_YARICAP - p.x, 0],
+              [0, c.z1 - GOVDE_YARICAP - p.z], [0, c.z2 + GOVDE_YARICAP - p.z],
+            ].sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]))[0];
+            p.x += secenek[0];
+            p.z += secenek[1];
+          }
+        }
+      }
+    }
+  }
+
+  private kameraGuncelle(dt: number): void {
+    if (this.kamera.fov !== ayar.fov) {
+      this.kamera.fov = ayar.fov;
+      this.kamera.updateProjectionMatrix();
+    }
+    const p = this.govde.position;
+    const bas = new THREE.Vector3(p.x, p.y + BAS_YUKSEKLIK, p.z);
+    if (this.ilkKare) {
+      this.odak.copy(bas);
+      this.uzak = this.gercekUzak = this.dovus ? ayar.kamDovus : ayar.kamUzak;
+      this.ilkKare = false;
+    }
+    // Odak noktası karakteri yaylı izler.
+    this.odak.x = yay(this.odak.x, bas.x, this.odakHiz[0], ayar.kamYumusak, dt);
+    this.odak.y = yay(this.odak.y, bas.y, this.odakHiz[1], ayar.kamYumusak, dt);
+    this.odak.z = yay(this.odak.z, bas.z, this.odakHiz[2], ayar.kamYumusak, dt);
+
+    // Keşif ↔ dövüş geçişi (4.7: ani kesme yok).
+    const gecis = ayar.kamGecis / 2.5;
+    this.uzak = yay(this.uzak, this.dovus ? ayar.kamDovus : ayar.kamUzak, this.uzakHiz, gecis, dt);
+    this.omuz = yay(this.omuz, this.dovus ? 0 : OMUZ, this.omuzHiz, gecis, dt);
+
+    // Kameranın geriye doğru yönü ve ekranın sağı.
+    const geri = new THREE.Vector3(
+      Math.sin(this.kamYaw) * Math.cos(this.kamPitch),
+      Math.sin(this.kamPitch),
+      Math.cos(this.kamYaw) * Math.cos(this.kamPitch),
+    );
+    const sag = new THREE.Vector3(Math.cos(this.kamYaw), 0, -Math.sin(this.kamYaw));
+    // Omuz kayması duvara girmesin.
+    let omuz = this.omuz;
+    if (omuz > 0.01) {
+      const d = this.isinAt(this.odak, sag, omuz + KAM_PAY);
+      if (d !== null) omuz = Math.max(0, d - KAM_PAY);
+    }
+    const kok = this.odak.clone().addScaledVector(sag, omuz);
+
+    // Kalın ışın: merkez + 4 yan ışın; en yakın çarpma kazanır.
+    const ust = new THREE.Vector3().crossVectors(geri, sag).normalize();
+    let engel = this.uzak;
+    for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const cikis = kok.clone().addScaledVector(sag, a * ISIN_KAYMA).addScaledVector(ust, b * ISIN_KAYMA);
+      const d = this.isinAt(cikis, geri, this.uzak + KAM_PAY);
+      if (d !== null) engel = Math.min(engel, d - KAM_PAY);
+    }
+    engel = Math.max(KAM_EN_YAKIN, engel);
+    this.carpti = engel < this.uzak - 0.05;
+    // Yaklaşmak anında (duvarın içi görünmesin), uzaklaşmak yumuşak (titreme olmasın).
+    if (engel < this.gercekUzak) { this.gercekUzak = engel; this.gercekHiz.v = 0; }
+    else this.gercekUzak = yay(this.gercekUzak, engel, this.gercekHiz, 0.25, dt);
+
+    // Kamera çok yaklaşınca karakter saydamlaşır, önü görünsün.
+    const saydam = THREE.MathUtils.clamp((this.gercekUzak - KAM_EN_YAKIN) / 1, 0.3, 1);
+    this.govde.traverse((o) => {
+      const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (!mat) return;
+      const ister = saydam < 1;
+      if (mat.transparent !== ister) { mat.transparent = ister; mat.needsUpdate = true; } // gölgelendirici değişir
+      mat.opacity = saydam;
+    });
+
+    const kp = kok.clone().addScaledVector(geri, this.gercekUzak);
+    kp.y = Math.max(0.3, kp.y);
+    this.kamera.position.copy(kp);
+    this.kamera.lookAt(kok);
+  }
+
+  private isinAt(cikis: THREE.Vector3, yon: THREE.Vector3, uzun: number): number | null {
+    this.isin.set(cikis, yon);
+    this.isin.far = uzun;
+    const vur = this.isin.intersectObjects(this.engeller, false)[0];
+    return vur ? vur.distance : null;
+  }
+
+  private tepkiler(dt: number): void {
     if (this.vurusSure > 0) {
       this.vurusSure -= dt;
       this.govde.rotation.z = Math.sin((this.vurusSure / 0.25) * Math.PI * 3) * 0.25;
@@ -107,16 +315,6 @@ export class Oyuncu {
       this.parilti.position.set(this.govde.position.x, 1.5, this.govde.position.z);
       this.parilti.intensity = 40 * (this.pariltiSure / 0.5);
     } else this.parilti.intensity = 0;
-
-    // Kamera konumu
-    const p = this.govde.position;
-    const yatay = KAMERA_UZAKLIK * Math.cos(this.kamPitch);
-    this.kamera.position.set(
-      p.x + Math.sin(this.kamYaw) * yatay,
-      p.y + KAMERA_YUKSEKLIK + KAMERA_UZAKLIK * Math.sin(this.kamPitch) - 1,
-      p.z + Math.cos(this.kamYaw) * yatay,
-    );
-    this.kamera.lookAt(p.x, p.y + 1.4, p.z);
   }
 
   private tusTepkisi(tus: Tus, gidis: THREE.Vector3 | null): void {

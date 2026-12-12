@@ -11,9 +11,19 @@ export const RENK = {
   manasAltin: 0xc9a23a,
 } as const;
 
+/** Yürürken çarpılan şekiller (yukarıdan bakış, 2B). */
+export type Carpisma =
+  | { tur: 'daire'; x: number; z: number; r: number }
+  | { tur: 'kutu'; x1: number; x2: number; z1: number; z2: number };
+
 export interface Sahne {
   scene: THREE.Scene;
   manas: THREE.Group;
+  /** Kameranın içinden geçmemesi gereken nesneler (Adım 7.1). */
+  engeller: THREE.Object3D[];
+  carpismalar: Carpisma[];
+  /** Güneş gölgesi oyuncuyu izler (geniş alanda gölge kalitesi düşmesin). */
+  gunes: THREE.DirectionalLight;
 }
 
 export function sahneKur(): Sahne {
@@ -27,7 +37,7 @@ export function sahneKur(): Sahne {
   gunes.castShadow = true;
   gunes.shadow.mapSize.set(1024, 1024);
   Object.assign(gunes.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15 });
-  scene.add(gok, gunes);
+  scene.add(gok, gunes, gunes.target);
 
   const zemin = new THREE.Mesh(
     new THREE.PlaneGeometry(200, 200),
@@ -52,6 +62,33 @@ export function sahneKur(): Sahne {
   for (const p of [duvar, kubbe, kusak]) { p.castShadow = p.receiveShadow = true; yurt.add(p); }
   yurt.position.set(-5, 0, -4);
   scene.add(yurt);
+  const engeller: THREE.Object3D[] = [duvar, kubbe];
+  const carpismalar: Carpisma[] = [{ tur: 'daire', x: -5, z: -4, r: 2.25 }];
+
+  // Adım 7.1 deneme alanı: duvarlar, dar geçit, büyük kayalar (kamera çarpışması için).
+  const kerpic = new THREE.MeshStandardMaterial({ color: 0xb59a72, roughness: 0.95 });
+  const duvarKur = (x: number, z: number, en: number, boy: number, yuk = 3): void => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(en, yuk, boy), kerpic);
+    m.position.set(x, yuk / 2, z);
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+    engeller.push(m);
+    carpismalar.push({ tur: 'kutu', x1: x - en / 2, x2: x + en / 2, z1: z - boy / 2, z2: z + boy / 2 });
+  };
+  duvarKur(6, -2, 0.6, 8); // uzun duvar: yanında yürü, kamerayı duvara sürt
+  duvarKur(3.3, 2.3, 6, 0.6); // köşe oluşturur
+  duvarKur(-0.95, -14, 0.6, 8); // dar geçit (içi 1,3 m)
+  duvarKur(0.95, -14, 0.6, 8);
+  duvarKur(0, -18.3, 2.5, 0.6, 3.6); // geçidin sonu: çıkmaz
+  const kaya = new THREE.MeshStandardMaterial({ color: 0xa39d92, roughness: 1 });
+  for (const [x, z, r] of [[7, -10, 1.6], [-9, 5, 1.4], [9, 7, 2]] as const) {
+    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r), kaya);
+    m.position.set(x, r * 0.7, z);
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+    engeller.push(m);
+    carpismalar.push({ tur: 'daire', x, z, r: r * 0.9 });
+  }
 
   // Manas (yer tutucu kapsül: beyaz + altın kuşak, ~7,5 baş oranında 1,8 m)
   const manas = new THREE.Group();
@@ -79,5 +116,5 @@ export function sahneKur(): Sahne {
     scene.add(m);
   }
 
-  return { scene, manas };
+  return { scene, manas, engeller, carpismalar, gunes };
 }

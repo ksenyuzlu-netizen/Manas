@@ -60,6 +60,8 @@ export class Gosterge {
   /** Kayıt satırı ve "Yeni oyun" düğmesi için main.ts bağlar. */
   kayitSatiri: () => string = () => 'kayıt yok';
   yeniOyun: () => void = () => {};
+  /** Başka adımların panele eklediği satırlar (rapora da girer). */
+  ekSatirlar: () => string[] = () => [];
 
   constructor(
     private renderer: THREE.WebGLRenderer,
@@ -131,6 +133,11 @@ export class Gosterge {
     });
     // Panele dokunuş oyuna geçmesin.
     this.panel.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+
+  /** Panelin başına bölüm ekler (ör. ayar sürgüleri). */
+  bolumEkle(el: HTMLElement): void {
+    this.panel.insertBefore(el, this.panel.firstChild);
   }
 
   private ac(acik: boolean): void {
@@ -233,6 +240,7 @@ export class Gosterge {
       `Yük: ${this.ayriSayisi} ayrı nesne, ${this.agirUcgen.toLocaleString('tr-TR')} üçgenlik ağır model`,
       `Isınma: ${this.isinma()} · açık ${dk} dk`,
       `Kayıt: ${this.kayitSatiri()}`,
+      ...this.ekSatirlar(),
       ...(this.test ? [`Otomatik test ${this.test.evre}/2 sürüyor: telefonu elinde tut…`] : []),
       ...this.testSonuc,
     ];

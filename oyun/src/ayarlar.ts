@@ -1,0 +1,118 @@
+// Adım 7.1: hareket ve kamera için geçici ayar sürgüleri (Karar #44).
+// Oyuncu telefonda ayarlar, beğenilen değerler sonra sabitlenir. Değerler cihazda saklanır.
+
+export interface AyarTanimi {
+  ad: string;
+  min: number;
+  max: number;
+  adim: number;
+  varsayilan: number;
+  birim: string;
+}
+
+export const AYAR_TANIMLARI = {
+  yurume: { ad: 'Yürüme hızı', min: 0.5, max: 4, adim: 0.1, varsayilan: 2, birim: 'm/sn' },
+  kosma: { ad: 'Koşma hızı', min: 3, max: 9, adim: 0.1, varsayilan: 5.5, birim: 'm/sn' },
+  kosmaEsik: { ad: 'Koşmaya geçiş (joystick)', min: 0.4, max: 0.95, adim: 0.05, varsayilan: 0.65, birim: '' },
+  hizlanma: { ad: 'Tam hıza çıkış', min: 0, max: 0.6, adim: 0.01, varsayilan: 0.15, birim: 'sn' },
+  durma: { ad: 'Durma', min: 0, max: 0.6, adim: 0.01, varsayilan: 0.1, birim: 'sn' },
+  donus: { ad: 'Dönüş hızı', min: 3, max: 25, adim: 1, varsayilan: 12, birim: '' },
+  kosmaDonus: { ad: 'Koşarken dönüş payı', min: 0.2, max: 1, adim: 0.05, varsayilan: 0.6, birim: '×' },
+  kamUzak: { ad: 'Kamera uzaklığı (keşif)', min: 2.5, max: 9, adim: 0.1, varsayilan: 4.5, birim: 'm' },
+  kamDovus: { ad: 'Kamera uzaklığı (dövüş)', min: 4, max: 14, adim: 0.1, varsayilan: 7.5, birim: 'm' },
+  kamGecis: { ad: 'Kamera geçiş süresi', min: 0.2, max: 1.5, adim: 0.05, varsayilan: 0.7, birim: 'sn' },
+  kamYumusak: { ad: 'Kamera takip yumuşaklığı', min: 0, max: 0.4, adim: 0.01, varsayilan: 0.1, birim: 'sn' },
+  kamHassas: { ad: 'Kamera sürükleme hassasiyeti', min: 0.3, max: 2, adim: 0.05, varsayilan: 1, birim: '×' },
+  fov: { ad: 'Görüş açısı', min: 40, max: 80, adim: 1, varsayilan: 55, birim: '°' },
+} satisfies Record<string, AyarTanimi>;
+
+export type AyarAdi = keyof typeof AYAR_TANIMLARI;
+export type Ayarlar = Record<AyarAdi, number>;
+
+const ANAHTAR = 'kokcal.ince.1';
+const ADLAR = Object.keys(AYAR_TANIMLARI) as AyarAdi[];
+
+function varsayilanlar(): Ayarlar {
+  const a = {} as Ayarlar;
+  for (const k of ADLAR) a[k] = AYAR_TANIMLARI[k].varsayilan;
+  return a;
+}
+
+export const ayar: Ayarlar = varsayilanlar();
+
+function yukle(): void {
+  try {
+    const ham = localStorage.getItem(ANAHTAR);
+    if (!ham) return;
+    const v = JSON.parse(ham) as Partial<Record<string, unknown>>;
+    for (const k of ADLAR) {
+      const d = v[k];
+      const t = AYAR_TANIMLARI[k];
+      if (typeof d === 'number' && Number.isFinite(d)) ayar[k] = Math.min(t.max, Math.max(t.min, d));
+    }
+  } catch {
+    /* bozuksa varsayılanlar kalır */
+  }
+}
+yukle();
+
+function sakla(): void {
+  try {
+    localStorage.setItem(ANAHTAR, JSON.stringify(ayar));
+  } catch {
+    /* saklanamazsa oturum boyunca geçerli */
+  }
+}
+
+function yaz(k: AyarAdi): string {
+  const t = AYAR_TANIMLARI[k];
+  const ondalik = t.adim < 0.1 ? 2 : t.adim < 1 ? 1 : 0;
+  return `${ayar[k].toFixed(ondalik)}${t.birim ? ' ' + t.birim : ''}`;
+}
+
+/** Rapor için tek satır. */
+export function ayarSatiri(): string {
+  return 'Ayarlar: ' + ADLAR.map((k) => `${k}=${ayar[k]}`).join(' ');
+}
+
+/** Sürgü bölümü; dövüş modu düğmesi de burada. */
+export function ayarBolumu(dovus: { al: () => boolean; koy: (a: boolean) => void }): HTMLElement {
+  const bolum = document.createElement('details');
+  bolum.open = true;
+  bolum.innerHTML = '<summary>Hareket ve kamera ayarları (7.1)</summary>';
+
+  const dugmeler = document.createElement('div');
+  dugmeler.className = 'dugmeler';
+  const dovusD = document.createElement('button');
+  const dovusYaz = () => (dovusD.textContent = `Dövüş modu: ${dovus.al() ? 'AÇIK' : 'kapalı'}`);
+  dovusD.addEventListener('click', () => { dovus.koy(!dovus.al()); dovusYaz(); });
+  dovusYaz();
+  const sifir = document.createElement('button');
+  sifir.textContent = 'Varsayılana dön';
+  dugmeler.append(dovusD, sifir);
+  bolum.appendChild(dugmeler);
+
+  const girdiler: [AyarAdi, HTMLInputElement, HTMLElement][] = [];
+  for (const k of ADLAR) {
+    const t = AYAR_TANIMLARI[k];
+    const etiket = document.createElement('label');
+    const deger = document.createElement('b');
+    const girdi = document.createElement('input');
+    Object.assign(girdi, { type: 'range', min: String(t.min), max: String(t.max), step: String(t.adim), value: String(ayar[k]) });
+    etiket.append(`${t.ad}: `, deger, girdi);
+    deger.textContent = yaz(k);
+    girdi.addEventListener('input', () => {
+      ayar[k] = Number(girdi.value);
+      deger.textContent = yaz(k);
+      sakla();
+    });
+    girdiler.push([k, girdi, deger]);
+    bolum.appendChild(etiket);
+  }
+  sifir.addEventListener('click', () => {
+    Object.assign(ayar, varsayilanlar());
+    sakla();
+    for (const [k, g, d] of girdiler) { g.value = String(ayar[k]); d.textContent = yaz(k); }
+  });
+  return bolum;
+}
