@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kuralları**, Adım 4.5 (yoldaş davranışı).
+Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kuralları**, Adım 4.6 (iPhone kontrol şeması).
 
 ---
 
@@ -80,7 +80,7 @@ Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kural
 | 4.2 | Dövüş kuralları: hasar, can, sersemletme, kaçınma zamanlaması, "süper zırh" → Karar #27, [v1](docs/oynanis/4.2-dovus-kurallari.md), onaylandı (2026-12-11) | ✅ |
 | 4.3 | Her düşmanın davranış şeması: fark etme, yaklaşma, uyarı işareti, saldırı, toparlanma, zayıf nokta → Karar #28, [v1](docs/oynanis/4.3-dusman-davranislari.md), onaylandı (2026-12-11) | ✅ |
 | 4.4 | Boss evreleri → Karar #29, [v1](docs/oynanis/4.4-patron-evreleri.md), onaylandı (2026-12-11) | ✅ |
-| 4.5 | Yoldaş davranışı | ⬜ |
+| 4.5 | Yoldaş davranışı → Karar #30, [v1](docs/oynanis/4.5-yoldas-davranisi.md), onaylandı (2026-12-11) | ✅ |
 | 4.6 | iPhone kontrol şeması: tuş yerleri, otomatik hedefleme | ⬜ |
 | 4.7 | Kamera kuralları | ⬜ |
 | 4.8 | İlerleme sistemi taslağı: yetenekler, ganimet | ⬜ |
