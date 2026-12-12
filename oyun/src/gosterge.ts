@@ -1,0 +1,299 @@
+import * as THREE from 'three';
+
+// Adım 6.3: FPS ve performans göstergesi + yük testi (Karar #40).
+// Sınırlar 5.4 stil kurallarındaki başlangıç tahminleri; yük testiyle güncellenecek.
+const SINIR = { cagri: 100, ucgen: 100_000 };
+const GRAFIK_SN = 60;
+
+type Durum = 'iyi' | 'sınırda' | 'aşıldı';
+function durum(deger: number, sinir: number): Durum {
+  if (deger <= sinir * 0.8) return 'iyi';
+  if (deger <= sinir) return 'sınırda';
+  return 'aşıldı';
+}
+const RENK: Record<Durum, string> = { iyi: '#7fd07f', sınırda: '#f2c85b', aşıldı: '#ff7a6b' };
+
+interface ZamanSorgusu {
+  ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number };
+  gl: WebGL2RenderingContext;
+  bekleyen: WebGLQuery | null;
+  aktif: boolean;
+}
+
+export class Gosterge {
+  private kutu: HTMLDivElement;
+  private panel: HTMLDivElement;
+  private yazi: HTMLPreElement;
+  private grafik: HTMLCanvasElement;
+  private acik = false;
+
+  private kareSayisi = 0;
+  private pencereBasi = performance.now();
+  private enKotu = 0;
+  private sonKare = performance.now();
+  private fps = 0;
+  private kareMs = 0;
+  private enKotuMs = 0;
+  private gpuMs: number | null = null;
+  private zaman: ZamanSorgusu | null = null;
+
+  private saniyelik: number[] = []; // her saniyenin FPS'i (ısınma tahmini)
+  private baslangic = performance.now();
+
+  private yuk = new THREE.Group();
+  private ayriSayisi = 0;
+  private agirUcgen = 0;
+  private agirMesh: THREE.Mesh | null = null;
+  private readonly ayriGeo = new THREE.IcosahedronGeometry(0.35, 2); // 320 üçgen
+  private readonly yukMalzeme = new THREE.MeshStandardMaterial({ color: 0xa8322a, roughness: 0.8 });
+
+  constructor(
+    private renderer: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    private surum: string,
+  ) {
+    renderer.info.autoReset = false; // gölge geçişleri dahil karenin toplamı
+    scene.add(this.yuk);
+    this.zamanSorgusuKur();
+
+    this.kutu = document.getElementById('bilgi') as HTMLDivElement;
+    this.kutu.addEventListener('click', () => this.ac(!this.acik));
+    this.kutu.style.cursor = 'pointer';
+
+    this.panel = document.createElement('div');
+    this.panel.id = 'panel';
+    this.panel.hidden = true;
+    this.panel.innerHTML = `
+      <pre id="pyazi"></pre>
+      <canvas id="pgrafik" width="360" height="70"></canvas>
+      <label>Ayrı nesne: <b id="ayriD">0</b>
+        <input id="ayri" type="range" min="0" max="2000" step="50" value="0"></label>
+      <label>Ağır model üçgeni: <b id="agirD">0</b>
+        <input id="agir" type="range" min="0" max="2000000" step="50000" value="0"></label>
+      <div class="dugmeler"><button id="kopyala">Raporu kopyala</button><button id="sifirla">Yükü sıfırla</button></div>
+      <textarea id="rapor" readonly hidden></textarea>`;
+    document.body.appendChild(this.panel);
+    this.yazi = this.panel.querySelector('#pyazi') as HTMLPreElement;
+    this.grafik = this.panel.querySelector('#pgrafik') as HTMLCanvasElement;
+
+    const ayri = this.panel.querySelector('#ayri') as HTMLInputElement;
+    const agir = this.panel.querySelector('#agir') as HTMLInputElement;
+    const ayriD = this.panel.querySelector('#ayriD') as HTMLElement;
+    const agirD = this.panel.querySelector('#agirD') as HTMLElement;
+    const etiketle = () => {
+      ayriD.textContent = this.ayriSayisi.toLocaleString('tr-TR');
+      agirD.textContent = this.agirUcgen.toLocaleString('tr-TR');
+    };
+    ayri.addEventListener('input', () => { this.ayriKur(Number(ayri.value)); etiketle(); });
+    agir.addEventListener('input', () => { this.agirKur(Number(agir.value)); etiketle(); });
+    (this.panel.querySelector('#sifirla') as HTMLButtonElement).addEventListener('click', () => {
+      ayri.value = '0';
+      agir.value = '0';
+      this.ayriKur(0);
+      this.agirKur(0);
+      etiketle();
+    });
+    (this.panel.querySelector('#kopyala') as HTMLButtonElement).addEventListener('click', () => this.kopyala());
+    // Panele dokunuş oyuna geçmesin.
+    this.panel.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+
+  private ac(acik: boolean): void {
+    this.acik = acik;
+    this.panel.hidden = !acik;
+  }
+
+  private zamanSorgusuKur(): void {
+    const gl = this.renderer.getContext();
+    if (!(gl instanceof WebGL2RenderingContext)) return;
+    const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') as ZamanSorgusu['ext'] | null;
+    if (ext) this.zaman = { ext, gl, bekleyen: null, aktif: false };
+  }
+
+  /** Çizimden hemen önce çağrılır. */
+  kareBasi(): void {
+    this.renderer.info.reset();
+    const z = this.zaman;
+    if (z && !z.bekleyen) {
+      const q = z.gl.createQuery();
+      if (q) {
+        z.gl.beginQuery(z.ext.TIME_ELAPSED_EXT, q);
+        z.bekleyen = q;
+        z.aktif = true;
+      }
+    }
+  }
+
+  /** Çizimden hemen sonra çağrılır. */
+  kareSonu(): void {
+    const z = this.zaman;
+    if (z?.aktif) {
+      z.gl.endQuery(z.ext.TIME_ELAPSED_EXT);
+      z.aktif = false;
+    } else if (z?.bekleyen) {
+      const hazir = z.gl.getQueryParameter(z.bekleyen, z.gl.QUERY_RESULT_AVAILABLE) as boolean;
+      const bozuk = z.gl.getParameter(z.ext.GPU_DISJOINT_EXT) as boolean;
+      if (hazir) {
+        if (!bozuk) this.gpuMs = (z.gl.getQueryParameter(z.bekleyen, z.gl.QUERY_RESULT) as number) / 1e6;
+        z.gl.deleteQuery(z.bekleyen);
+        z.bekleyen = null;
+      }
+    }
+
+    const simdi = performance.now();
+    const dt = simdi - this.sonKare;
+    this.sonKare = simdi;
+    this.enKotu = Math.max(this.enKotu, dt);
+    this.kareSayisi++;
+
+    const gecen = simdi - this.pencereBasi;
+    if (gecen >= 1000) {
+      this.fps = (this.kareSayisi * 1000) / gecen;
+      this.kareMs = gecen / this.kareSayisi;
+      this.enKotuMs = this.enKotu;
+      this.saniyelik.push(this.fps);
+      this.kareSayisi = 0;
+      this.enKotu = 0;
+      this.pencereBasi = simdi;
+      this.guncelle();
+    }
+  }
+
+  /** Sayfa arka plandan dönünce ölçümü bozmasın diye. */
+  devam(): void {
+    this.sonKare = this.pencereBasi = performance.now();
+    this.kareSayisi = 0;
+    this.enKotu = 0;
+  }
+
+  private isinma(): string {
+    const s = this.saniyelik;
+    if (s.length < 600) return `ölçülüyor (${Math.floor(s.length / 60)}/10 dk)`;
+    const ort = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+    const ilk = ort(s.slice(30, 90)); // yükleme sonrası ilk dakika
+    const son = ort(s.slice(-60));
+    const dusus = Math.round((1 - son / ilk) * 100);
+    return dusus >= 15 ? `ısınıyor olabilir (FPS %${dusus} düştü)` : `belirti yok (değişim %${-dusus})`;
+  }
+
+  private satirlar(): string[] {
+    const i = this.renderer.info;
+    const c = durum(i.render.calls, SINIR.cagri);
+    const u = durum(i.render.triangles, SINIR.ucgen);
+    const dk = Math.floor((performance.now() - this.baslangic) / 60000);
+    return [
+      `FPS ${this.fps.toFixed(0)} · kare ${this.kareMs.toFixed(1)} ms · en kötü ${this.enKotuMs.toFixed(1)} ms`,
+      `GPU süresi: ${this.zaman ? (this.gpuMs === null ? 'ölçülüyor' : this.gpuMs.toFixed(2) + ' ms') : 'yok (tarayıcı izin vermiyor)'}`,
+      `Çizim çağrısı ${i.render.calls} / ${SINIR.cagri}: ${c}`,
+      `Üçgen ${i.render.triangles.toLocaleString('tr-TR')} / ${SINIR.ucgen.toLocaleString('tr-TR')}: ${u}`,
+      `Bellek: ${i.memory.geometries} model, ${i.memory.textures} doku · not: gölge, çağrı ve üçgeni yaklaşık ikiye katlar`,
+      `Yük: ${this.ayriSayisi} ayrı nesne, ${this.agirUcgen.toLocaleString('tr-TR')} üçgenlik ağır model`,
+      `Isınma: ${this.isinma()} · açık ${dk} dk`,
+    ];
+  }
+
+  private guncelle(): void {
+    this.kutu.textContent = `${this.fps.toFixed(0)} FPS · ${this.surum}`;
+    if (!this.acik) return;
+    const i = this.renderer.info;
+    const s = this.satirlar();
+    const renkli = (t: string, d: Durum) => `<span style="color:${RENK[d]}">${t}</span>`;
+    s[2] = renkli(s[2], durum(i.render.calls, SINIR.cagri));
+    s[3] = renkli(s[3], durum(i.render.triangles, SINIR.ucgen));
+    this.yazi.innerHTML = s.join('\n');
+    this.grafikCiz();
+  }
+
+  private grafikCiz(): void {
+    const g = this.grafik.getContext('2d');
+    if (!g) return;
+    const { width: w, height: h } = this.grafik;
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = '#ffffff33';
+    for (const f of [30, 60]) {
+      const y = h - (f / 70) * h;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+      g.fillStyle = '#ffffff88';
+      g.fillText(String(f), 2, y - 2);
+    }
+    const veri = this.saniyelik.slice(-GRAFIK_SN);
+    g.strokeStyle = '#efe4cc';
+    g.lineWidth = 2;
+    g.beginPath();
+    veri.forEach((f, k) => {
+      const x = (k / (GRAFIK_SN - 1)) * w;
+      const y = h - (Math.min(f, 70) / 70) * h;
+      if (k === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    });
+    g.stroke();
+  }
+
+  private ayriKur(n: number): void {
+    while (this.ayriSayisi < n) {
+      const m = new THREE.Mesh(this.ayriGeo, this.yukMalzeme);
+      const k = this.ayriSayisi;
+      const a = k * 2.39996; // altın açı: nesneler alana dağılır
+      const r = 3 + Math.sqrt(k) * 0.9;
+      m.position.set(Math.cos(a) * r, 0.35, Math.sin(a) * r);
+      m.castShadow = true;
+      m.name = 'yuk';
+      this.yuk.add(m);
+      this.ayriSayisi++;
+    }
+    while (this.ayriSayisi > n) {
+      const son = this.yuk.children.filter((c) => c.name === 'yuk').pop();
+      if (!son) break;
+      this.yuk.remove(son);
+      this.ayriSayisi--;
+    }
+  }
+
+  private agirKur(ucgen: number): void {
+    if (this.agirMesh) {
+      this.yuk.remove(this.agirMesh);
+      this.agirMesh.geometry.dispose();
+      this.agirMesh = null;
+    }
+    this.agirUcgen = 0;
+    if (ucgen <= 0) return;
+    // TorusKnot üçgen sayısı = 2 × boru × halka
+    const boru = 64;
+    const halka = Math.max(8, Math.round(ucgen / (2 * boru)));
+    const geo = new THREE.TorusKnotGeometry(1.2, 0.4, halka, boru);
+    this.agirMesh = new THREE.Mesh(geo, this.yukMalzeme);
+    this.agirMesh.position.set(4, 2, 2);
+    this.agirMesh.castShadow = true;
+    this.yuk.add(this.agirMesh);
+    this.agirUcgen = 2 * boru * halka;
+  }
+
+  private kopyala(): void {
+    const gl = this.renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'bilinmiyor';
+    const cizim = new THREE.Vector2();
+    this.renderer.getDrawingBufferSize(cizim);
+    const rapor = [
+      `Kökcal performans raporu · ${this.surum}`,
+      ...this.satirlar(),
+      `Son 60 sn FPS: ${this.saniyelik.slice(-60).map((f) => f.toFixed(0)).join(' ')}`,
+      `Ekran: ${window.innerWidth}×${window.innerHeight}, piksel oranı ${window.devicePixelRatio}, çizim ${cizim.x}×${cizim.y}`,
+      `GPU: ${gpu}`,
+      `Tarayıcı: ${navigator.userAgent}`,
+    ].join('\n');
+    const alan = this.panel.querySelector('#rapor') as HTMLTextAreaElement;
+    const dugme = this.panel.querySelector('#kopyala') as HTMLButtonElement;
+    navigator.clipboard
+      .writeText(rapor)
+      .then(() => {
+        dugme.textContent = 'Kopyalandı';
+        setTimeout(() => (dugme.textContent = 'Raporu kopyala'), 2000);
+      })
+      .catch(() => {
+        // Kopyalama izni yoksa metni göster, kullanıcı kendisi seçsin.
+        alan.hidden = false;
+        alan.value = rapor;
+        alan.select();
+      });
+  }
+}

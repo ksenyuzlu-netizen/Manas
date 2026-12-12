@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { sahneKur } from './sahne';
+import { Gosterge } from './gosterge';
 
 const tuval = document.getElementById('tuval') as HTMLCanvasElement;
-const bilgi = document.getElementById('bilgi') as HTMLDivElement;
 const ipucu = document.getElementById('ipucu') as HTMLDivElement;
 
 // Ana ekrandan (tam ekran) açılmadıysa ipucu göster.
@@ -31,11 +31,7 @@ function boyutla(): void {
 window.addEventListener('resize', boyutla);
 boyutla();
 
-// Basit kare sayacı (ayrıntılı gösterge Adım 6.3'te).
-let kare = 0;
-let olcumBasi = performance.now();
-let fps = 0;
-const surumYazi = `sürüm ${__SURUM__} · ${__TARIH__}`;
+const gosterge = new Gosterge(renderer, scene, `sürüm ${__SURUM__} · ${__TARIH__}`);
 
 const saat = new THREE.Clock();
 let acı = 0;
@@ -50,16 +46,9 @@ function dongu(): void {
   kamera.position.copy(manas.position).addScaledVector(ileri, -5).add(new THREE.Vector3(0, 2.4, 0));
   kamera.lookAt(manas.position.x, 1.4, manas.position.z);
 
+  gosterge.kareBasi();
   renderer.render(scene, kamera);
-
-  kare++;
-  const simdi = performance.now();
-  if (simdi - olcumBasi >= 500) {
-    fps = Math.round((kare * 1000) / (simdi - olcumBasi));
-    kare = 0;
-    olcumBasi = simdi;
-    bilgi.textContent = `${fps} FPS · ${surumYazi}`;
-  }
+  gosterge.kareSonu();
 }
 
 renderer.setAnimationLoop(dongu);
@@ -68,4 +57,5 @@ renderer.setAnimationLoop(dongu);
 document.addEventListener('visibilitychange', () => {
   renderer.setAnimationLoop(document.hidden ? null : dongu);
   saat.getDelta();
+  if (!document.hidden) gosterge.devam();
 });

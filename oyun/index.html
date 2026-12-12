@@ -17,6 +17,15 @@ html,body{margin:0;height:100%;background:#1c1714;color:#efe4cc;font:14px/1.4 sy
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #bilgi{position:fixed;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));
   background:#0009;padding:4px 10px;border-radius:8px;font-variant-numeric:tabular-nums;text-align:right}
+#panel{position:fixed;top:calc(max(6px,env(safe-area-inset-top)) + 36px);right:max(8px,env(safe-area-inset-right));width:min(380px,60vw);max-height:80vh;overflow:auto;
+  background:#000c;padding:8px 10px;border-radius:8px;font-size:13px}
+#panel pre{margin:0 0 6px;white-space:pre-wrap;font:inherit;font-variant-numeric:tabular-nums}
+#panel canvas{position:static;width:100%;height:70px;background:#ffffff10;border-radius:4px}
+#panel label{display:block;margin-top:6px}
+#panel input[type=range]{width:100%;height:32px}
+#panel .dugmeler{display:flex;gap:8px;margin-top:6px}
+#panel button{flex:1;min-height:44px;font:inherit;color:#efe4cc;background:#3a221c;border:1px solid #a8322a;border-radius:6px}
+#panel textarea{width:100%;height:120px;margin-top:6px;font-size:12px}
 #uyari{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:#1c1714;font-size:18px}
 @media (orientation:portrait){#uyari{display:flex}}
 #ipucu{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));background:#0009;padding:6px 10px;border-radius:8px;max-width:60ch}
@@ -24,7 +33,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 </head>
 <body>
 <canvas id="tuval"></canvas>
-<div id="bilgi">…</div>
+<div id="bilgi">… (dokun: gösterge)</div>
 <div id="ipucu" hidden>Tam ekran için: Paylaş düğmesi → "Ana Ekrana Ekle", sonra ana ekrandaki simgeden aç.</div>
 <div id="uyari">Telefonu yan çevir.</div>
 <script type="module" src="/src/main.ts"></script>

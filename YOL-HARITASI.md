@@ -102,7 +102,7 @@ Aşama 1–5 ✅ onaylandı. Şu an: **Aşama 6: Teknik altyapı**, Adım 6.3 (F
 |---|---|---|
 | 6.1 | Proje iskeleti → Karar #39, [v1](docs/teknik/6.1-proje-iskeleti.md), onaylandı (2026-12-12) | ✅ |
 | 6.2 | Her yeni sürümün iPhone'da açılacak bir bağlantıyla sana ulaşması → GitHub Pages, [6.1](docs/teknik/6.1-proje-iskeleti.md); iPhone 16 Pro'da ana ekrandan tam ekran 60 FPS (2026-12-12) | ✅ |
-| 6.3 | Ekranda FPS ve performans göstergesi | ⬜ |
+| 6.3 | Ekranda FPS ve performans göstergesi → Karar #40, [v1](docs/teknik/6.3-performans-gostergesi.md); yük testi ölçümü bekleniyor | ⏳ |
 | 6.4 | Dokunmatik kontrol sistemi | ⬜ |
 | 6.5 | Kayıt sisteminin temeli | ⬜ |
 
