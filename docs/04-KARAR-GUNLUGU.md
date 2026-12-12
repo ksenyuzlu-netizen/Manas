@@ -35,6 +35,7 @@
 | 30 | 2026-12-11 | **Yoldaşlar:** Almambet her bölümde, Sırgak ve Çubak Bölüm 3–4'te. Oynanışta ölmezler, son vuruşu çalmazlar (Malgun istisna), gizlenmede görünmezler. Hava taşı oyuncunun komutuyla. | Atreus ve Ellie tasarım örnekleri ([4.5](oynanis/4.5-yoldas-davranisi.md)). Kullanıcı onayladı. |
 | 31 | 2026-12-12 | **Kontroller:** yatay ekran, sol yarıda yüzen joystick, sağda yay boyunca 4 tuş (Vuruş ~80 nokta, diğerleri ~56), otomatik hedefleme, açılmamış tuşlar gizli, düzen ayarlanabilir. iPhone Safari'de tam ekran yok; testte "Ana Ekrana Ekle". | Apple HIG ve WebKit kayıtları ([4.6](oynanis/4.6-kontrol-semasi.md)). Kullanıcı onayladı. |
 | 32 | 2026-12-12 | **Kamera:** keşif ve konuşmada omuz üstü yakın; dövüşte geri çekilir, patronda daha geri; at üstünde alçak-uzak, gizlenmede alçak-yakın. Ekran dışı saldırıya beyaz/kırmızı ok, Almambet'in uyarısı; kamera uzaklığı, sarsıntı ve FOV ayarları; hareket bulanıklığı yok. | GoW incelemeleri ve kamera tasarım kaynakları ([4.7](oynanis/4.7-kamera-kurallari.md)). Kullanıcı onayladı. |
+| 33 | 2026-12-12 | **İlerleme:** ağaç, ekipman ve rastgele ganimet yok. Yetenekler hikâyeyle açılır; yol kenarında ~12 nadir buluntu ile seçmeli geliştirme (kımız yudumu, can, Kut hızı, güç geliştirmeleri). Güç parayla satılmaz. Buluntunun ne olacağı ayrıca araştırılacak. | GoW/Ghost of Tsushima incelemeleri ve tasarım yazıları ([4.8](oynanis/4.8-ilerleme-sistemi.md)). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |

@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kuralları**, Adım 4.8 (ilerleme sistemi).
+Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kuralları**, Aşama 4 onay kapısı.
 
 ---
 
@@ -83,7 +83,7 @@ Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kural
 | 4.5 | Yoldaş davranışı → Karar #30, [v1](docs/oynanis/4.5-yoldas-davranisi.md), onaylandı (2026-12-11) | ✅ |
 | 4.6 | iPhone kontrol şeması: tuş yerleri, otomatik hedefleme → Karar #31, [v1](docs/oynanis/4.6-kontrol-semasi.md), onaylandı (2026-12-12) | ✅ |
 | 4.7 | Kamera kuralları → Karar #32, [v1](docs/oynanis/4.7-kamera-kurallari.md), onaylandı (2026-12-12) | ✅ |
-| 4.8 | İlerleme sistemi taslağı: yetenekler, ganimet | ⬜ |
+| 4.8 | İlerleme sistemi taslağı: yetenekler, ganimet → Karar #33, [v1](docs/oynanis/4.8-ilerleme-sistemi.md), onaylandı (2026-12-12) | ✅ |
 
 🔒 Onay kapısı
 
