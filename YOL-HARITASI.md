@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1–6 ✅ onaylandı. Şu an: **Aşama 7: Boş ekranda aksiyon**, Adım 7.1 (hareket ve kamera).
+Aşama 1–6 ✅ onaylandı. Şu an: **Aşama 7: Boş ekranda aksiyon**, Adım 7.2 (saldırılar ve vuruş hissi).
 
 ---
 
@@ -111,7 +111,7 @@ Aşama 1–6 ✅ onaylandı. Şu an: **Aşama 7: Boş ekranda aksiyon**, Adım 7
 ## AŞAMA 7: Boş ekranda aksiyon (karakterler basit bloklar, her adımda sen test edersin)
 | # | Adım | Durum |
 |---|---|---|
-| 7.1 | Hareket ve kamera → Karar #44, [v1](docs/teknik/7.1-hareket-kamera.md); iPhone'da sürgülerle ayar bekleniyor | ⏳ |
+| 7.1 | Hareket ve kamera → Karar #44, [v1](docs/teknik/7.1-hareket-kamera.md); iPhone'da denendi, başlangıç değerleri sabitlendi | ✅ |
 | 7.2 | Saldırılar ve vuruş hissi: kısa donma, ekran sarsıntısı, ses | ⬜ |
 | 7.3 | Kaçınma ve savuşturma | ⬜ |
 | 7.4 | İlk düşman türü | ⬜ |
