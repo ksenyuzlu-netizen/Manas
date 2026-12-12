@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1, 2, 3 ve 4 ✅ onaylandı. Şu an: **Aşama 5: Görsel üslup kararı**, Aşama 5 onay kapısı.
+Aşama 1–5 ✅ onaylandı. Şu an: **Aşama 6: Teknik altyapı**, Adım 6.1 (proje iskeleti).
 
 ---
 
@@ -95,7 +95,7 @@ Aşama 1, 2, 3 ve 4 ✅ onaylandı. Şu an: **Aşama 5: Görsel üslup kararı**
 | 5.3 | Karakter oranları (gerçekçi mi, kahramanca abartılı mı) → Karar #37, [v1](docs/gorsel/5.3-karakter-oranlari.md), onaylandı (2026-12-12) | ✅ |
 | 5.4 | Stil kuralları belgesi → Karar #38, [v1](docs/gorsel/5.4-stil-kurallari.md), onaylandı (2026-12-12) | ✅ |
 
-🔒 Onay kapısı
+🔒 Onay kapısı ✅ (2026-12-12)
 
 ## AŞAMA 6: Teknik altyapı
 | # | Adım | Durum |
