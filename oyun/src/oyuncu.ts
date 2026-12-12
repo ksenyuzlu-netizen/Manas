@@ -39,6 +39,17 @@ export class Oyuncu {
     this.govde.position.set(0, 0, 3);
   }
 
+  /** Kayıt için: kapsülün yeri ve yönü. */
+  konumAl(): { x: number; z: number; yon: number } {
+    return { x: this.govde.position.x, z: this.govde.position.z, yon: this.yon };
+  }
+
+  konumKoy(k: { x: number; z: number; yon: number }): void {
+    this.govde.position.set(k.x, 0, k.z);
+    this.yon = k.yon;
+    this.kamYaw = k.yon + Math.PI;
+  }
+
   guncelle(dt: number, k: Kontrol): void {
     // Kamera: sürükleme açıyı değiştirir; bırakınca 2 sn sonra karakterin arkasına yumuşakça döner.
     const s = k.kameraSurukleAl();

@@ -4,6 +4,7 @@ import { Gosterge } from './gosterge';
 import { surumKontrol } from './surum';
 import { Kontrol } from './kontrol';
 import { Oyuncu } from './oyuncu';
+import { Kayitci, yeniKayit, type Kayit } from './kayit';
 
 const tuval = document.getElementById('tuval') as HTMLCanvasElement;
 const ipucu = document.getElementById('ipucu') as HTMLDivElement;
@@ -40,6 +41,41 @@ const gosterge = new Gosterge(renderer, scene, `sürüm ${__SURUM__} · ${__TARI
 const kontrol = new Kontrol();
 const oyuncu = new Oyuncu(manas, kamera, scene);
 const saat = new THREE.Clock();
+
+// Kayıt (Adım 6.5): açılışta yükle; arka plana geçince ve kapanırken kaydet.
+const kayitci = new Kayitci();
+let kayit: Kayit = yeniKayit();
+let oturumBasi = performance.now();
+void (async () => {
+  kayit = await kayitci.yukle();
+  oyuncu.konumKoy(kayit.deneme);
+  await kayitci.izinIste();
+})();
+
+function kaydet(): void {
+  kayit.deneme = oyuncu.konumAl();
+  const simdi = performance.now();
+  kayit.oynamaSn += Math.round((simdi - oturumBasi) / 1000);
+  oturumBasi = simdi;
+  void kayitci.kaydet(kayit);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) kaydet(); });
+window.addEventListener('pagehide', kaydet);
+
+gosterge.kayitSatiri = () => {
+  const zaman = kayitci.sonKayit ? new Date(kayitci.sonKayit).toLocaleTimeString('tr-TR') : 'henüz yok';
+  const k = oyuncu.konumAl();
+  const hata = kayitci.sonHata ? ` · HATA: ${kayitci.sonHata}` : '';
+  return `son ${zaman} · açılan: ${kayitci.kaynak} · silme izni: ${kayitci.silmeIzni} · konum ${k.x.toFixed(1)}, ${k.z.toFixed(1)} · oynama ${Math.floor(kayit.oynamaSn / 60)} dk${hata}`;
+};
+gosterge.yeniOyun = () => {
+  void (async () => {
+    await kayitci.sifirla();
+    kayit = yeniKayit();
+    oyuncu.konumKoy(kayit.deneme);
+    oturumBasi = performance.now();
+  })();
+};
 
 function dongu(): void {
   const dt = Math.min(saat.getDelta(), 0.1);

@@ -57,6 +57,9 @@ export class Gosterge {
   } | null = null;
   private testSonuc: string[] = [];
   private etiketle: () => void = () => {};
+  /** Kayıt satırı ve "Yeni oyun" düğmesi için main.ts bağlar. */
+  kayitSatiri: () => string = () => 'kayıt yok';
+  yeniOyun: () => void = () => {};
 
   constructor(
     private renderer: THREE.WebGLRenderer,
@@ -83,6 +86,7 @@ export class Gosterge {
         <input id="agir" type="range" min="0" max="2000000" step="50000" value="0"></label>
       <div class="dugmeler"><button id="otomatik">Otomatik test</button></div>
       <div class="dugmeler"><button id="kopyala">Raporu kopyala</button><button id="sifirla">Yükü sıfırla</button></div>
+      <div class="dugmeler"><button id="yenioyun">Yeni oyun</button></div>
       <textarea id="rapor" readonly hidden></textarea>`;
     document.body.appendChild(this.panel);
     this.yazi = this.panel.querySelector('#pyazi') as HTMLPreElement;
@@ -112,6 +116,19 @@ export class Gosterge {
       etiketle();
     });
     (this.panel.querySelector('#kopyala') as HTMLButtonElement).addEventListener('click', () => this.kopyala());
+    const yeniDugme = this.panel.querySelector('#yenioyun') as HTMLButtonElement;
+    let onayBekliyor = false;
+    yeniDugme.addEventListener('click', () => {
+      if (!onayBekliyor) {
+        onayBekliyor = true;
+        yeniDugme.textContent = 'Kayıt silinecek. Emin misin? Tekrar dokun';
+        setTimeout(() => { onayBekliyor = false; yeniDugme.textContent = 'Yeni oyun'; }, 4000);
+        return;
+      }
+      onayBekliyor = false;
+      yeniDugme.textContent = 'Yeni oyun';
+      this.yeniOyun();
+    });
     // Panele dokunuş oyuna geçmesin.
     this.panel.addEventListener('pointerdown', (e) => e.stopPropagation());
   }
@@ -215,6 +232,7 @@ export class Gosterge {
       `Bellek: ${i.memory.geometries} model, ${i.memory.textures} doku · not: gölge, çağrı ve üçgeni yaklaşık ikiye katlar`,
       `Yük: ${this.ayriSayisi} ayrı nesne, ${this.agirUcgen.toLocaleString('tr-TR')} üçgenlik ağır model`,
       `Isınma: ${this.isinma()} · açık ${dk} dk`,
+      `Kayıt: ${this.kayitSatiri()}`,
       ...(this.test ? [`Otomatik test ${this.test.evre}/2 sürüyor: telefonu elinde tut…`] : []),
       ...this.testSonuc,
     ];
