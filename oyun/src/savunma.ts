@@ -286,7 +286,7 @@ export class Savunma {
    * savuşturma (yalnız beyaz) → korunma (yalnız beyaz) → darbe (can azalır).
    * oyuncuYon: saldırandan oyuncuya yön; bakis: saldıranın baktığı yön. Sonuç null = boşa gitti.
    */
-  coz(kirmizi: boolean, uzak: number, oyuncuYon: number, bakis: number, hasar: number, kim: string, menzil = VURUS_MENZIL): Sonuc | null {
+  coz(kirmizi: boolean, uzak: number, oyuncuYon: number, bakis: number, hasar: number, kim: string, menzil = VURUS_MENZIL, ok = false): Sonuc | null {
     const simdi = performance.now();
     const renk = kirmizi ? 'kırmızı' : 'beyaz';
     if (uzak > menzil || Math.abs(aciFark(oyuncuYon, bakis)) > VURUS_ACI) {
@@ -329,6 +329,14 @@ export class Savunma {
       }
     } else if (sonuc === 'kaçtın') {
       this.yaziGoster('Kaçtın', '#9fd0ff');
+    } else if (ok) {
+      // Karar #24: Akkübe'ye ok işlemez. Can gitmez ama ok çarpınca Manas bir an sarsılır, saldırısı kesilir (#53).
+      this.yaziGoster('Ok Akkübe\'ye işlemedi', '#d9d2c3');
+      this.son = `${kim}: ok Akkübe'ye işlemedi (sarsıldın)`;
+      korunmaSesi();
+      this.savas.iptal();
+      this.savas.etki(0.06, 0.3);
+      this.bekleyenItme = itmeYon.multiplyScalar(3);
     } else {
       this.yaziGoster('Darbe!', '#ff7a6b');
       this.kizilOpak = 1;

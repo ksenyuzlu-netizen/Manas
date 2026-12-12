@@ -52,11 +52,12 @@ gosterge.bolumEkle(ayarBolumu([
   { ad: 'Yağmacıları yeniden getir', eylem: () => { for (const y of oyuncu.yagmacilar) y.sifirla(); } },
   { ad: 'Kurtları yeniden getir', eylem: () => oyuncu.suru.sifirla() },
   { ad: 'Kalkanlıyı yeniden getir', eylem: () => { for (const k of oyuncu.kalkanlilar) k.sifirla(); } },
+  { ad: 'Okçu ve tüfekçiyi yeniden getir', eylem: () => { for (const u of oyuncu.uzakcilar) u.sifirla(); } },
   { ad: 'Gözcüleri yeniden getir', eylem: () => { for (const g of oyuncu.gozculer) g.sifirla(); } },
   { ad: 'Canı doldur', eylem: () => oyuncu.savunma.yenile() },
 ]));
 const hud = new Hud(oyuncu.savunma);
-gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), `Gizlenme: ${oyuncu.gizli ? 'otta, eğik' : 'açıkta'}`, ...oyuncu.gozculer.map((g) => g.durumSatiri()), ...oyuncu.kalkanlilar.map((k) => k.durumSatiri()), ayarSatiri()];
+gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), `Gizlenme: ${oyuncu.gizli ? 'otta, eğik' : 'açıkta'}`, ...oyuncu.gozculer.map((g) => g.durumSatiri()), ...oyuncu.kalkanlilar.map((k) => k.durumSatiri()), ...oyuncu.uzakcilar.map((u) => u.durumSatiri()), ayarSatiri()];
 sesHazirla();
 const saat = new THREE.Clock();
 

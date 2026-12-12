@@ -211,28 +211,7 @@ export class Gozcu implements Hedef {
   }
 
   private arada(x1: number, z1: number, x2: number, z2: number): boolean {
-    const dx = x2 - x1;
-    const dz = z2 - z1;
-    const L2 = dx * dx + dz * dz || 1e-6;
-    for (const c of this.carpismalar) {
-      if (c.tur === 'daire') {
-        if (c.r < 0.9) continue; // insan/hayvan dairesi görüşü kesmez; kaya ve çadır keser
-        const t = Math.max(0, Math.min(1, ((c.x - x1) * dx + (c.z - z1) * dz) / L2));
-        if (Math.hypot(x1 + dx * t - c.x, z1 + dz * t - c.z) < c.r * 0.9) return true;
-      } else {
-        // Kutuyla kesişme (Liang–Barsky).
-        let t0 = 0;
-        let t1 = 1;
-        const kenar = (p: number, q: number): boolean => {
-          if (p === 0) return q >= 0;
-          const r = q / p;
-          if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
-          return true;
-        };
-        if (kenar(-dx, x1 - c.x1) && kenar(dx, c.x2 - x1) && kenar(-dz, z1 - c.z1) && kenar(dz, c.z2 - z1) && t0 <= t1) return true;
-      }
-    }
-    return false;
+    return gorusKesilir(this.carpismalar, x1, z1, x2, z2);
   }
 
   guncelle(dt: number, o: OyuncuIzi): void {
@@ -403,4 +382,30 @@ export class Gozcu implements Hedef {
     c.fillText(alarm ? '!' : '?', 64, 68);
     this.doku.needsUpdate = true;
   }
+}
+
+/** İki nokta arasında görüşü kesen duvar ya da kaya var mı? (insan/hayvan daireleri kesmez) 7.5b, 7.5d. */
+export function gorusKesilir(carpismalar: Carpisma[], x1: number, z1: number, x2: number, z2: number): boolean {
+  const dx = x2 - x1;
+  const dz = z2 - z1;
+  const L2 = dx * dx + dz * dz || 1e-6;
+  for (const c of carpismalar) {
+    if (c.tur === 'daire') {
+      if (c.r < 0.9) continue; // insan/hayvan dairesi görüşü kesmez; kaya ve çadır keser
+      const t = Math.max(0, Math.min(1, ((c.x - x1) * dx + (c.z - z1) * dz) / L2));
+      if (Math.hypot(x1 + dx * t - c.x, z1 + dz * t - c.z) < c.r * 0.9) return true;
+    } else {
+      // Kutuyla kesişme (Liang–Barsky).
+      let t0 = 0;
+      let t1 = 1;
+      const kenar = (p: number, q: number): boolean => {
+        if (p === 0) return q >= 0;
+        const r = q / p;
+        if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+        return true;
+      };
+      if (kenar(-dx, x1 - c.x1) && kenar(dx, c.x2 - x1) && kenar(-dz, z1 - c.z1) && kenar(dz, c.z2 - z1) && t0 <= t1) return true;
+    }
+  }
+  return false;
 }

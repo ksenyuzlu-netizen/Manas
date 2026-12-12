@@ -1,0 +1,472 @@
+import * as THREE from 'three';
+import type { Carpisma } from './sahne';
+import { ayar } from './ayarlar';
+import type { Hedef, Savas } from './savas';
+import type { Savunma } from './savunma';
+import { Cubuk, type Yagmaci } from './dusman';
+import { yildiz } from './kurt';
+import { gorusKesilir } from './gozcu';
+import { cinSesi, derinSes, yaySesi, tufekSesi } from './ses';
+import { uyariOklari } from './uyariOklari';
+
+// Adım 7.5d (Karar #53): okçu ve tüfekçi (3.3: Bölüm 4–5; düşman tüfeği destanda ✅ K L.66030).
+// 4.3: mesafe korur; nişan çizgisi; tüfekte kızıl parıltı; yakın mesafede savunmasız.
+// Karar #24: Akkübe'ye ok işlemez, kurşun işler. Okçu: ok can götürmez ama çarpınca Manas sarsılır, saldırısı
+// kesilir; beyaz uyarı, savuşturulursa ok seker. Tüfekçi: kırmızı (kaçılır), sonra uzun doldurma: savunmasız.
+
+type Tur = 'okcu' | 'tufekci';
+type Durum = 'bos' | 'farkEtti' | 'konum' | 'ger' | 'nisan' | 'doldur' | 'sarsildi' | 'sendele' | 'olu';
+
+const FARK_ETME = 14;
+const UNLEM_SURE = 0.6;
+const YAKIN = 8; // m: bundan yakınsa geri çekilir
+const UZAK = 14; // m: bundan uzaksa yaklaşır
+const HIZ = 2.4; // m/sn: oyuncudan yavaş (koşu 5,5)
+const OK_BEKLE = [1.6, 2.6]; // sn: oklar arası
+const OK_ERIM = 30; // m: ok bu kadar gidince düşer
+const OK_CARPMA = 0.7; // m
+const NISAN = 1.6; // sn: tüfekte nişan süresi
+const KILIT = 0.3; // sn: atıştan önce nişan kilitlenir (yana kaçarsan ıskalar)
+const ISABET_GENISLIK = 0.6; // m: kurşun çizgisine bu kadar yakınsa vurur
+const CAN = 40;
+const DENGE = 30;
+const SARSILMA = 0.4;
+const SENDELE = 2.5;
+const CUBUK_GORUNUR = 3;
+const OLUM_KAYBOL = 3;
+const ALARM = 10;
+
+function aciFark(a: number, b: number): number {
+  const f = a - b;
+  return Math.atan2(Math.sin(f), Math.cos(f));
+}
+
+interface Ok { mesh: THREE.Group; hiz: THREE.Vector3; gitti: number; seker: number; isaret: THREE.Group }
+
+export class Uzakci implements Hedef {
+  readonly grup = new THREE.Group();
+  readonly tutamak: THREE.Mesh;
+  private ic = new THREE.Group();
+  private silahKol = new THREE.Group();
+  private govdeMat: THREE.MeshStandardMaterial;
+  readonly carp: { tur: 'daire'; x: number; z: number; r: number };
+
+  can = CAN;
+  denge = DENGE;
+  private durum: Durum = 'bos';
+  private t = 0;
+  private bakis = 0;
+  private bekleSure = 1;
+  private sonVurulma = -Infinity;
+  private parlama = 0;
+  private itme = new THREE.Vector3();
+  private dusus = 0;
+  private atis = 0; // tüfek: atılan; okçu: atılan ok sayısı
+
+  // Okçu
+  private oklar: Ok[] = [];
+  // Tüfekçi
+  private nisanCizgi: THREE.Mesh;
+  private nisanBas = new THREE.Vector3();
+  private nisanYon = new THREE.Vector3();
+  private fitil: THREE.Mesh;
+  private namluIsigi: THREE.PointLight;
+  private duman: THREE.Mesh;
+  private dumanSure = 0;
+
+  private unlem: THREE.Mesh;
+  private beyaz: THREE.Group;
+  private kirmiziIsaret: THREE.Mesh;
+  private canCubuk = new Cubuk(0xd0453a, 0.9, 0.08);
+  private dengeCubuk = new Cubuk(0xf2c85b, 0.9, 0.05);
+  private cubuklar = new THREE.Group();
+
+  constructor(
+    readonly ad: string,
+    readonly tur: Tur,
+    private ev: { x: number; z: number },
+    private sahne: THREE.Scene,
+    private carpismalar: Carpisma[],
+    private savas: Savas,
+    private savunma: Savunma,
+    private kamera: THREE.Camera,
+    private yagmacilar: Yagmaci[],
+  ) {
+    // Yer tutucu: hafif giysili, keçe külah. Okçu yeşilimsi, tüfekçi koyu gri (uzaktan ayırt edilsin, 3.3).
+    const giysi = new THREE.MeshStandardMaterial({ color: tur === 'okcu' ? 0x4c5a3a : 0x3e3e42, roughness: 0.9 });
+    this.govdeMat = new THREE.MeshStandardMaterial({ color: tur === 'okcu' ? 0x66784c : 0x58585e, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0 });
+    const ten = new THREE.MeshStandardMaterial({ color: 0xb08868, roughness: 0.8 });
+    const kece = new THREE.MeshStandardMaterial({ color: 0x9a8a6a, roughness: 1 });
+    const agac = new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.9 });
+    const demir = new THREE.MeshStandardMaterial({ color: 0x5a5d62, roughness: 0.5, metalness: 0.7 });
+    const parca = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, eb: THREE.Object3D = this.ic) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      eb.add(m);
+      return m;
+    };
+    parca(new THREE.BoxGeometry(0.15, 0.8, 0.17), giysi, -0.1, 0.4, 0);
+    parca(new THREE.BoxGeometry(0.15, 0.8, 0.17), giysi, 0.1, 0.4, 0);
+    parca(new THREE.BoxGeometry(0.44, 0.62, 0.26), this.govdeMat, 0, 1.1, 0);
+    parca(new THREE.SphereGeometry(0.14, 12, 10), ten, 0, 1.55, 0);
+    parca(new THREE.ConeGeometry(0.16, 0.3, 12), kece, 0, 1.76, 0);
+    // Silah tutan kol: yatay öne uzanır.
+    this.silahKol.position.set(0, 1.3, 0.1);
+    this.ic.add(this.silahKol);
+    if (tur === 'okcu') {
+      // Yay: dikey yay şeklinde bükülmüş ince halka parçası.
+      const yay = parca(new THREE.TorusGeometry(0.55, 0.025, 6, 18, Math.PI * 0.9), agac, 0, 0, 0.45, this.silahKol);
+      yay.rotation.set(0, Math.PI / 2, Math.PI / 2 + Math.PI * 0.05);
+    } else {
+      const namlu = parca(new THREE.CylinderGeometry(0.035, 0.035, 1.3, 8), demir, 0, 0, 0.55, this.silahKol);
+      namlu.rotation.x = Math.PI / 2;
+      const kundak = parca(new THREE.BoxGeometry(0.08, 0.14, 0.45), agac, 0, -0.05, -0.05, this.silahKol);
+      kundak.rotation.x = 0.15;
+    }
+    // Tüfek: namlu ucunda fitil parıltısı ve ışık.
+    this.fitil = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3a1a, transparent: true }));
+    this.fitil.position.set(0, 0.02, 1.22);
+    this.fitil.visible = false;
+    this.silahKol.add(this.fitil);
+    this.namluIsigi = new THREE.PointLight(0xffb060, 0, 10);
+    this.namluIsigi.position.set(0, 0, 1.3);
+    this.silahKol.add(this.namluIsigi);
+    this.duman = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), new THREE.MeshBasicMaterial({ color: 0xd8d4cc, transparent: true, opacity: 0, depthWrite: false }));
+    this.duman.visible = false;
+    sahne.add(this.duman);
+    this.grup.add(this.ic);
+
+    // Nişan çizgisi: yerde, tüfekçiden oyuncuya uzanan ince kızıl şerit (4.3).
+    const cg = new THREE.PlaneGeometry(0.06, 1);
+    cg.rotateX(-Math.PI / 2);
+    cg.translate(0, 0.03, 0.5); // başlangıç ucunda döner
+    this.nisanCizgi = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.8, depthWrite: false }));
+    this.nisanCizgi.visible = false;
+    this.nisanCizgi.renderOrder = 5;
+    sahne.add(this.nisanCizgi);
+
+    this.tutamak = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+    this.tutamak.position.y = 1.0;
+    this.grup.add(this.tutamak);
+
+    const beyazMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, side: THREE.DoubleSide });
+    this.unlem = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.36), beyazMat);
+    this.unlem.renderOrder = 11;
+    const nokta = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), beyazMat);
+    nokta.position.y = -0.27;
+    this.unlem.add(nokta);
+    this.beyaz = this.beyazHalka(beyazMat);
+    this.kirmiziIsaret = new THREE.Mesh(
+      new THREE.ShapeGeometry(yildiz(0.38, 0.13, 6)),
+      new THREE.MeshBasicMaterial({ color: 0xff2a1a, depthTest: false, transparent: true, side: THREE.DoubleSide }),
+    );
+    this.kirmiziIsaret.renderOrder = 11;
+    this.cubuklar.add(this.canCubuk.grup, this.dengeCubuk.grup);
+    this.dengeCubuk.grup.position.y = -0.1;
+    this.unlem.visible = this.beyaz.visible = this.kirmiziIsaret.visible = this.cubuklar.visible = false;
+    sahne.add(this.grup, this.unlem, this.beyaz, this.kirmiziIsaret, this.cubuklar);
+
+    this.carp = { tur: 'daire', x: ev.x, z: ev.z, r: 0.3 };
+    carpismalar.push(this.carp);
+    savas.hedefler.push(this);
+    this.sifirla();
+  }
+
+  private beyazHalka(mat: THREE.Material): THREE.Group {
+    const g = new THREE.Group();
+    for (const m of [new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 40), mat), new THREE.Mesh(new THREE.CircleGeometry(0.12, 28), mat)]) {
+      m.renderOrder = 11;
+      g.add(m);
+    }
+    return g;
+  }
+
+  get konum(): THREE.Vector3 { return this.grup.position; }
+  get canli(): boolean { return this.durum !== 'olu'; }
+  get bitirilebilir(): boolean { return this.durum === 'sendele'; }
+
+  sifirla(): void {
+    this.can = CAN;
+    this.denge = DENGE;
+    this.durum = 'bos';
+    this.t = 0;
+    this.dusus = 0;
+    this.atis = 0;
+    this.grup.visible = true;
+    this.ic.rotation.set(0, 0, 0);
+    this.ic.position.set(0, 0, 0);
+    this.tasi(this.ev.x, this.ev.z);
+    this.bakis = 0;
+    this.carp.r = 0.3;
+    this.itme.set(0, 0, 0);
+    for (const o of this.oklar) { this.sahne.remove(o.mesh, o.isaret); }
+    this.oklar = [];
+    this.nisanCizgi.visible = this.fitil.visible = false;
+  }
+
+  durumSatiri(): string {
+    const ek = this.tur === 'okcu' ? `ok ${this.atis}` : `atış ${this.atis}`;
+    return `${this.ad}: can ${Math.round(this.can)}/${CAN} · denge ${Math.round(this.denge)}/${DENGE} · ${this.durum} · ${ek}`;
+  }
+
+  private tasi(x: number, z: number): void {
+    this.grup.position.x = this.carp.x = x;
+    this.grup.position.z = this.carp.z = z;
+  }
+
+  vurul(yon: THREE.Vector2, guc: number, hasar: number, denge: number): void {
+    if (!this.canli) return;
+    this.can -= hasar;
+    this.sonVurulma = performance.now() / 1000;
+    this.parlama = 1;
+    this.itme.set(yon.x, 0, yon.y).multiplyScalar(2 + guc);
+    if (this.durum === 'bos' || this.durum === 'farkEtti') this.durumaGec('konum');
+    if (this.can <= 0) { this.ol(); return; }
+    if (this.durum === 'sendele') return;
+    this.denge -= denge;
+    if (this.denge <= 0) { this.denge = 0; this.durumaGec('sendele'); return; }
+    this.durumaGec('sarsildi'); // hafif giyimli: her vuruşta nişanı bozulur
+  }
+
+  bitir(yon: THREE.Vector2): void {
+    this.itme.set(yon.x, 0, yon.y).multiplyScalar(6);
+    this.ol();
+  }
+
+  private ol(): void {
+    this.can = 0;
+    this.durumaGec('olu');
+    this.carp.r = 0;
+  }
+
+  private durumaGec(d: Durum): void {
+    if (d === 'sendele') this.savunma.metin('Sendeledi! Vuruş\'a dokun', '#f2c85b');
+    this.durum = d;
+    this.t = 0;
+    this.nisanCizgi.visible = this.fitil.visible = false;
+    if (d === 'farkEtti') for (const y of this.yagmacilar) if (y.canli && y.konum.distanceTo(this.konum) <= ALARM) y.uyandir();
+    if (d === 'konum') this.bekleSure = OK_BEKLE[0] + Math.random() * (OK_BEKLE[1] - OK_BEKLE[0]);
+    if (d === 'ger') cinSesi();
+    if (d === 'nisan') derinSes();
+  }
+
+  guncelle(dt: number, oyuncu: THREE.Vector3): void {
+    const k = this.konum;
+    const dx = oyuncu.x - k.x;
+    const dz = oyuncu.z - k.z;
+    const uzak = Math.hypot(dx, dz) || 1e-4;
+    const oyuncuYon = Math.atan2(dx, dz);
+    const sn = performance.now() / 1000;
+    this.t += dt;
+
+    if (this.itme.lengthSq() > 0.0001) {
+      this.tasi(k.x + this.itme.x * dt, k.z + this.itme.z * dt);
+      this.itme.multiplyScalar(Math.max(0, 1 - 8 * dt));
+    }
+    if (this.durum !== 'sendele' && this.canli && sn - this.sonVurulma > 3) this.denge = Math.min(DENGE, this.denge + 10 * dt);
+    const yuz = (h: number) => { this.bakis += aciFark(oyuncuYon, this.bakis) * Math.min(1, h * dt); };
+    const goruyor = !gorusKesilir(this.carpismalar, k.x, k.z, oyuncu.x, oyuncu.z);
+    // Mesafe koru: yakınsa geri çekil, uzaksa yaklaş (oyuncudan yavaş; 4.3).
+    const mesafeKoru = (carpan = 1) => {
+      let yon = 0;
+      if (uzak < YAKIN) yon = -1;
+      else if (uzak > UZAK) yon = 1;
+      if (yon) this.tasi(k.x + (dx / uzak) * yon * HIZ * carpan * dt, k.z + (dz / uzak) * yon * HIZ * carpan * dt);
+      this.ic.position.y = yon ? Math.abs(Math.sin(sn * 8)) * 0.03 : 0;
+    };
+
+    switch (this.durum) {
+      case 'bos':
+        if (uzak <= FARK_ETME && this.savunma.can > 0 && goruyor) this.durumaGec('farkEtti');
+        break;
+      case 'farkEtti':
+        yuz(8);
+        if (this.t >= UNLEM_SURE) this.durumaGec('konum');
+        break;
+      case 'konum':
+        // Yer tutar, sırası gelince atar.
+        yuz(8);
+        mesafeKoru();
+        if (this.savunma.can <= 0) break;
+        if (this.t >= this.bekleSure && goruyor && uzak <= FARK_ETME + 4) this.durumaGec(this.tur === 'okcu' ? 'ger' : 'nisan');
+        break;
+      case 'ger': {
+        // Okçu yayını gerer: beyaz uyarı.
+        yuz(8);
+        const p = Math.min(1, this.t / ayar.uyariSure);
+        this.silahKol.position.z = 0.1 - 0.15 * p;
+        if (p >= 1) { this.okAt(oyuncu); this.silahKol.position.z = 0.1; this.durumaGec('konum'); }
+        break;
+      }
+      case 'nisan': {
+        // Tüfekçi nişan alır: yerde kızıl çizgi, namluda fitil; son 0,3 sn nişan kilitlenir.
+        const kilitli = this.t >= NISAN - KILIT;
+        if (!kilitli) {
+          yuz(10);
+          this.nisanBas.set(k.x, 0, k.z);
+          this.nisanYon.set(dx / uzak, 0, dz / uzak);
+        }
+        this.nisanCizgi.visible = this.fitil.visible = true;
+        this.nisanCizgi.position.copy(this.nisanBas);
+        this.nisanCizgi.rotation.y = Math.atan2(this.nisanYon.x, this.nisanYon.z);
+        this.nisanCizgi.scale.set(kilitli ? 2.2 : 1, 1, 30);
+        (this.nisanCizgi.material as THREE.MeshBasicMaterial).opacity = kilitli ? 0.95 : 0.35 + 0.3 * (this.t / NISAN);
+        this.fitil.scale.setScalar(0.7 + 0.6 * (this.t / NISAN) + 0.25 * Math.sin(sn * 35));
+        if (this.t >= NISAN) this.tufekAt(oyuncu);
+        break;
+      }
+      case 'doldur':
+        // Uzun doldurma: yerinden kıpırdamaz, savunmasız (4.3). Tüfeği dikip harbiyle doldurur.
+        this.silahKol.rotation.x = -1.2 + Math.sin(this.t * 9) * 0.15;
+        yuz(2);
+        if (this.t >= ayar.tufekDoldurma) { this.silahKol.rotation.x = 0; this.durumaGec('konum'); this.bekleSure = 0.4; }
+        break;
+      case 'sarsildi':
+        this.silahKol.rotation.x = 0;
+        this.ic.rotation.x = -0.25 * Math.sin(Math.min(1, this.t / SARSILMA) * Math.PI);
+        if (this.t >= SARSILMA) { this.ic.rotation.x = 0; this.durumaGec('konum'); }
+        break;
+      case 'sendele':
+        this.ic.rotation.x = -0.3 - 0.08 * Math.sin(this.t * 6);
+        if (this.t >= SENDELE) { this.ic.rotation.x = 0; this.denge = DENGE; this.durumaGec('konum'); }
+        break;
+      case 'olu':
+        this.dusus = Math.min(1, this.dusus + dt / 0.4);
+        this.ic.rotation.x = -Math.PI / 2 * this.dusus;
+        this.ic.position.y = 0.15 * this.dusus;
+        if (this.t >= OLUM_KAYBOL) this.grup.visible = false;
+        break;
+    }
+    this.ic.rotation.y = this.bakis;
+
+    this.oklariGuncelle(dt, oyuncu);
+    // Namlu ışığı ve duman sönümlenir.
+    this.namluIsigi.intensity = Math.max(0, this.namluIsigi.intensity - 400 * dt);
+    if (this.dumanSure > 0) {
+      this.dumanSure -= dt;
+      const p = 1 - this.dumanSure / 1.5;
+      this.duman.scale.setScalar(0.5 + 2 * p);
+      this.duman.position.y += 0.4 * dt;
+      (this.duman.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - p);
+      if (this.dumanSure <= 0) this.duman.visible = false;
+    }
+    this.parlama = Math.max(0, this.parlama - dt / 0.12);
+    this.govdeMat.emissiveIntensity = this.parlama * 0.6;
+    this.isaretler(sn);
+  }
+
+  private okAt(oyuncu: THREE.Vector3): void {
+    yaySesi();
+    this.atis++;
+    const bas = new THREE.Vector3(this.konum.x + Math.sin(this.bakis) * 0.5, 1.3, this.konum.z + Math.cos(this.bakis) * 0.5);
+    const hedef = new THREE.Vector3(oyuncu.x, 1.1, oyuncu.z); // bırakıldığı andaki yere (yürüyerek yana çıkılırsa ıskalar)
+    const hiz = hedef.sub(bas).normalize().multiplyScalar(ayar.okHiz);
+    const mesh = new THREE.Group();
+    const sap = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.75, 5), new THREE.MeshStandardMaterial({ color: 0x8a6a3a }));
+    sap.rotation.x = Math.PI / 2;
+    const uc = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 6), new THREE.MeshStandardMaterial({ color: 0x777b80, metalness: 0.7 }));
+    uc.rotation.x = Math.PI / 2;
+    uc.position.z = 0.42;
+    mesh.add(sap, uc);
+    mesh.position.copy(bas);
+    mesh.lookAt(bas.clone().add(hiz));
+    const isaret = this.beyazHalka(new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, side: THREE.DoubleSide }));
+    isaret.scale.setScalar(0.5);
+    this.sahne.add(mesh, isaret);
+    this.oklar.push({ mesh, hiz, gitti: 0, seker: 0, isaret });
+  }
+
+  private oklariGuncelle(dt: number, oyuncu: THREE.Vector3): void {
+    for (let i = this.oklar.length - 1; i >= 0; i--) {
+      const o = this.oklar[i];
+      if (o.seker > 0) {
+        // Savuşturulan ya da Akkübe'den seken ok: yukarı savrulur, döner, düşer.
+        o.seker -= dt;
+        o.hiz.y -= 12 * dt;
+        o.mesh.position.addScaledVector(o.hiz, dt);
+        o.mesh.rotation.x += 14 * dt;
+        if (o.seker <= 0 || o.mesh.position.y < 0) { this.sahne.remove(o.mesh, o.isaret); this.oklar.splice(i, 1); }
+        continue;
+      }
+      const adim = o.hiz.length() * dt;
+      o.mesh.position.addScaledVector(o.hiz, dt);
+      o.gitti += adim;
+      const p = o.mesh.position;
+      const yatay = Math.hypot(p.x - oyuncu.x, p.z - oyuncu.z);
+      // Okun üstünde beyaz uyarı: yaklaştıkça büyür (savuşturma zamanı; Karar #35).
+      const kalan = yatay / Math.max(1, ayar.okHiz);
+      const ilerleme = THREE.MathUtils.clamp(1 - kalan / 0.6, 0, 1);
+      o.isaret.position.set(p.x, p.y + 0.45, p.z);
+      o.isaret.quaternion.copy(this.kamera.quaternion);
+      o.isaret.scale.setScalar(0.45 + 0.4 * ilerleme);
+      uyariOklari.bildir(p, false, ilerleme);
+      if (yatay < OK_CARPMA && this.savunma.can > 0) {
+        const gelis = Math.atan2(oyuncu.x - p.x, oyuncu.z - p.z);
+        const sonuc = this.savunma.coz(false, 0, gelis, gelis, 0, `${this.ad} (ok)`, 1, true);
+        if (sonuc === 'kaçtın') continue; // içinden geçer
+        // Seker: geldiği yöne ve yukarı.
+        o.hiz.set(-o.hiz.x * 0.25, 5, -o.hiz.z * 0.25);
+        o.seker = 0.8;
+        o.isaret.visible = false;
+        continue;
+      }
+      if (o.gitti > OK_ERIM || gorusKesilir(this.carpismalar, p.x - o.hiz.x * dt, p.z - o.hiz.z * dt, p.x, p.z)) {
+        this.sahne.remove(o.mesh, o.isaret);
+        this.oklar.splice(i, 1);
+      }
+    }
+  }
+
+  private tufekAt(oyuncu: THREE.Vector3): void {
+    tufekSesi();
+    this.atis++;
+    this.namluIsigi.intensity = 60;
+    const namlu = new THREE.Vector3();
+    this.fitil.getWorldPosition(namlu);
+    this.duman.position.copy(namlu);
+    this.duman.visible = true;
+    this.dumanSure = 1.5;
+    this.savas.etki(0, 0.15); // uzaktan gelen gümbürtü
+    // Kilitli çizgiye göre: oyuncu çizgiden yana çıktıysa ıskalar.
+    const rx = oyuncu.x - this.nisanBas.x;
+    const rz = oyuncu.z - this.nisanBas.z;
+    const boy = rx * this.nisanYon.x + rz * this.nisanYon.z;
+    const yan = Math.abs(rx * this.nisanYon.z - rz * this.nisanYon.x);
+    const engel = gorusKesilir(this.carpismalar, this.nisanBas.x, this.nisanBas.z, oyuncu.x, oyuncu.z);
+    if (boy > 0 && boy < 40 && yan < ISABET_GENISLIK && !engel) {
+      const gelis = Math.atan2(rx, rz);
+      this.savunma.coz(true, 0, gelis, gelis, ayar.tufekHasar, `${this.ad} (kurşun)`, 1);
+    } else {
+      this.savunma.metin('Iskaladı', '#d9d2c3');
+    }
+    this.durumaGec('doldur');
+  }
+
+  private isaretler(sn: number): void {
+    const p = this.konum;
+    const q = this.kamera.quaternion;
+    this.unlem.visible = this.durum === 'farkEtti';
+    if (this.unlem.visible) {
+      this.unlem.position.set(p.x, 2.35, p.z);
+      this.unlem.quaternion.copy(q);
+    }
+    this.beyaz.visible = this.durum === 'ger';
+    this.kirmiziIsaret.visible = this.durum === 'nisan';
+    const o = this.durum === 'ger' ? Math.min(1, this.t / ayar.uyariSure) : Math.min(1, this.t / NISAN);
+    if (this.beyaz.visible || this.kirmiziIsaret.visible) {
+      const isaret = this.beyaz.visible ? this.beyaz : this.kirmiziIsaret;
+      isaret.position.set(p.x, 2.75, p.z);
+      isaret.quaternion.copy(q);
+      isaret.scale.setScalar(0.7 + 0.6 * o + (o > 0.85 ? 0.25 : 0));
+      if (this.kirmiziIsaret.visible) uyariOklari.bildir(p, true, o); // okun kenar oku okun kendisinden gelir
+    }
+    this.cubuklar.visible = this.canli && (this.savas.hedef === this || sn - this.sonVurulma < CUBUK_GORUNUR);
+    if (this.cubuklar.visible) {
+      this.cubuklar.position.set(p.x, 2.05, p.z);
+      this.cubuklar.quaternion.copy(q);
+      this.canCubuk.oran(this.can / CAN);
+      this.dengeCubuk.oran(this.denge / DENGE);
+    }
+  }
+}

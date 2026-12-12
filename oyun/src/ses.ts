@@ -213,3 +213,28 @@ export function kalkanKirildiSesi(): void {
   ton(c, 'sawtooth', 240, 60, 0.4, 0.3);
   ton(c, 'triangle', 1300, 500, 0.25, 0.1, 0.03);
 }
+
+/** 7.5d: yay bırakıldı (yer tutucu). */
+export function yaySesi(): void {
+  const c = hazir();
+  if (!c) return;
+  ton(c, 'triangle', 320, 140, 0.18, 0.22);
+}
+
+/** 7.5d: tüfek atışı: kısa, sert gürültü patlaması + alçak gümbürtü (yer tutucu). */
+export function tufekSesi(): void {
+  if (!ctx || !gurultu || ctx.state !== 'running' || ayar.ses <= 0) return;
+  const t = ctx.currentTime;
+  const k = ctx.createBufferSource();
+  k.buffer = gurultu;
+  const s = ctx.createBiquadFilter();
+  s.type = 'lowpass';
+  s.frequency.setValueAtTime(5000, t);
+  s.frequency.exponentialRampToValueAtTime(300, t + 0.4);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.9 * ayar.ses, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+  k.connect(s).connect(g).connect(ctx.destination);
+  k.start(t, Math.random() * 0.4, 0.45);
+  ton(ctx, 'sine', 90, 40, 0.35, 0.5);
+}

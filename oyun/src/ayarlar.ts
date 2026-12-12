@@ -53,6 +53,10 @@ export const AYAR_TANIMLARI = {
   // Karar #52: korunma göstergesi
   korunmaYuk: { ad: 'Her karşılamada korunma göstergesi', min: 0.1, max: 1, adim: 0.05, varsayilan: 0.3, birim: '' },
   sersem: { ad: 'Korunma kırılınca sersemleme', min: 0.3, max: 2.5, adim: 0.1, varsayilan: 1, birim: ' sn' },
+  // Adım 7.5d (Karar #53)
+  okHiz: { ad: 'Ok hızı', min: 8, max: 45, adim: 1, varsayilan: 22, birim: ' m/sn' },
+  tufekHasar: { ad: 'Tüfek hasarı', min: 0, max: 60, adim: 1, varsayilan: 25, birim: '' },
+  tufekDoldurma: { ad: 'Tüfek doldurma süresi', min: 1, max: 10, adim: 0.5, varsayilan: 4, birim: ' sn' },
   ses: { ad: 'Ses', min: 0, max: 1, adim: 0.05, varsayilan: 0.8, birim: '' },
 } satisfies Record<string, AyarTanimi>;
 

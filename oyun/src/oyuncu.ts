@@ -8,6 +8,7 @@ import { Yagmaci, SaldiriHakki } from './dusman';
 import { Kurt, Suru } from './kurt';
 import { Gozcu } from './gozcu';
 import { Kalkanli } from './kalkanli';
+import { Uzakci } from './uzakci';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -78,6 +79,7 @@ export class Oyuncu {
   readonly suru = new Suru();
   readonly gozculer: Gozcu[] = [];
   readonly kalkanlilar: Kalkanli[] = [];
+  readonly uzakcilar: Uzakci[] = [];
   /** 7.5b: uzun otta kendiliğinden eğilir (4.1); gözcüler daha zor görür. */
   gizli = false;
   private gizliYazi: HTMLDivElement;
@@ -125,6 +127,10 @@ export class Oyuncu {
     // 7.5c: kalkanlı mızrakçı ve yanında bir yağmacı (birbirinin zayıf yanını kapatsınlar). Başlangıcın arkasında.
     this.yagmacilar.push(new Yagmaci('yağmacı (kalkanlının yanında)', { x: 5, z: -10.5 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
     this.kalkanlilar.push(new Kalkanli('kalkanlı mızrakçı', { x: 3, z: -9 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
+    // 7.5d: okçu ve tüfekçi, önlerinde bir yağmacı. Yurdun arkasında (−x, −z).
+    this.yagmacilar.push(new Yagmaci('yağmacı (okçuların önünde)', { x: -9, z: -12 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
+    this.uzakcilar.push(new Uzakci('okçu', 'okcu', { x: -10, z: -17 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.yagmacilar));
+    this.uzakcilar.push(new Uzakci('tüfekçi', 'tufekci', { x: -13.5, z: -14 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.yagmacilar));
     this.gizliYazi = document.createElement('div');
     this.gizliYazi.id = 'gizli';
     this.gizliYazi.textContent = 'Gizlisin';
@@ -163,6 +169,7 @@ export class Oyuncu {
     this.suru.sifirla();
     for (const g of this.gozculer) g.sifirla();
     for (const k of this.kalkanlilar) k.sifirla();
+    for (const u of this.uzakcilar) u.sifirla();
   }
 
   /** Panel satırı. */
@@ -210,6 +217,7 @@ export class Oyuncu {
     for (const y of this.yagmacilar) y.guncelle(dt, this.govde.position);
     for (const k of this.suru.kurtlar) k.guncelle(dt, this.govde.position, this.yon);
     for (const k of this.kalkanlilar) k.guncelle(dt, this.govde.position);
+    for (const u of this.uzakcilar) u.guncelle(dt, this.govde.position);
     {
       const p = this.govde.position;
       this.gizli = this.otlar.some((o) => p.x > o.x1 && p.x < o.x2 && p.z > o.z1 && p.z < o.z2);
