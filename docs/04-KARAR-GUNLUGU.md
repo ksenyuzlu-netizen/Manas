@@ -33,6 +33,7 @@
 | 28 | 2026-12-11 | **Düşman davranışları:** ortak 6 adımlı şema; aynı anda en fazla 2 saldıran, ekranda en fazla 6 düşman; gözcülerde 4 aşamalı şüphe göstergesi. | Okunaklılık, telefon performansı ve gizlenme tasarımı kaynakları ([4.3](oynanis/4.3-dusman-davranislari.md)). Kullanıcı onayladı. |
 | 29 | 2026-12-11 | **Patron evreleri:** canla geçiş (%66, %33; tilki ve Kocacaş'ta olayla), her aşama başında kayıt, kısa geçiş sahnesi, aşama rolleri tanıtım/ustalık/birleşim. | Kayıt ve boss tasarımı kaynakları ([4.4](oynanis/4.4-patron-evreleri.md)). Kullanıcı onayladı. |
 | 30 | 2026-12-11 | **Yoldaşlar:** Almambet her bölümde, Sırgak ve Çubak Bölüm 3–4'te. Oynanışta ölmezler, son vuruşu çalmazlar (Malgun istisna), gizlenmede görünmezler. Hava taşı oyuncunun komutuyla. | Atreus ve Ellie tasarım örnekleri ([4.5](oynanis/4.5-yoldas-davranisi.md)). Kullanıcı onayladı. |
+| 31 | 2026-12-12 | **Kontroller:** yatay ekran, sol yarıda yüzen joystick, sağda yay boyunca 4 tuş (Vuruş ~80 nokta, diğerleri ~56), otomatik hedefleme, açılmamış tuşlar gizli, düzen ayarlanabilir. iPhone Safari'de tam ekran yok; testte "Ana Ekrana Ekle". | Apple HIG ve WebKit kayıtları ([4.6](oynanis/4.6-kontrol-semasi.md)). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |

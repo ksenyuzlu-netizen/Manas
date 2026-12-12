@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kuralları**, Adım 4.6 (iPhone kontrol şeması).
+Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kuralları**, Adım 4.7 (kamera kuralları).
 
 ---
 
@@ -81,7 +81,7 @@ Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kural
 | 4.3 | Her düşmanın davranış şeması: fark etme, yaklaşma, uyarı işareti, saldırı, toparlanma, zayıf nokta → Karar #28, [v1](docs/oynanis/4.3-dusman-davranislari.md), onaylandı (2026-12-11) | ✅ |
 | 4.4 | Boss evreleri → Karar #29, [v1](docs/oynanis/4.4-patron-evreleri.md), onaylandı (2026-12-11) | ✅ |
 | 4.5 | Yoldaş davranışı → Karar #30, [v1](docs/oynanis/4.5-yoldas-davranisi.md), onaylandı (2026-12-11) | ✅ |
-| 4.6 | iPhone kontrol şeması: tuş yerleri, otomatik hedefleme | ⬜ |
+| 4.6 | iPhone kontrol şeması: tuş yerleri, otomatik hedefleme → Karar #31, [v1](docs/oynanis/4.6-kontrol-semasi.md), onaylandı (2026-12-12) | ✅ |
 | 4.7 | Kamera kuralları | ⬜ |
 | 4.8 | İlerleme sistemi taslağı: yetenekler, ganimet | ⬜ |
 
@@ -215,4 +215,4 @@ Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kural
 | 2026-12-11 | Destanın kendisinde tek gözlü dev (Makel/Malgun), dağ oynatan dev (Madıkan), kuğuya dönüşen Ayçürök, büyücü Almambet var. Tengri/Umay/Erlik bu kaynaklarda geçmiyor. | Aşama 2–3 | 1.1 belgesi |
 | 2026-12-11 | Manas'ın iki ayrı UNESCO kaydı var (Çin 2009, Kırgızistan 2013); düşmanlar gerçek halklar olduğu için siyasi hassasiyet yüksek. | Adım 1.5 | 1.1 belgesi K5, K6 |
 | 2026-12-11 | Kırgızistan Aralık 2025'te Manas, Almambet, Kanıkey vb. kahraman adlarının marka olarak kullanımını sınırladı. | Oyunun adı "Kökcal" (Karar #25); yayından önce hukukçu (Aşama 14) | [24.kg](https://24.kg/vlast/356639_kabmin_utverdil_poryadok_ispolzovaniya_imen_geroev_eposa_manas/) |
-
+| 2026-12-12 | iPhone Safari web sayfalarına tam ekran izni vermiyor (iPad ve Mac'te var). Testte "Ana Ekrana Ekle" kullanılacak. | Aşama 6 test akışı, 4.6 | [WebKit](https://www2.webkit.org/show_bug.cgi?id=206854) |
