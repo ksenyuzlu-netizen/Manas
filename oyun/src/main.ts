@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { sahneKur } from './sahne';
 import { Gosterge } from './gosterge';
+import { surumKontrol } from './surum';
 
 const tuval = document.getElementById('tuval') as HTMLCanvasElement;
 const ipucu = document.getElementById('ipucu') as HTMLDivElement;
@@ -31,6 +32,7 @@ function boyutla(): void {
 window.addEventListener('resize', boyutla);
 boyutla();
 
+surumKontrol(__SURUM__);
 const gosterge = new Gosterge(renderer, scene, `sürüm ${__SURUM__} · ${__TARIH__}`);
 
 const saat = new THREE.Clock();

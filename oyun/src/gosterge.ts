@@ -47,6 +47,16 @@ export class Gosterge {
   private readonly ayriGeo = new THREE.IcosahedronGeometry(0.35, 2); // 320 üçgen
   private readonly yukMalzeme = new THREE.MeshStandardMaterial({ color: 0xa8322a, roughness: 0.8 });
 
+  // Otomatik test: önce yalnızca ayrı nesne (çizim çağrısı), sonra yalnızca ağır model (üçgen).
+  private test: {
+    evre: 1 | 2;
+    sn: number;
+    olcum: number[];
+    sonIyi: { yuk: number; cagri: number; ucgen: number } | null;
+  } | null = null;
+  private testSonuc: string[] = [];
+  private etiketle: () => void = () => {};
+
   constructor(
     private renderer: THREE.WebGLRenderer,
     scene: THREE.Scene,
@@ -70,6 +80,7 @@ export class Gosterge {
         <input id="ayri" type="range" min="0" max="2000" step="50" value="0"></label>
       <label>Ağır model üçgeni: <b id="agirD">0</b>
         <input id="agir" type="range" min="0" max="2000000" step="50000" value="0"></label>
+      <div class="dugmeler"><button id="otomatik">Otomatik test</button></div>
       <div class="dugmeler"><button id="kopyala">Raporu kopyala</button><button id="sifirla">Yükü sıfırla</button></div>
       <textarea id="rapor" readonly hidden></textarea>`;
     document.body.appendChild(this.panel);
@@ -83,7 +94,13 @@ export class Gosterge {
     const etiketle = () => {
       ayriD.textContent = this.ayriSayisi.toLocaleString('tr-TR');
       agirD.textContent = this.agirUcgen.toLocaleString('tr-TR');
+      ayri.value = String(this.ayriSayisi);
+      agir.value = String(this.agirUcgen);
     };
+    this.etiketle = etiketle;
+    (this.panel.querySelector('#otomatik') as HTMLButtonElement).addEventListener('click', () =>
+      this.test ? this.testBitir('iptal edildi') : this.testBasla(),
+    );
     ayri.addEventListener('input', () => { this.ayriKur(Number(ayri.value)); etiketle(); });
     agir.addEventListener('input', () => { this.agirKur(Number(agir.value)); etiketle(); });
     (this.panel.querySelector('#sifirla') as HTMLButtonElement).addEventListener('click', () => {
@@ -152,6 +169,7 @@ export class Gosterge {
       this.kareMs = gecen / this.kareSayisi;
       this.enKotuMs = this.enKotu;
       this.saniyelik.push(this.fps);
+      this.testAdim();
       this.kareSayisi = 0;
       this.enKotu = 0;
       this.pencereBasi = simdi;
@@ -189,6 +207,8 @@ export class Gosterge {
       `Bellek: ${i.memory.geometries} model, ${i.memory.textures} doku · not: gölge, çağrı ve üçgeni yaklaşık ikiye katlar`,
       `Yük: ${this.ayriSayisi} ayrı nesne, ${this.agirUcgen.toLocaleString('tr-TR')} üçgenlik ağır model`,
       `Isınma: ${this.isinma()} · açık ${dk} dk`,
+      ...(this.test ? [`Otomatik test ${this.test.evre}/2 sürüyor: telefonu elinde tut…`] : []),
+      ...this.testSonuc,
     ];
   }
 
@@ -236,6 +256,7 @@ export class Gosterge {
       const r = 3 + Math.sqrt(k) * 0.9;
       m.position.set(Math.cos(a) * r, 0.35, Math.sin(a) * r);
       m.castShadow = true;
+      m.frustumCulled = false; // ölçüm kameranın yönüne bağlı olmasın: hepsi her karede çizilir
       m.name = 'yuk';
       this.yuk.add(m);
       this.ayriSayisi++;
@@ -263,8 +284,69 @@ export class Gosterge {
     this.agirMesh = new THREE.Mesh(geo, this.yukMalzeme);
     this.agirMesh.position.set(4, 2, 2);
     this.agirMesh.castShadow = true;
+    this.agirMesh.frustumCulled = false;
     this.yuk.add(this.agirMesh);
     this.agirUcgen = 2 * boru * halka;
+  }
+
+  private testBasla(): void {
+    this.ayriKur(0);
+    this.agirKur(0);
+    this.etiketle();
+    this.testSonuc = [];
+    this.test = { evre: 1, sn: 0, olcum: [], sonIyi: null };
+    (this.panel.querySelector('#otomatik') as HTMLButtonElement).textContent = 'Testi durdur';
+  }
+
+  /** Her saniye çağrılır: 1 sn oturma, 2 sn ölçüm; 55 FPS'in altına düşene kadar yükü artırır. */
+  private testAdim(): void {
+    const t = this.test;
+    if (!t) return;
+    t.sn++;
+    if (t.sn <= 1) return;
+    t.olcum.push(this.fps);
+    if (t.olcum.length < 2) return;
+    const ort = t.olcum.reduce((a, b) => a + b, 0) / t.olcum.length;
+    const r = this.renderer.info.render;
+    const birinci = t.evre === 1;
+    const yuk = birinci ? this.ayriSayisi : this.agirUcgen;
+    const ad = birinci ? 'Ayrı nesne sınırı' : 'Ağır model sınırı';
+    const tr = (n: number) => n.toLocaleString('tr-TR');
+    const iyi = t.sonIyi
+      ? `${tr(t.sonIyi.yuk)} ${birinci ? 'nesne' : 'üçgen'} (çağrı ${tr(t.sonIyi.cagri)}, toplam üçgen ${tr(t.sonIyi.ucgen)})`
+      : 'yüksüz hâlde bile';
+    if (ort < 55) {
+      this.testSonuc.push(`${ad}: 55+ FPS'te son nokta ${iyi}; ${tr(yuk)}'da ${ort.toFixed(0)} FPS'e düştü`);
+      return this.testSonraki();
+    }
+    t.sonIyi = { yuk, cagri: r.calls, ucgen: r.triangles };
+    const tavan = birinci ? 3000 : 3_000_000;
+    if (yuk >= tavan) {
+      this.testSonuc.push(`${ad}: tavana (${tr(tavan)}) kadar düşmedi; son ölçüm ${ort.toFixed(0)} FPS, çağrı ${tr(r.calls)}, üçgen ${tr(r.triangles)}`);
+      return this.testSonraki();
+    }
+    if (birinci) this.ayriKur(yuk + 100);
+    else this.agirKur(yuk + 150_000);
+    this.etiketle();
+    t.sn = 0;
+    t.olcum = [];
+  }
+
+  private testSonraki(): void {
+    if (this.test?.evre === 1) {
+      this.ayriKur(0);
+      this.etiketle();
+      this.test = { evre: 2, sn: 0, olcum: [], sonIyi: null };
+    } else this.testBitir('bitti');
+  }
+
+  private testBitir(neden: string): void {
+    this.test = null;
+    this.ayriKur(0);
+    this.agirKur(0);
+    this.etiketle();
+    this.testSonuc.push(`Otomatik test ${neden} (gölgeler açık; sayılar kameranın yönünden bağımsız).`);
+    (this.panel.querySelector('#otomatik') as HTMLButtonElement).textContent = 'Otomatik test';
   }
 
   private kopyala(): void {
