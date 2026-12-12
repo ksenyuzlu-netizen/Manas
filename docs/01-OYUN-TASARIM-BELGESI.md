@@ -117,7 +117,7 @@ Keşfet → Savaş → Ganimet / Kut topla → Yurtta yükselt → Daha güçlü
 - Ak Kula ile bozkırda at sürme ve at üstünde dövüş
 
 ## 7. Görsel yön (Art Bible'ın tohumu)
-- **Stil:** "Stilize gerçekçilik". Gerçekçi oranlar, abartılı ışık ve renk. Mobilde hem güzel hem verimli.
+- **Stil:** "Stilize gerçekçilik" (Karar #34). Tüm görsel kurallar: [5.4 stil kuralları](gorsel/5.4-stil-kurallari.md).
 - **Renk paleti:** Bozkır = altın, okra, gök mavisi · Yeraltı = kömür siyahı, kor kırmızısı, zehir yeşili · Gök = beyaz, gümüş, turkuaz
 - **Motifler:** Göktürk yazısı, keçe ve kilim desenleri, hayvan üslubu (İskit-Saka sanatı), kurgan ve balbal, at koşum takımları
 - **Kamera:** Omuz üstü yakın kamera, kesintisiz sinematik geçişler (mümkün olduğunca kurgu kesmesi yok)
