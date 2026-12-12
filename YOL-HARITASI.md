@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kuralları**, Aşama 4 onay kapısı.
+Aşama 1, 2, 3 ve 4 ✅ onaylandı. Şu an: **Aşama 5: Görsel üslup kararı**, Adım 5.1 (3 stil önerisi).
 
 ---
 
@@ -85,7 +85,7 @@ Aşama 1, 2 ve 3 ✅ onaylandı. Şu an: **Aşama 4: Davranışlar ve oyun kural
 | 4.7 | Kamera kuralları → Karar #32, [v1](docs/oynanis/4.7-kamera-kurallari.md), onaylandı (2026-12-12) | ✅ |
 | 4.8 | İlerleme sistemi taslağı: yetenekler, ganimet → Karar #33, [v1](docs/oynanis/4.8-ilerleme-sistemi.md), onaylandı (2026-12-12) | ✅ |
 
-🔒 Onay kapısı
+🔒 Onay kapısı ✅ (2026-12-12)
 
 ## AŞAMA 5: Görsel üslup kararı
 | # | Adım | Durum |
