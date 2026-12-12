@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 // Adım 6.3: FPS ve performans göstergesi + yük testi (Karar #40).
-// Sınırlar 5.4 stil kurallarındaki başlangıç tahminleri; yük testiyle güncellenecek.
-const SINIR = { cagri: 100, ucgen: 100_000 };
+// Sınırlar 5.4 stil kurallarında (Karar #41).
+const SINIR = { cagri: 1000, ucgen: 750_000 }; // Karar #41: iPhone 16 Pro ölçümünün yarısı
 const GRAFIK_SN = 60;
 
 type Durum = 'iyi' | 'sınırda' | 'aşıldı';
