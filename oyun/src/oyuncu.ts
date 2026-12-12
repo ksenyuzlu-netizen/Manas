@@ -5,6 +5,7 @@ import { ayar } from './ayarlar';
 import { Savas } from './savas';
 import { Savunma } from './savunma';
 import { Yagmaci, SaldiriHakki } from './dusman';
+import { Kurt, Suru } from './kurt';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -72,6 +73,7 @@ export class Oyuncu {
   readonly savunma: Savunma;
   readonly yagmacilar: Yagmaci[];
   readonly hak: SaldiriHakki;
+  readonly suru = new Suru();
   private olumSure = 0; // >0: düştü, karartma sürüyor
   private karartma: HTMLDivElement;
 
@@ -101,6 +103,10 @@ export class Oyuncu {
     this.yagmacilar = [];
     for (const [i, ev] of ([[-11, 2], [-12.2, 3.8], [-12.2, 0.2]] as const).entries()) {
       this.yagmacilar.push(new Yagmaci(`yağmacı ${i + 1}`, { x: ev[0], z: ev[1] }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
+    }
+    // 7.5a: kurt sürüsü, başlangıcın önünde ~16 m ötede (kuklaların arkasında). Hak yağmacılarla ortak.
+    for (const [i, ev] of ([[-1.5, 19], [1.5, 19.5], [0, 21], [0, 19.8]] as const).entries()) {
+      new Kurt(i === 3 ? 'boz önder' : `kurt ${i + 1}`, i === 3, { x: ev[0], z: ev[1] }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.suru);
     }
     this.karartma = document.createElement('div');
     Object.assign(this.karartma.style, {
@@ -133,6 +139,7 @@ export class Oyuncu {
     this.konumKoy({ x: 0, z: 3, yon: 0 });
     this.savunma.yenile();
     for (const y of this.yagmacilar) y.sifirla();
+    this.suru.sifirla();
   }
 
   /** Panel satırı. */
@@ -177,6 +184,7 @@ export class Oyuncu {
     // 7.3–7.4a: saldıranlar; darbe alınırsa geri itilir.
     this.savunma.guncelle(dt, this.govde.position, k.basiliMi('savustur'));
     for (const y of this.yagmacilar) y.guncelle(dt, this.govde.position);
+    for (const k of this.suru.kurtlar) k.guncelle(dt, this.govde.position, this.yon);
     const itme = this.savunma.itmeAl();
     if (itme) { this.itme.copy(itme); this.kacinSure = 0; }
     if (this.olumSure > 0) {

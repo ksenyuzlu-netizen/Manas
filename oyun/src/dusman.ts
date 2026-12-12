@@ -38,15 +38,15 @@ const ALARM = 8; // m: biri fark edince bu yakınlıktakiler de fark eder
 
 /** 4.3: aynı anda en çok 2 düşman saldırır. Saldırmak isteyen hak alır, bitince geri verir. */
 export class SaldiriHakki {
-  readonly sahipler = new Set<Yagmaci>();
+  readonly sahipler = new Set<{ ad: string }>(); // yağmacı, kurt… (7.5'ten beri ortak)
   constructor(readonly enCok = 2) {}
-  iste(y: Yagmaci): boolean {
+  iste(y: { ad: string }): boolean {
     if (this.sahipler.has(y)) return true;
     if (this.sahipler.size >= this.enCok) return false;
     this.sahipler.add(y);
     return true;
   }
-  birak(y: Yagmaci): void { this.sahipler.delete(y); }
+  birak(y: { ad: string }): void { this.sahipler.delete(y); }
   satir(): string { return `Saldırı hakkı: ${this.sahipler.size}/${this.enCok}${this.sahipler.size ? ' (' + [...this.sahipler].map((y) => y.ad).join(', ') + ')' : ''}`; }
 }
 
@@ -58,7 +58,7 @@ function aciFark(a: number, b: number): number {
 }
 
 /** Kameraya dönük ince çubuk: zemin + dolgu (soldan dolar). */
-class Cubuk {
+export class Cubuk {
   readonly grup = new THREE.Group();
   private dolgu: THREE.Mesh;
   constructor(renk: number, en: number, boy: number) {

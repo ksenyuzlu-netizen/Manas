@@ -42,6 +42,10 @@ export const AYAR_TANIMLARI = {
   yagmaciCan: { ad: 'Yağmacı canı', min: 10, max: 200, adim: 5, varsayilan: 60, birim: '' },
   yagmaciDenge: { ad: 'Yağmacı dengesi', min: 10, max: 120, adim: 5, varsayilan: 40, birim: '' },
   yagmaciHasar: { ad: 'Yağmacı vuruş hasarı', min: 0, max: 50, adim: 1, varsayilan: 12, birim: '' },
+  // Adım 7.5a (Karar #49)
+  kurtCan: { ad: 'Kurt canı', min: 10, max: 120, adim: 5, varsayilan: 30, birim: '' },
+  onderCan: { ad: 'Boz önder canı', min: 20, max: 200, adim: 5, varsayilan: 80, birim: '' },
+  kurtHasar: { ad: 'Kurt ısırık hasarı (önder sıçraması ×2)', min: 0, max: 40, adim: 1, varsayilan: 9, birim: '' },
   ses: { ad: 'Ses', min: 0, max: 1, adim: 0.05, varsayilan: 0.8, birim: '' },
 } satisfies Record<string, AyarTanimi>;
 

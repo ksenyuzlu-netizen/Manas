@@ -144,3 +144,24 @@ export function korunmaSesi(): void {
   if (!c) return;
   ton(c, 'triangle', 520, 380, 0.15, 0.25);
 }
+
+/** 7.5a: sürü dağılırken uluma (yer tutucu; gerçek ses Aşama 12'de). */
+export function ulumaSesi(): void {
+  const c = hazir();
+  if (!c) return;
+  const t = c.currentTime;
+  const o = c.createOscillator();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(330, t);
+  o.frequency.linearRampToValueAtTime(560, t + 0.5);
+  o.frequency.linearRampToValueAtTime(520, t + 1.2);
+  o.frequency.linearRampToValueAtTime(380, t + 1.7);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.25 * ayar.ses, t + 0.3);
+  g.gain.setValueAtTime(0.25 * ayar.ses, t + 1.2);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+  o.connect(g).connect(c.destination);
+  o.start(t);
+  o.stop(t + 1.8);
+}
