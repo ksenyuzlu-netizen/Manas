@@ -4,6 +4,7 @@ import { ayar } from './ayarlar';
 import type { Hedef, Savas } from './savas';
 import type { Savunma } from './savunma';
 import { cinSesi, savurusSesi } from './ses';
+import { uyariOklari } from './uyariOklari';
 
 // Adım 7.4a (Karar #48): ilk düşman türü, yaya at yağmacısı (3.3: Bölüm 1).
 // Adım 7.4b: grup; saldırmak için "saldırı hakkı" gerekir, aynı anda en çok 2 (4.3). Hakkı olmayanlar
@@ -403,6 +404,7 @@ export class Yagmaci implements Hedef {
       this.beyaz.position.set(p.x, 2.75, p.z); // hedef işaretinin üstünde
       this.beyaz.quaternion.copy(q);
       this.beyaz.scale.setScalar(0.7 + 0.6 * o + (o > 0.85 ? 0.25 : 0));
+      uyariOklari.bildir(p, false, o); // ekran dışındaysa kenarda ok (4.7)
     }
     // Çubuklar: yalnız hedefteyken ya da vurulduktan sonra 3 sn (karışıklık olmasın).
     this.cubuklar.visible = this.canli && (this.savas.hedef === this || sn - this.sonVurulma < CUBUK_GORUNUR);

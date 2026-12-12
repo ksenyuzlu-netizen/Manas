@@ -8,6 +8,7 @@ import { Kayitci, yeniKayit, type Kayit } from './kayit';
 import { ayarBolumu, ayarSatiri } from './ayarlar';
 import { sesHazirla } from './ses';
 import { Hud } from './hud';
+import { uyariOklari } from './uyariOklari';
 
 const tuval = document.getElementById('tuval') as HTMLCanvasElement;
 const ipucu = document.getElementById('ipucu') as HTMLDivElement;
@@ -98,6 +99,7 @@ function dongu(): void {
   gunes.target.position.copy(manas.position);
   gunes.position.set(manas.position.x + 10, 14, manas.position.z + 6);
 
+  uyariOklari.ciz(kamera);
   gosterge.kareBasi();
   renderer.render(scene, kamera);
   gosterge.kareSonu();

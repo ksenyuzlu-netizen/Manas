@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
 import { Kukla, type Savas } from './savas';
+import { uyariOklari } from './uyariOklari';
 import { cinSesi, derinSes, savusturmaSesi, korunmaSesi, vurusSesi } from './ses';
 
 // Adım 7.3 (Karar #47): kaçınma (dokun = yana adım, çift dokun = yuvarlanma) ve savuşturma
@@ -340,5 +341,6 @@ export class Savunma {
     isaret.quaternion.copy(this.kamera.quaternion);
     // Darbeye yaklaştıkça büyür; son anda parlar.
     isaret.scale.setScalar(0.7 + 0.6 * p + (p > 0.85 ? 0.25 : 0));
+    uyariOklari.bildir(k, this.kirmizi, p); // ekran dışındaysa kenarda ok (4.7)
   }
 }
