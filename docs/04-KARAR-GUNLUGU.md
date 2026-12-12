@@ -36,12 +36,13 @@
 | 31 | 2026-12-12 | **Kontroller:** yatay ekran, sol yarıda yüzen joystick, sağda yay boyunca 4 tuş (Vuruş ~80 nokta, diğerleri ~56), otomatik hedefleme, açılmamış tuşlar gizli, düzen ayarlanabilir. iPhone Safari'de tam ekran yok; testte "Ana Ekrana Ekle". | Apple HIG ve WebKit kayıtları ([4.6](oynanis/4.6-kontrol-semasi.md)). Kullanıcı onayladı. |
 | 32 | 2026-12-12 | **Kamera:** keşif ve konuşmada omuz üstü yakın; dövüşte geri çekilir, patronda daha geri; at üstünde alçak-uzak, gizlenmede alçak-yakın. Ekran dışı saldırıya beyaz/kırmızı ok, Almambet'in uyarısı; kamera uzaklığı, sarsıntı ve FOV ayarları; hareket bulanıklığı yok. | GoW incelemeleri ve kamera tasarım kaynakları ([4.7](oynanis/4.7-kamera-kurallari.md)). Kullanıcı onayladı. |
 | 33 | 2026-12-12 | **İlerleme:** ağaç, ekipman ve rastgele ganimet yok. Yetenekler hikâyeyle açılır; yol kenarında ~12 nadir buluntu ile seçmeli geliştirme (kımız yudumu, can, Kut hızı, güç geliştirmeleri). Güç parayla satılmaz. Buluntunun ne olacağı ayrıca araştırılacak. | GoW/Ghost of Tsushima incelemeleri ve tasarım yazıları ([4.8](oynanis/4.8-ilerleme-sistemi.md)). Kullanıcı onayladı. |
+| 34 | 2026-12-12 | **Görsel stil (yön):** stilize gerçekçilik (Ghost of Tsushima yönü). Şırdak renkleri ve boynuz desenleri giysi, eyer, yurt ve arayüzde. Aşama 6'da iPhone ölçümüyle kesinleşir. Bekleyen D kapandı. | Örnek sayfa ve kaynaklar ([5.1](gorsel/5.1-stil-karari.md)). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
 |---|---|---|
 | B | İş modeli | Perde I ücretsiz, tam oyun tek seferlik ücret |
-| D | Görsel stil: stilize gerçekçilik mi, daha çizgisel/boyanmış bir stil mi? | Stilize gerçekçilik |
+| D | ~~Görsel stil~~ → Karar #34 ile kapandı: stilize gerçekçilik | — |
 | E | ~~Ana silah~~ → Karar #24 ile kapandı: aybalta | — |
 | F | ~~Oyun adı~~ → Karar #25 ile kapandı: "Kökcal" | — |
 | G | ~~Hikâyede Semetey'in kaçırılması ana motivasyon olarak kalsın mı?~~ Karar #10 ile geçersiz; hikâye Aşama 2'de yeniden kurulacak. | — |
