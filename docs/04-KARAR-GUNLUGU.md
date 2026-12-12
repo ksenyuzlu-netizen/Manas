@@ -37,6 +37,7 @@
 | 32 | 2026-12-12 | **Kamera:** keşif ve konuşmada omuz üstü yakın; dövüşte geri çekilir, patronda daha geri; at üstünde alçak-uzak, gizlenmede alçak-yakın. Ekran dışı saldırıya beyaz/kırmızı ok, Almambet'in uyarısı; kamera uzaklığı, sarsıntı ve FOV ayarları; hareket bulanıklığı yok. | GoW incelemeleri ve kamera tasarım kaynakları ([4.7](oynanis/4.7-kamera-kurallari.md)). Kullanıcı onayladı. |
 | 33 | 2026-12-12 | **İlerleme:** ağaç, ekipman ve rastgele ganimet yok. Yetenekler hikâyeyle açılır; yol kenarında ~12 nadir buluntu ile seçmeli geliştirme (kımız yudumu, can, Kut hızı, güç geliştirmeleri). Güç parayla satılmaz. Buluntunun ne olacağı ayrıca araştırılacak. | GoW/Ghost of Tsushima incelemeleri ve tasarım yazıları ([4.8](oynanis/4.8-ilerleme-sistemi.md)). Kullanıcı onayladı. |
 | 34 | 2026-12-12 | **Görsel stil (yön):** stilize gerçekçilik (Ghost of Tsushima yönü). Şırdak renkleri ve boynuz desenleri giysi, eyer, yurt ve arayüzde. Aşama 6'da iPhone ölçümüyle kesinleşir. Bekleyen D kapandı. | Örnek sayfa ve kaynaklar ([5.1](gorsel/5.1-stil-karari.md)). Kullanıcı onayladı. |
+| 35 | 2026-12-12 | **Renk paletleri:** "Yer/Yeraltı/Gök" yerine bölüm başına palet (Talas aydınlık, Altay soğuk, Kobuldu gece, Sarı-Bel doruk ışığı, Beejin ateş ve yas). Karakter renkleri sabit. Saldırı işaretlerine renk körleri için şekil ve ses eklendi (4.2 güncellendi). | Renk senaryosu ve erişilebilirlik kaynakları ([5.2](gorsel/5.2-renk-paletleri.md)). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |

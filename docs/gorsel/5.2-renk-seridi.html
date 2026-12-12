@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kökcal renk şeridi</title>
+<meta name="claude:search" content="Bir oyunun beş bölümü için renk senaryosu: her bölüm küçük bir manzara çizimi ve beş renk örneğiyle gösteriliyor. Altta karakter renkleri ve renk körlerinin de ayırt edebileceği saldırı işaretleri var. Görsel üslup belgesi, renk paleti şeridi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1c1714;--ink:#efe4cc;--dim:#bfb29a;--card:#2a221e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:16px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:4px 0 6px}
+h2{font-size:24px;margin:28px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.dim{color:var(--dim)}
+.ch{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0;background:var(--card);border-radius:10px;overflow:hidden;margin-bottom:14px}
+@media(max-width:640px){.ch{grid-template-columns:minmax(0,1fr)}}
+.ch svg{display:block;width:100%;height:100%;min-height:150px}
+.txt{padding:12px 16px}
+.txt h3{margin:0;font-size:20px}
+.txt .mood{color:var(--dim);margin:0 0 8px}
+.sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.sw div{font-size:13px;line-height:1.2}
+.sw i{display:block;height:44px;border-radius:6px;margin-bottom:4px;border:1px solid #0004}
+.arc{display:flex;align-items:flex-end;gap:8px;height:120px;background:var(--card);border-radius:10px;padding:12px}
+.arc div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:13px;height:100%}
+.arc b{display:block;border-radius:6px 6px 0 0;background:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.card{background:var(--card);border-radius:10px;padding:12px 16px}
+.pair{display:flex;gap:6px;margin:6px 0}
+.pair i{flex:1;height:36px;border-radius:6px}
+.sig{display:flex;align-items:center;gap:14px}
+.sig svg{flex:none}
+small{display:block;color:var(--dim);margin-top:20px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Kökcal: bölüm bölüm renkler</h1>
+<p class="dim">Hikâye ilerledikçe renkler değişiyor: aydınlık yurttan soğuğa, karanlığa, doruğa, sonra ateşe ve yasa. Çizimler yalnızca havayı göstermek için; oyundaki sahneler değil.</p>
+<div id="chs"></div>
+<h2>Aydınlık eğrisi</h2>
+<p class="dim">Her bölümün genel olarak ne kadar aydınlık olduğu.</p>
+<div class="arc" id="arc"></div>
+<h2>Her bölümde aynı kalanlar</h2>
+<div class="row">
+<div class="card"><b>Karakter renkleri</b><div id="chars"></div></div>
+<div class="card"><b>Saldırı işaretleri</b>
+<div class="sig"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="20" fill="none" stroke="#fff" stroke-width="5"/><circle cx="28" cy="28" r="8" fill="#fff"/></svg><div>Beyaz yuvarlak parıltı + "çın" sesi<br><span class="dim">Savuşturulabilir</span></div></div>
+<div class="sig"><svg width="56" height="56" viewBox="0 0 56 56"><polygon points="28,2 34,20 54,22 38,33 44,54 28,42 12,54 18,33 2,22 22,20" fill="#d0262b"/></svg><div>Kırmızı sivri yıldız + derin ses<br><span class="dim">Savuşturulamaz, kaç</span></div></div>
+<p class="dim" style="margin-top:8px">Şekil ve ses farklı olduğu için renkleri ayırt edemeyen biri de anlar.</p>
+</div>
+</div>
+<small>Renkler başlangıç önerisi; prototipte iPhone ekranında ince ayar yapılacak. Kızıl tilki ve ateş turuncu kalır, saldırı işaretinin kırmızısıyla karışmaz.</small>
+</main>
+<script>
+{
+const C=[
+{n:'1. Talas',m:'Güç ve ait olma. En aydınlık bölüm.',sky:['#4f8fd6','#cfe3f2'],far:'#8aa0b8',hill:'#C9A85A',ground:'#7E9A4E',x:'yurt',l:90,
+s:[['#6FA3D8','Gök'],['#C9A85A','Altın bozkır'],['#7E9A4E','Çayır'],['#E8DCC2','Yurt keçesi'],['#A8322A','Şırdak kırmızısı']]},
+{n:'2. Altay',m:'Zorluk ve güven. Tek sıcak renk kamp ateşi.',sky:['#5B6B7E','#c9d4de'],far:'#A9BCCD',hill:'#E9EEF2',ground:'#dfe6ec',x:'ates',l:70,
+s:[['#E9EEF2','Kar'],['#A9BCCD','Buz mavisi'],['#5B6B7E','Soğuk gri'],['#2E3A4A','Gece'],['#E08A3C','Kamp ateşi']]},
+{n:'3. Kobuldu · Urkun · Sayas',m:'Gerilim ve zekâ. Gizlenme için ay ışıklı gece.',sky:['#141c2c','#24324A'],far:'#3a4658',hill:'#6E6A62',ground:'#2f3e3c',x:'ay',l:30,
+s:[['#3E6B6A','Nehir'],['#6E6A62','Kaya'],['#24324A','Gece'],['#CFD8E3','Ay ışığı'],['#C8582A','Kızıl tilki']]},
+{n:'4. Sarı-Bel',m:'Doruk ve kardeşlik. Fırtınada altın ışık.',sky:['#5E6670','#9AA0A8'],far:'#7a7f86',hill:'#8C6A3E',ground:'#C9A447',x:'isik',l:55,
+s:[['#C9A447','Sararmış ot'],['#8C6A3E','Toprak kaya'],['#5E6670','Fırtına'],['#9AA0A8','Bulut'],['#F2C85B','Altın ışık']]},
+{n:'5. Beejin ve dönüş',m:'Zafer, sonra yas. Almambet düşünce renkler solar.',sky:['#2A2422','#6a3a2a'],far:'#4A4442',hill:'#3a3230',ground:'#2A2422',x:'yangin',l:20,
+s:[['#4A4442','Duman'],['#2A2422','Kömür'],['#D2552E','Ateş'],['#F08A3A','Kor'],['#8A8F96','Yas grisi']]}];
+const extra={
+yurt:'<rect x="150" y="118" width="60" height="26" fill="#E8DCC2"/><rect x="150" y="124" width="60" height="6" fill="#A8322A"/><polygon points="145,118 180,98 215,118" fill="#E8DCC2"/><circle cx="330" cy="38" r="16" fill="#fff6d8"/>',
+ates:'<circle cx="190" cy="140" r="16" fill="#E08A3C" opacity=".35"/><polygon points="182,148 190,126 198,148" fill="#E08A3C"/><circle cx="60" cy="40" r="2" fill="#fff"/><circle cx="120" cy="60" r="2" fill="#fff"/><circle cx="260" cy="30" r="2" fill="#fff"/><circle cx="330" cy="70" r="2" fill="#fff"/>',
+ay:'<circle cx="300" cy="40" r="18" fill="#CFD8E3"/><path d="M0 150 Q120 135 200 150 T400 145 L400 170 L0 170Z" fill="#3E6B6A"/><polygon points="90,128 104,120 118,128 104,124" fill="#C8582A"/>',
+isik:'<polygon points="240,0 300,0 230,170 150,170" fill="#F2C85B" opacity=".35"/><ellipse cx="110" cy="40" rx="70" ry="18" fill="#9AA0A8"/><ellipse cx="320" cy="30" rx="60" ry="14" fill="#9AA0A8"/>',
+yangin:'<rect x="120" y="100" width="160" height="50" fill="#1e1918"/><rect x="140" y="86" width="20" height="16" fill="#1e1918"/><rect x="240" y="86" width="20" height="16" fill="#1e1918"/><ellipse cx="200" cy="96" rx="90" ry="22" fill="#D2552E" opacity=".45"/><ellipse cx="160" cy="60" rx="60" ry="20" fill="#4A4442" opacity=".8"/><ellipse cx="250" cy="45" rx="70" ry="18" fill="#4A4442" opacity=".7"/>'};
+document.getElementById('chs').innerHTML=C.map((c,i)=>`<section class="ch"><svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${c.n} havası"><defs><linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.sky[0]}"/><stop offset="1" stop-color="${c.sky[1]}"/></linearGradient></defs><rect width="400" height="170" fill="url(#g${i})"/><polygon points="0,120 50,70 95,105 150,55 210,100 270,50 330,95 400,65 400,170 0,170" fill="${c.far}"/><path d="M0 135 Q100 110 200 130 T400 125 L400 170 L0 170Z" fill="${c.hill}"/><rect y="148" width="400" height="22" fill="${c.ground}"/>${extra[c.x]}</svg><div class="txt"><h3>${c.n}</h3><p class="mood">${c.m}</p><div class="sw">${c.s.map(s=>`<div><i style="background:${s[0]}"></i>${s[1]}</div>`).join('')}</div></div></section>`).join('');
+document.getElementById('arc').innerHTML=C.map(c=>`<div><b style="height:${c.l}%;background:linear-gradient(${c.s[0][0]},${c.s[2][0]})"></b>${c.n.split(' ')[0]}</div>`).join('');
+const P=[['Manas','#F4F1EA','#C9A23A','beyaz ve altın'],['Almambet','#C9A23A','#A8322A','altın ve kırmızı'],['Kocacaş','#4F7A3A','#2b3a22','yeşil']];
+document.getElementById('chars').innerHTML=P.map(p=>`<div style="margin-top:8px">${p[0]} <span class="dim">(${p[3]})</span><div class="pair"><i style="background:${p[1]}"></i><i style="background:${p[2]}"></i></div></div>`).join('');
+}
+</script>
+</body>
+</html>
