@@ -2,6 +2,7 @@
 
 > **Her çalışmaya buradan başlarız, her çalışmayı burada bitiririz.**
 > Nerede olduğumuzu, ne yapıldığını ve sırada ne olduğunu bu sayfa söyler.
+> Kısa pano: [YAPILACAKLAR.md](YAPILACAKLAR.md) · Dizin: [docs/00-DIZIN.md](docs/00-DIZIN.md)
 
 ## ⚠️ TEMEL KISIT: SADECE TELEFON VAR, BİLGİSAYAR YOK
 > **Bu projede elimizde sadece bir iPhone 16 Pro var. Bilgisayar yok.**

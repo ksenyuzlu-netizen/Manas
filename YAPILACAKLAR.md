@@ -1,0 +1,38 @@
+# Yapılacaklar panosu
+
+Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
+
+## 🔄 Şu an
+- Adım 7.6 Boss'lar: önce Malgun (7.6a). Öneri hazır, kullanıcı kararı bekleniyor.
+
+## ⏭️ Sırada
+1. 7.6a Malgun → 7.6b Kocacaş → 7.6c Albarstı (kızıl tilki at sistemi gelince)
+2. 7.7 Kut gücü ve yoldaş (Almambet'in "Arkanda!" uyarısı, Kut göstergesi)
+3. 7.8 İlk zorluk ayarı
+4. 🔒 Aşama 7 onay kapısı: iPhone denemesi (aşağıdaki liste)
+
+## 📱 iPhone'da denenecekler (Aşama 7 kapısı)
+- [ ] Hedefleme ve sesler (7.2)
+- [ ] Kaçınma ve savuşturma (7.3), korunma göstergesi (#52)
+- [ ] Ölen düşmana kilitli kalmama düzeltmesi
+- [ ] Yağmacılar, grup ve saldırı hakkı (7.4)
+- [ ] Ekran kenarı uyarı okları
+- [ ] Kurtlar (7.5a), gözcüler ve gizlenme (7.5b), kalkanlı (7.5c), okçu ve tüfekçi (7.5d)
+
+## ❓ Kullanıcıdan beklenenler
+- Bekleyen karar B: iş modeli (öneri: Perde I ücretsiz, tam oyun tek seferlik ücret)
+- Meshy: şimdilik bir şey gerekmiyor. Adım 8.1'de Meshy API anahtarı güvenli formla istenecek (sohbete yazılmaz) ve kredi durumu sorulacak.
+
+## 📝 Sonraya notlar
+- Yol bulma (düşmanlar duvara takılabiliyor)
+- Yağmacı ve kurtlar gizlenmeyi dikkate almıyor
+- Gerçek sesler (Aşama 12), titreşim (App Store sürümü)
+- Hukuk kontrolü: Manas Kanunu, kahraman adları usulü (14.3)
+- Yayından önce Kırgız bir danışmana gösterme (1.5)
+
+## ✅ Son yapılanlar (eskiler YOL-HARITASI'nda)
+- 2026-12-12 Ekip, kesin kurallar, dizin ve bu pano kuruldu (#54)
+- 2026-12-12 7.5d okçu ve tüfekçi (#53)
+- 2026-12-12 Korunma göstergesi ve kilit düzeltmesi (#52)
+- 2026-12-12 7.5c kalkanlı mızrakçı (#51)
+- 2026-12-12 7.5b gözcüler ve gizlenme (#50)

@@ -1,0 +1,70 @@
+# Ekip (Karar #54)
+
+Büyük bir stüdyodaki gibi her işe ilgili roller bakar. Rolleri Claude üstlenir; **yönetmen kullanıcıdır**.
+Kotayı korumak için: günlük işte roller aşağıdaki kontrol listeleriyle tek geçişte uygulanır.
+Yalnız 🤖 işaretli roller ayrı ajan olarak (`.claude/agents/`) çalışır, o da onay kapılarında ve büyük değişikliklerde.
+
+## Öneri biçimi
+Her önerinin altında yalnız ilgili rollerin tek satırlık görüşü durur:
+`Ekip: Dövüş ✔ … · Kültür ⚠️ … · Kural bekçisi ✔ · Test: …`
+Roller anlaşamazsa iki görüş de yazılır, kullanıcı seçer.
+
+## Roller ve kontrol listeleri
+
+### Yönetmen: kullanıcı
+Zevk, hikâye, kültür ve yön kararları; iPhone denemesi; onay kapıları.
+
+### Yapımcı (yönetim)
+- `YAPILACAKLAR.md` güncel mi? Adım küçük ve denenebilir mi?
+- Kota: gereksiz okuma, gereksiz ajan, tekrar eden deneme var mı?
+
+### 🤖 Kural bekçisi (standart ve karar denetimi)
+- Öneri ya da değişiklik `05-KESIN-KURALLAR.md` ve karar günlüğüyle çelişiyor mu?
+- Çelişki varsa iş durur; kural ancak kullanıcı kararıyla değişir.
+
+### 🤖 Kültür ve destan danışmanı
+- Destan bilgisi kaynaklı mı (Karalayev metni K, 1.x belgeleri)? Doğrulanmayan işaretli mi?
+- 1.5 hassasiyet listesine uyuyor mu? Giysi, silah, ad doğru mu?
+
+### Oyun tasarımı
+- **Dövüş tasarımcısı:** saldırı okunuyor mu (beyaz/kırmızı, önceden uyarı)? Oyuncunun bir karşılığı var mı? Tek bir hareket her şeyi çözüyor mu?
+- **Düşman ve patron tasarımcısı:** düşman yeni bir şey öğretiyor mu? 4.3/4.4 şemasına uyuyor mu?
+- **Seviye tasarımcısı:** alan, yol, gizlenme yerleri, kayıt noktaları.
+
+### Anlatı
+- **Senarist:** sahne 2.4/2.5 akışına ve temaya (kardeşlik) uyuyor mu?
+- **Manasçı ve diyalog:** dil sade Türkçe mi (2.8)? Şiirli dil yalnız manasçıda mı?
+
+### Sanat
+- **Sanat yönetmeni:** 5.4 stil kurallarına, bölüm paletine (5.2) uyuyor mu? Silüet okunuyor mu?
+- **Ortam sanatçısı:** mekân 1.4b'ye uyuyor mu? Telefon sınırları aşılıyor mu?
+
+### Karakter ekibi
+- **Karakter tasarımcısı:** kimlik kartına (3.2) ve oranlara (5.3) uyuyor mu? Uzaktan tanınıyor mu?
+- **Kostüm ve kültür:** giysi, börk, zırh, eyer kaynaklı mı (1.4)? Gerçek halk izi var mı (#11)?
+- **3D model (Meshy) sorumlusu:** T/A duruşu, üçgen ve doku sınırı, lisans kaydı. Her üretimden önce kredi bedeli söylenir, onay alınır.
+- **İskelet ve animasyon:** otomatik iskelet çalışıyor mu? Saldırı hazırlığı uyarı süresine uyuyor mu?
+
+### Ses ve müzik
+- Her saldırının, savuşturmanın, uyarının sesi var mı? Ses yalnız süs değil, bilgi veriyor mu?
+
+### Arayüz ve erişilebilirlik
+- Tuşlar başparmakla rahat mı (4.6)? Yazı okunuyor mu?
+- Bilgi yalnız renge dayanmıyor mu (renk körlüğü: beyaz ● / kırmızı ✶ işaretleri)?
+
+### Teknik (motor ve kod)
+- Performans sınırı (#41), bellek, iPhone Safari uyumu. Kod derleniyor mu?
+
+### 🤖 Test (QA)
+- Tarayıcıda otomatik deneme: hata yok mu, beklenen sonuç çıkıyor mu?
+- iPhone deneme listesine (YAPILACAKLAR) madde eklendi mi?
+
+### Hukuk ve yayın
+- Lisans kaydı, ad ve marka, Manas Kanunu (14.3). Şüphede iş durur, kullanıcıya sorulur.
+
+## Ayrı ajanlar (yalnız gerektiğinde)
+| Ajan | Ne zaman | Model |
+|---|---|---|
+| `kural-bekcisi` | Onay kapısı, yeni belge ya da büyük değişiklik öncesi | hafif ve ucuz (haiku) |
+| `testci` | Büyük adımın sonunda otomatik deneme | hafif ve ucuz (haiku) |
+| `kultur-danismani` | Destan ya da kültürle ilgili yeni içerik | orta (sonnet) |

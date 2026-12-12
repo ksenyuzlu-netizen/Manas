@@ -1,0 +1,45 @@
+# Kesin kurallar (standart): çiğnenmez
+
+Her öneri, her kod değişikliği ve her görsel bu listeyle kontrol edilir (Kural bekçisi, bkz. 06-EKIP).
+Bir kural değişecekse yalnız kullanıcı değiştirir ve karar günlüğüne yazılır.
+İşaretler: ✅ kaynaklı · ❓ doğrulanmadı (yayından önce bakılacak)
+
+## A. Çalışma
+1. Kullanıcıyla birlikte karar verilmeden hiçbir şey yapılmaz (#3). Zevk, hikâye, kültür ve yön kararları kullanıcınındır (#54).
+2. Kaynak araştırması yapılmadan hiçbir şey önerilmez ve yapılmaz (#6).
+3. Yalnız telefonla yapılabilen yol: bilgisayar isteyen araç yok (Unity, Unreal, masaüstü Blender, Xcode).
+4. API anahtarı ve şifre sohbete ya da dosyaya yazılmaz; yalnız güvenli form kullanılır. Meshy'de her üretimden önce ne üretileceği ve kaç kredi tutacağı söylenir, onay alınır.
+5. Herkese açık depoya kişisel bilgi yazılmaz.
+
+## B. Kültür ve destan (1.5)
+1. Manas ile alay yok, küçük düşürme yok, komedi yok ✅ (2011 Manas Kanunu, 1.5 madde 1).
+2. Düşmanlar bugün yaşayan gerçek halklar olarak gösterilmez (Kıtay, Kalmuk vb.) ✅ (#11).
+3. Oyun Manas'ı **Kırgız destanı** olarak sunar ✅ (1.5 madde 4).
+4. Almambet'in kökeni gizlenmez; Kanıkey pasif gösterilmez ✅ (1.5 madde 3, 7).
+5. Din katmanı silinmez, propaganda da yapılmaz. Manas'ın namazda öldürülmesi oynanabilir sahne yapılmaz ✅ (1.5 madde 5, 6).
+6. Gerçek Manas Kümbezi ve kutsal mekânlar savaş alanı yapılmaz ✅ (1.5 madde 12).
+7. Destandan her sapma belgelenir; oyunda "uyarlamadır" notu olur ✅ (1.5 madde 10).
+8. Destan bilgisi kaynakla doğrulanır; doğrulanamayan "doğrulanmadı" diye işaretlenir. Halkın izi taşımayan yer tutucu düşman görünüşü kullanılır (#11).
+
+## C. Ad, marka ve semboller
+1. Oyunun ana adında kahraman adları kullanılmaz (Manas, Almambet, Kanıkey vb.); ad "Kökcal" ✅ (#25, Kırgızistan Aralık 2025 usulü).
+2. **Devlet sembolleri kullanılmaz:** hiçbir ülkenin bayrağı, arması, marşı, resmî amblemi oyunda ve tanıtımda yer almaz. Kırgızistan'da bunların kullanım düzeni yasayla belirlenmiş ✅ (Devlet Sembolleri Kanunu, 2004, No. 91). Yurt tündüğü bir ev parçası olarak sahnede bulunabilir ama bayrak düzeninde (kızıl zemin, güneş) kullanılmaz. (Kullanıcı kuralı, 2026-12-12)
+3. **Gerçek kişi yok:** yaşayan ya da yakın dönemde yaşamış gerçek kişilerin adı, yüzü, sesi kullanılmaz (manasçılar, siyasetçiler, ünlüler dahil). Karakterler destandaki kişilerdir. (Kullanıcı kuralı, 2026-12-12)
+4. Başka oyunlardan karakter, silah görünüşü, arayüz, müzik kopyalanmaz. Tür ve mekanik ilhamı serbest ✅ (Çalışma kuralları, Kültürel 2).
+5. Dinî ve kutsal semboller süs ya da düşman işareti olarak kullanılmaz. Şırdak desenleri yalnız giysi, eyer, yurt ve arayüzde, anlam yüklenmeden ✅ (#38).
+6. ❓ 2011 Manas Kanunu tam metni ve kahraman adları usulü yayından önce hukukçuya sorulacak (Adım 14.3).
+
+## D. Lisans
+1. Her dosyanın (model, ses, yazı tipi, yapay zekâ çıktısı) kaynağı ve lisansı `assets/LISANSLAR.md`'ye yazılır.
+2. Meshy yalnız ücretli planla (tam ticari hak) ✅ (#9). Lisansı belirsiz dosya kullanılmaz.
+
+## E. Oyun ve teknik standartları
+1. Telefon sınırları: ~1.000 çizim çağrısı, ~750 bin üçgen, 1024 px doku; hedef 60 FPS, en az 30 ✅ (#41, #38).
+2. Saldırı dili: beyaz = savuşturulur, kırmızı = kaçılır; her saldırı önceden okunur (#35, #47).
+3. Ekranda en çok 6 düşman, aynı anda en çok 2 saldıran (#28).
+4. Güç parayla satılmaz; rastgele ganimet yok (#33).
+5. "Bitti" = iPhone'da denendi, bütçeyi aşmıyor, belgeler ve karar günlüğü güncel.
+
+## Kaynaklar
+- [Kırgız Devlet Sembolleri Kanunu, 2004 No. 91 (WIPO Lex)](https://www.wipo.int/wipolex/ru/legislation/details/11550) · [24.kg: bayrak kurallarına aykırılığa ceza tasarısı](https://24.kg/vlast/275334_vkyirgyizstane_vvedut_shtrafyi_zaispolzovanie_porvannogo_iobestsvetivshego_flaga/)
+- Öteki maddeler: `docs/arastirma/1.5-kulturel-hassasiyet.md` ve karar günlüğü.

@@ -1,5 +1,7 @@
 # Çalışma Kurallarımız
 
+> Kısa hâli: `CLAUDE.md`. Çiğnenmez kurallar: `docs/05-KESIN-KURALLAR.md`. Ekip: `docs/06-EKIP.md` (Karar #54).
+
 ## Birlikte çalışma
 0. **EN TEMEL KURAL: Birlikte karar vermeden hiçbir şey yapılmaz.** Claude önce önerir ve sorar,
    onay gelmeden kod yazmaz, dosya oluşturmaz, değiştirmez ve hiçbir şey yayınlamaz.
