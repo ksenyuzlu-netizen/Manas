@@ -31,6 +31,10 @@ export class Kontrol {
   kameraSonDokunus = -Infinity;
   /** Bu kare basılan tuşlar ve basıldıkları an (event.timeStamp). */
   private basilan = new Map<Tus, number>();
+  /** Bu kare bırakılan tuşlar ve bırakıldıkları an. */
+  private birakilan = new Map<Tus, number>();
+  /** Şu an basılı tutulan tuşlar ve basılma anları. */
+  private basiliTus = new Map<Tus, number>();
 
   private joyId: number | null = null;
   private joyMerkez = { x: 0, y: 0 };
@@ -67,8 +71,12 @@ export class Kontrol {
         d.setPointerCapture(e.pointerId);
         d.classList.add('basili');
         this.basilan.set(t.ad, e.timeStamp);
+        this.basiliTus.set(t.ad, e.timeStamp);
       });
-      const birak = () => d.classList.remove('basili');
+      const birak = (e: PointerEvent) => {
+        d.classList.remove('basili');
+        if (this.basiliTus.delete(t.ad)) this.birakilan.set(t.ad, e.timeStamp);
+      };
       d.addEventListener('pointerup', birak);
       d.addEventListener('pointercancel', birak); // iPhone dokunuşu kendine aldı = parmak kalktı
       tuslar.appendChild(d);
@@ -144,6 +152,18 @@ export class Kontrol {
     const m = this.basilan;
     this.basilan = new Map();
     return m;
+  }
+
+  /** Bu kare bırakılan tuşları verir ve listeyi boşaltır. */
+  birakilanlar(): Map<Tus, number> {
+    const m = this.birakilan;
+    this.birakilan = new Map();
+    return m;
+  }
+
+  /** Tuş basılıysa basılma anı, değilse null. */
+  basiliMi(t: Tus): number | null {
+    return this.basiliTus.get(t) ?? null;
   }
 
   kameraSurukleAl(): { x: number; y: number } {

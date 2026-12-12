@@ -1,0 +1,267 @@
+import * as THREE from 'three';
+import type { Carpisma } from './sahne';
+import { ayar } from './ayarlar';
+import { savurusSesi, vurusSesi, sesDurumu } from './ses';
+
+// Adım 7.2 (Karar #45): hafif vuruş zinciri, basılı tut-bırak ağır vuruş, erken basma hafızası,
+// vuruşta kısa donma, travma modeliyle ekran sarsıntısı, yer tutucu ses, deneme kuklası.
+// Hareket seti 4.1'den: hafif-hafif-hafif ve hafif-hafif-ağır zincirleri.
+
+type Tur = 'hafif' | 'agir';
+interface Zamanlama { sure: number; vurus: number; iptal: number; adim: number; menzil: number }
+// sure: toplam; vurus: çarpma anı; iptal: sıradaki vuruşa geçilebilen an; adim: ileri atılma (m)
+const HAFIF: Zamanlama[] = [
+  { sure: 0.34, vurus: 0.11, iptal: 0.22, adim: 0.35, menzil: 1.9 },
+  { sure: 0.34, vurus: 0.11, iptal: 0.22, adim: 0.35, menzil: 1.9 },
+  { sure: 0.5, vurus: 0.16, iptal: 0.36, adim: 0.5, menzil: 2.0 },
+];
+const AGIR: Zamanlama = { sure: 0.6, vurus: 0.18, iptal: 0.45, adim: 0.7, menzil: 2.3 };
+const ZINCIR_ARA = 0.4; // vuruş bittikten sonra zincirin sürdüğü süre (sn)
+const OTOMATIK_HEDEF = 4; // m, 4.1: en yakın düşmana kendiliğinden döner
+const VURUS_ACISI = (70 * Math.PI) / 180;
+const TRAVMA_AZALMA = 1.6; // saniyede
+const SARSINTI = { aci: 0.05, kayma: 0.12 }; // en fazla: radyan, metre
+
+interface Saldiri { tur: Tur; adim: number; son: boolean; z: Zamanlama; t: number; vurdu: boolean; yonHedef: number | null }
+
+export interface SavasCikti {
+  dondu: boolean;
+  saldiriyor: boolean;
+  hareketCarpan: number;
+  ileriHiz: number;
+  yonHedef: number | null;
+}
+
+function aciFark(a: number, b: number): number {
+  const f = a - b;
+  return Math.atan2(Math.sin(f), Math.cos(f));
+}
+
+export class Savas {
+  donma = 0;
+  private travma = 0;
+  private saldiri: Saldiri | null = null;
+  private zincir = 0;
+  private sonBitis = -Infinity; // sn
+  private tampon: { tur: Tur; an: number } | null = null;
+  private basmaAni: number | null = null;
+  private sarj = false;
+
+  private kukla = new THREE.Group();
+  private kuklaGovde: THREE.MeshStandardMaterial;
+  private egim = new THREE.Vector2();
+  private egimHiz = new THREE.Vector2();
+  private parlama = 0;
+  private isabet = 0;
+  private sonVurus = '—';
+
+  private iz: THREE.Mesh;
+  private izMalzeme: THREE.MeshBasicMaterial;
+  private izGrup = new THREE.Group();
+  private izSure = 0;
+  private sarjHalka: THREE.Mesh;
+
+  constructor(sahne: THREE.Scene, carpismalar: Carpisma[]) {
+    // Deneme kuklası: direk + keçe gövde + kollar. Başlangıçta 4 m ileride.
+    const agac = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.9 });
+    this.kuklaGovde = new THREE.MeshStandardMaterial({ color: 0xe8dcc2, roughness: 0.9, emissive: 0xa8322a, emissiveIntensity: 0 });
+    const direk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.9, 10), agac);
+    direk.position.y = 0.95;
+    const govde = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.9, 14), this.kuklaGovde);
+    govde.position.y = 1.15;
+    const kol = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 8), agac);
+    kol.rotation.z = Math.PI / 2;
+    kol.position.y = 1.45;
+    const bas = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), this.kuklaGovde);
+    bas.position.y = 1.8;
+    for (const m of [direk, govde, kol, bas]) { m.castShadow = true; this.kukla.add(m); }
+    this.kukla.position.set(0, 0, 7);
+    sahne.add(this.kukla);
+    carpismalar.push({ tur: 'daire', x: 0, z: 7, r: 0.3 });
+
+    // Savuruş izi: oyuncunun önünde yay.
+    this.izMalzeme = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+    const genislik = 2.3;
+    this.iz = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.25, 24, 1, -Math.PI / 2 - genislik / 2, genislik), this.izMalzeme);
+    this.iz.visible = false;
+    this.izGrup.add(this.iz);
+    sahne.add(this.izGrup);
+
+    // Ağır vuruş hazır işareti: ayak altında altın halka.
+    this.sarjHalka = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 0.55, 40),
+      new THREE.MeshBasicMaterial({ color: 0xf2c85b, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    this.sarjHalka.rotation.x = -Math.PI / 2;
+    this.sarjHalka.visible = false;
+    sahne.add(this.sarjHalka);
+  }
+
+  get saldiriyor(): boolean { return this.saldiri !== null; }
+
+  /** Kaçınma saldırıyı keser. */
+  iptal(): void {
+    if (!this.saldiri) return;
+    this.saldiri = null;
+    this.sonBitis = performance.now() / 1000;
+  }
+
+  durumSatiri(): string {
+    return `Vuruş: ${this.isabet} isabet · son: ${this.sonVurus} · ses ${sesDurumu()}`;
+  }
+
+  guncelle(
+    dt: number,
+    basma: number | null,
+    birakma: number | null,
+    basili: number | null,
+    konum: THREE.Vector3,
+    yon: number,
+    istekYon: THREE.Vector3 | null,
+    gecikme: number[],
+  ): SavasCikti {
+    const simdi = performance.now();
+    this.travma = Math.max(0, this.travma - TRAVMA_AZALMA * dt);
+    this.kuklaGuncelle(dt);
+    this.izGuncelle(dt, konum);
+
+    // Girdi: dokun = hafif; basılı tut (eşik) ve bırak = ağır.
+    if (basma !== null) this.basmaAni = basma;
+    this.sarj = basili !== null && simdi - basili >= ayar.agirEsik * 1000;
+    if (birakma !== null && this.basmaAni !== null) {
+      const tur: Tur = birakma - this.basmaAni >= ayar.agirEsik * 1000 ? 'agir' : 'hafif';
+      this.tampon = { tur, an: birakma };
+      this.basmaAni = null;
+    }
+    this.sarjHalka.visible = this.sarj;
+    if (this.sarj) {
+      this.sarjHalka.position.set(konum.x, 0.04, konum.z);
+      this.sarjHalka.scale.setScalar(1 + 0.15 * Math.sin(simdi / 60));
+    }
+
+    if (this.donma > 0) {
+      this.donma -= dt;
+      return { dondu: true, saldiriyor: true, hareketCarpan: 0, ileriHiz: 0, yonHedef: null };
+    }
+
+    // Sıradaki vuruş: boştayken hemen, saldırı sırasında iptal anından sonra (tampon süresi içindeyse).
+    const s0 = this.saldiri;
+    if (this.tampon && (!s0 || s0.t >= s0.z.iptal)) {
+      const bekledi = (simdi - this.tampon.an) / 1000;
+      if (!s0 || bekledi <= ayar.tampon) {
+        const hemen = !s0;
+        this.baslat(this.tampon.tur, konum, yon, istekYon);
+        if (hemen) gecikme.push(this.tampon.an);
+      }
+      this.tampon = null;
+    } else if (this.tampon && s0 && (simdi - this.tampon.an) / 1000 > ayar.tampon) {
+      this.tampon = null; // eskidi
+    }
+
+    const s = this.saldiri;
+    if (!s) return { dondu: false, saldiriyor: false, hareketCarpan: 1, ileriHiz: 0, yonHedef: null };
+
+    s.t += dt;
+    if (!s.vurdu && s.t >= s.z.vurus) {
+      s.vurdu = true;
+      this.izGoster(s);
+      this.isabetDene(s, konum, yon);
+    }
+    const ileriHiz = s.t < s.z.vurus ? s.z.adim / s.z.vurus : 0;
+    if (s.t >= s.z.sure) {
+      this.saldiri = null;
+      this.sonBitis = simdi / 1000;
+    }
+    return { dondu: false, saldiriyor: true, hareketCarpan: 0.15, ileriHiz, yonHedef: s.yonHedef };
+  }
+
+  private baslat(tur: Tur, konum: THREE.Vector3, yon: number, istekYon: THREE.Vector3 | null): void {
+    const sn = performance.now() / 1000;
+    const zincirde = this.saldiri !== null || sn - this.sonBitis <= ZINCIR_ARA;
+    const onceki = zincirde ? this.zincir : 0;
+    let s: Saldiri;
+    if (tur === 'hafif') {
+      const adim = onceki >= 3 ? 1 : onceki + 1;
+      this.zincir = adim;
+      s = { tur, adim, son: adim === 3, z: HAFIF[adim - 1], t: 0, vurdu: false, yonHedef: null };
+    } else {
+      const son = onceki === 2; // hafif-hafif-ağır
+      this.zincir = 0;
+      s = { tur, adim: son ? 3 : 1, son, z: AGIR, t: 0, vurdu: false, yonHedef: null };
+    }
+    // Otomatik hedef (4.1): istenen yöne (yoksa bakılan yöne) yakın kuklaya dön.
+    const k = this.kukla.position;
+    const dx = k.x - konum.x;
+    const dz = k.z - konum.z;
+    const bakis = istekYon ? Math.atan2(istekYon.x, istekYon.z) : yon;
+    const kuklaYon = Math.atan2(dx, dz);
+    if (Math.hypot(dx, dz) <= OTOMATIK_HEDEF && Math.abs(aciFark(kuklaYon, bakis)) < (100 * Math.PI) / 180) s.yonHedef = kuklaYon;
+    else if (istekYon) s.yonHedef = bakis;
+    this.saldiri = s;
+    savurusSesi(tur === 'agir' ? 2 : 1);
+  }
+
+  private isabetDene(s: Saldiri, konum: THREE.Vector3, yon: number): void {
+    const k = this.kukla.position;
+    const dx = k.x - konum.x;
+    const dz = k.z - konum.z;
+    const ad = s.tur === 'agir' ? (s.son ? 'hafif-hafif-ağır' : 'ağır') : `hafif ${s.adim}`;
+    if (Math.hypot(dx, dz) > s.z.menzil || Math.abs(aciFark(Math.atan2(dx, dz), yon)) > VURUS_ACISI) {
+      this.sonVurus = `${ad} (boşa)`;
+      return;
+    }
+    this.isabet++;
+    this.sonVurus = ad;
+    const guc = s.tur === 'agir' ? (s.son ? 3 : 2) : s.son ? 2 : 1;
+    this.donma = s.son ? ayar.donmaSon : s.tur === 'agir' ? ayar.donmaAgir : ayar.donmaHafif;
+    this.travma = Math.min(1, this.travma + [0, 0.3, 0.5, 0.65][guc]);
+    vurusSesi(guc);
+    const d = new THREE.Vector2(dx, dz).normalize();
+    this.egimHiz.addScaledVector(d, [0, 2.5, 4, 5.5][guc]);
+    this.parlama = 1;
+  }
+
+  private kuklaGuncelle(dt: number): void {
+    // Yaylı sallanma: vurulunca itilir, yerine döner.
+    const ivme = this.egim.clone().multiplyScalar(-120).addScaledVector(this.egimHiz, -7);
+    this.egimHiz.addScaledVector(ivme, dt);
+    this.egim.addScaledVector(this.egimHiz, dt);
+    this.kukla.rotation.set(this.egim.y * 0.35, 0, -this.egim.x * 0.35);
+    this.parlama = Math.max(0, this.parlama - dt / 0.15);
+    this.kuklaGovde.emissiveIntensity = this.parlama * 0.8;
+  }
+
+  private izGoster(s: Saldiri): void {
+    this.izSure = 0.15;
+    this.iz.visible = true;
+    this.izMalzeme.color.set(s.tur === 'agir' ? 0xf2c85b : 0xffffff);
+    // Her zincir adımı farklı eğimde savrulur.
+    const egim = s.tur === 'agir' ? 0 : [0, 0.45, -0.45, 0.2][s.adim];
+    this.iz.rotation.set(-Math.PI / 2, egim, 0);
+    this.iz.scale.setScalar(s.tur === 'agir' ? 1.3 : 1);
+  }
+
+  private izGuncelle(dt: number, konum: THREE.Vector3): void {
+    if (this.izSure <= 0) { this.iz.visible = false; return; }
+    if (this.donma <= 0) this.izSure -= dt;
+    this.izMalzeme.opacity = Math.max(0, this.izSure / 0.15) * 0.85;
+    this.izGrup.position.set(konum.x, 1.05, konum.z);
+  }
+
+  /** İzin yönü; Oyuncu her kare verir. */
+  izYonu(yon: number): void {
+    this.izGrup.rotation.y = yon;
+  }
+
+  /** Kamera bakışından sonra çağrılır: travmanın karesi kadar sallar (0–100 sürgüsü ile). */
+  sarsintiUygula(kamera: THREE.Camera): void {
+    const g = this.travma * this.travma * (ayar.sarsinti / 100);
+    if (g <= 0.0001) return;
+    const t = performance.now() / 1000;
+    // Yumuşak gürültü: farklı frekanslı sinüslerin toplamı.
+    const n = (a: number, b: number) => Math.sin(t * a) * 0.6 + Math.sin(t * b + 1.3) * 0.4;
+    kamera.rotateZ(SARSINTI.aci * g * n(37, 53));
+    kamera.translateX(SARSINTI.kayma * g * n(41, 61));
+    kamera.translateY(SARSINTI.kayma * g * n(47, 29));
+  }
+}

@@ -112,7 +112,7 @@ Aşama 1–6 ✅ onaylandı. Şu an: **Aşama 7: Boş ekranda aksiyon**, Adım 7
 | # | Adım | Durum |
 |---|---|---|
 | 7.1 | Hareket ve kamera → Karar #44, [v1](docs/teknik/7.1-hareket-kamera.md); iPhone'da denendi, başlangıç değerleri sabitlendi | ✅ |
-| 7.2 | Saldırılar ve vuruş hissi: kısa donma, ekran sarsıntısı, ses | ⬜ |
+| 7.2 | Saldırılar ve vuruş hissi: kısa donma, ekran sarsıntısı, ses → Karar #45, [v1](docs/teknik/7.2-vurus-hissi.md); iPhone denemesi bekleniyor | ⏳ |
 | 7.3 | Kaçınma ve savuşturma | ⬜ |
 | 7.4 | İlk düşman türü | ⬜ |
 | 7.5 | Diğer düşmanlar, tek tek | ⬜ |

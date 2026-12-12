@@ -6,6 +6,7 @@ import { Kontrol } from './kontrol';
 import { Oyuncu } from './oyuncu';
 import { Kayitci, yeniKayit, type Kayit } from './kayit';
 import { ayarBolumu, ayarSatiri } from './ayarlar';
+import { sesHazirla } from './ses';
 
 const tuval = document.getElementById('tuval') as HTMLCanvasElement;
 const ipucu = document.getElementById('ipucu') as HTMLDivElement;
@@ -44,7 +45,8 @@ const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar);
 
 // Adım 7.1: ayar sürgüleri ve dövüş modu düğmesi panelde; değerler rapora girer.
 gosterge.bolumEkle(ayarBolumu({ al: () => oyuncu.dovus, koy: (a) => (oyuncu.dovus = a) }));
-gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), ayarSatiri()];
+gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(), ayarSatiri()];
+sesHazirla();
 const saat = new THREE.Clock();
 
 // Kayıt (Adım 6.5): açılışta yükle; arka plana geçince ve kapanırken kaydet.

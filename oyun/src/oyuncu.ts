@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Kontrol, Tus } from './kontrol';
 import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
+import { Savas } from './savas';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -52,7 +53,6 @@ export class Oyuncu {
   private ilkKare = true;
   private isin = new THREE.Raycaster();
 
-  private vurusSure = 0;
   private kacinSure = 0;
   private kacinYon = new THREE.Vector3();
   private halka: THREE.Mesh;
@@ -61,6 +61,7 @@ export class Oyuncu {
   private pariltiSure = 0;
   /** Tuşa basıldığı an → bu karede çizilecek tepkiler; gecikme ölçümü için. */
   bekleyenDokunus: number[] = [];
+  readonly savas: Savas;
 
   constructor(
     private govde: THREE.Group,
@@ -79,6 +80,7 @@ export class Oyuncu {
     this.parilti = new THREE.PointLight(0xf2c85b, 0, 8);
     sahne.add(this.parilti);
     this.govde.position.set(0, 0, 3);
+    this.savas = new Savas(sahne, carpismalar);
   }
 
   /** Kayıt için: kapsülün yeri ve yönü. */
@@ -117,9 +119,21 @@ export class Oyuncu {
     const m = Math.min(1, istek.length());
     const istekYon = m > 0 ? istek.clone().normalize() : null;
 
-    for (const [tus, an] of k.basilanlar()) {
+    const basilan = k.basilanlar();
+    const birakilan = k.birakilanlar();
+    for (const [tus, an] of basilan) {
+      if (tus === 'vurus') continue; // vuruş bırakınca çıkar (7.2)
       this.tusTepkisi(tus, istekYon);
       this.bekleyenDokunus.push(an);
+    }
+    const sv = this.savas.guncelle(
+      dt, basilan.get('vurus') ?? null, birakilan.get('vurus') ?? null, k.basiliMi('vurus'),
+      this.govde.position, this.yon, istekYon, this.bekleyenDokunus,
+    );
+    if (sv.dondu) {
+      // Vuruş donması: oyun bir an durur, kamera sarsılmaya devam eder.
+      this.kameraGuncelle(0);
+      return;
     }
 
     const once = this.govde.position.clone();
@@ -128,11 +142,12 @@ export class Oyuncu {
       this.kacinSure -= dt;
       this.govde.position.addScaledVector(this.kacinYon, (dt * 3) / 0.3); // 0,3 sn'de 3 m
     } else {
-      this.hizGuncelle(dt, m, istekYon);
+      this.hizGuncelle(dt, m * sv.hareketCarpan, istekYon);
       this.govde.position.addScaledVector(this.hiz, dt);
+      if (sv.ileriHiz > 0) this.govde.position.add(new THREE.Vector3(Math.sin(this.yon), 0, Math.cos(this.yon)).multiplyScalar(sv.ileriHiz * dt));
     }
     this.carpismaCoz();
-    if (dt > 0 && !kaciyor) {
+    if (dt > 0 && !kaciyor && !sv.saldiriyor) {
       // Duvara doğru olan hız kaybolur, duvar boyunca kayılır.
       this.hiz.copy(this.govde.position).sub(once).divideScalar(dt);
       this.hiz.y = 0;
@@ -141,11 +156,16 @@ export class Oyuncu {
     // Yüz: gidilen yöne döner; koşarken daha yavaş.
     const h = this.hiz.length();
     const bakis = h > 0.2 ? Math.atan2(this.hiz.x, this.hiz.z) : istekYon ? Math.atan2(istekYon.x, istekYon.z) : null;
-    if (bakis !== null) {
+    if (sv.yonHedef !== null) {
+      this.yon += aciFark(sv.yonHedef, this.yon) * Math.min(1, 25 * dt); // otomatik hedefe hızlı dönüş
+    } else if (sv.saldiriyor) {
+      // Saldırı sırasında yön sabit kalır.
+    } else if (bakis !== null) {
       const oran = ayar.donus * (h > ayar.yurume + 0.15 ? ayar.kosmaDonus : 1);
       this.yon += aciFark(bakis, this.yon) * Math.min(1, oran * dt);
     }
     this.govde.rotation.y = this.yon;
+    this.savas.izYonu(this.yon);
 
     if (elleBos) {
       const fark = aciFark(this.yon + Math.PI, this.kamYaw);
@@ -289,6 +309,7 @@ export class Oyuncu {
     kp.y = Math.max(0.3, kp.y);
     this.kamera.position.copy(kp);
     this.kamera.lookAt(kok);
+    this.savas.sarsintiUygula(this.kamera);
   }
 
   private isinAt(cikis: THREE.Vector3, yon: THREE.Vector3, uzun: number): number | null {
@@ -299,10 +320,6 @@ export class Oyuncu {
   }
 
   private tepkiler(dt: number): void {
-    if (this.vurusSure > 0) {
-      this.vurusSure -= dt;
-      this.govde.rotation.z = Math.sin((this.vurusSure / 0.25) * Math.PI * 3) * 0.25;
-    } else this.govde.rotation.z = 0;
     if (this.halkaSure > 0) {
       this.halkaSure -= dt;
       const t = 1 - this.halkaSure / 0.3;
@@ -318,8 +335,9 @@ export class Oyuncu {
   }
 
   private tusTepkisi(tus: Tus, gidis: THREE.Vector3 | null): void {
-    if (tus === 'vurus') this.vurusSure = 0.25;
-    else if (tus === 'kacin') {
+    if (tus === 'vurus') return;
+    if (tus === 'kacin') {
+      this.savas.iptal();
       this.kacinSure = 0.3;
       // Gidilen yöne; dururken geriye.
       if (gidis) this.kacinYon.copy(gidis);

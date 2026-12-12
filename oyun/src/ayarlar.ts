@@ -1,4 +1,4 @@
-// Adım 7.1: hareket ve kamera için geçici ayar sürgüleri (Karar #44).
+// Adım 7.1–7.2: hareket, kamera ve vuruş hissi için ayar sürgüleri (Karar #44, #45).
 // Oyuncu telefonda ayarlar, beğenilen değerler sonra sabitlenir. Değerler cihazda saklanır.
 
 export interface AyarTanimi {
@@ -24,6 +24,14 @@ export const AYAR_TANIMLARI = {
   kamYumusak: { ad: 'Kamera takip yumuşaklığı', min: 0, max: 0.4, adim: 0.01, varsayilan: 0.1, birim: 'sn' },
   kamHassas: { ad: 'Kamera sürükleme hassasiyeti', min: 0.3, max: 2, adim: 0.05, varsayilan: 1, birim: '×' },
   fov: { ad: 'Görüş açısı', min: 40, max: 80, adim: 1, varsayilan: 55, birim: '°' },
+  // Adım 7.2 (Karar #45)
+  donmaHafif: { ad: 'Donma: hafif vuruş', min: 0, max: 0.2, adim: 0.01, varsayilan: 0.05, birim: 'sn' },
+  donmaAgir: { ad: 'Donma: ağır vuruş', min: 0, max: 0.3, adim: 0.01, varsayilan: 0.12, birim: 'sn' },
+  donmaSon: { ad: 'Donma: zincirin son vuruşu', min: 0, max: 0.3, adim: 0.01, varsayilan: 0.15, birim: 'sn' },
+  sarsinti: { ad: 'Ekran sarsıntısı', min: 0, max: 100, adim: 5, varsayilan: 60, birim: '' },
+  tampon: { ad: 'Erken basma hafızası', min: 0, max: 0.4, adim: 0.02, varsayilan: 0.2, birim: 'sn' },
+  agirEsik: { ad: 'Ağır vuruş için basılı tutma', min: 0.1, max: 0.5, adim: 0.02, varsayilan: 0.2, birim: 'sn' },
+  ses: { ad: 'Ses', min: 0, max: 1, adim: 0.05, varsayilan: 0.8, birim: '' },
 } satisfies Record<string, AyarTanimi>;
 
 export type AyarAdi = keyof typeof AYAR_TANIMLARI;
@@ -79,7 +87,7 @@ export function ayarSatiri(): string {
 export function ayarBolumu(dovus: { al: () => boolean; koy: (a: boolean) => void }): HTMLElement {
   const bolum = document.createElement('details');
   bolum.open = true;
-  bolum.innerHTML = '<summary>Hareket ve kamera ayarları (7.1)</summary>';
+  bolum.innerHTML = '<summary>Hareket, kamera ve vuruş ayarları (7.1–7.2)</summary>';
 
   const dugmeler = document.createElement('div');
   dugmeler.className = 'dugmeler';
