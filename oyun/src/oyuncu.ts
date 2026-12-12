@@ -9,6 +9,7 @@ import { Kurt, Suru } from './kurt';
 import { Gozcu } from './gozcu';
 import { Kalkanli } from './kalkanli';
 import { Uzakci } from './uzakci';
+import { Malgun } from './malgun';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -16,6 +17,7 @@ const GOVDE_YARICAP = 0.35;
 const BAS_YUKSEKLIK = 1.4; // kameranın baktığı nokta
 const GERI_DONUS_BEKLE = 2000; // ms, 4.7: elle oynandıktan 2 sn sonra arkaya döner
 const OMUZ = 0.45; // keşifte omuz üstü kayma (m); dövüşte 0
+const PATRON_UZAK = 9.5; // m: Malgun ~4,3 m boyunda
 const EGIM = { kesif: 0.22, dovus: 0.42 }; // kamera bakış eğimi (radyan)
 const KAM_PAY = 0.25; // duvarla kamera arasında bırakılan boşluk
 const KAM_EN_YAKIN = 0.8;
@@ -80,6 +82,8 @@ export class Oyuncu {
   readonly gozculer: Gozcu[] = [];
   readonly kalkanlilar: Kalkanli[] = [];
   readonly uzakcilar: Uzakci[] = [];
+  readonly malgunKorumalari: Yagmaci[] = [];
+  readonly malgun: Malgun;
   /** 7.5b: uzun otta kendiliğinden eğilir (4.1); gözcüler daha zor görür. */
   gizli = false;
   private gizliYazi: HTMLDivElement;
@@ -131,6 +135,13 @@ export class Oyuncu {
     this.yagmacilar.push(new Yagmaci('yağmacı (okçuların önünde)', { x: -9, z: -12 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
     this.uzakcilar.push(new Uzakci('okçu', 'okcu', { x: -10, z: -17 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.yagmacilar));
     this.uzakcilar.push(new Uzakci('tüfekçi', 'tufekci', { x: -13.5, z: -14 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.yagmacilar));
+    // 7.6a: Malgun arenası (sağ önde, ~35 m). Önce 3 koruma (destandaki kırk gözcünün yerine), dev arkada bekler.
+    for (const [i, ev] of ([[-27, 21], [-30, 20.5], [-33, 21]] as const).entries()) {
+      const y = new Yagmaci(`Malgun'un koruması ${i + 1}`, { x: ev[0], z: ev[1] }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.malgunKorumalari);
+      this.malgunKorumalari.push(y);
+      this.yagmacilar.push(y);
+    }
+    this.malgun = new Malgun({ x: -30, z: 28 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.malgunKorumalari);
     this.gizliYazi = document.createElement('div');
     this.gizliYazi.id = 'gizli';
     this.gizliYazi.textContent = 'Gizlisin';
@@ -163,9 +174,17 @@ export class Oyuncu {
   yenidenBasla(): void {
     this.olumSure = 0;
     this.karartma.style.opacity = '0';
-    this.konumKoy({ x: 0, z: 3, yon: 0 });
     this.savunma.yenile();
-    for (const y of this.yagmacilar) y.sifirla();
+    // 4.4: patron dövüşünde düşülürse o aşamanın başından devam (arena girişinde).
+    if (this.malgun.asama >= 2 && this.malgun.canli) {
+      this.konumKoy({ x: -30, z: 16, yon: 0 });
+      this.malgun.asamadanDevam();
+      for (const y of this.yagmacilar) if (!this.malgunKorumalari.includes(y)) y.sifirla();
+    } else {
+      this.konumKoy({ x: 0, z: 3, yon: 0 });
+      this.malgun.sifirla();
+      for (const y of this.yagmacilar) y.sifirla();
+    }
     this.suru.sifirla();
     for (const g of this.gozculer) g.sifirla();
     for (const k of this.kalkanlilar) k.sifirla();
@@ -218,6 +237,7 @@ export class Oyuncu {
     for (const k of this.suru.kurtlar) k.guncelle(dt, this.govde.position, this.yon);
     for (const k of this.kalkanlilar) k.guncelle(dt, this.govde.position);
     for (const u of this.uzakcilar) u.guncelle(dt, this.govde.position);
+    this.malgun.guncelle(dt, this.govde.position);
     {
       const p = this.govde.position;
       this.gizli = this.otlar.some((o) => p.x > o.x1 && p.x < o.x2 && p.z > o.z1 && p.z < o.z2);
@@ -288,7 +308,7 @@ export class Oyuncu {
       const fark = aciFark((hedefYon ?? this.yon) + Math.PI, this.kamYaw);
       const donusHizi = hedefYon !== null ? 1.0 : h > 0.2 ? 2.5 : 1.2;
       this.kamYaw += fark * Math.min(1, donusHizi * dt);
-      this.kamPitch = yay(this.kamPitch, this.dovus ? EGIM.dovus : EGIM.kesif, this.egimHiz, ayar.kamGecis / 2.5, dt);
+      this.kamPitch = yay(this.kamPitch, this.dovus || this.malgun.savasta(this.govde.position) ? EGIM.dovus : EGIM.kesif, this.egimHiz, ayar.kamGecis / 2.5, dt);
     }
 
     this.tepkiler(dt);
@@ -380,8 +400,11 @@ export class Oyuncu {
 
     // Keşif ↔ dövüş geçişi (4.7: ani kesme yok).
     const gecis = ayar.kamGecis / 2.5;
-    this.uzak = yay(this.uzak, this.dovus ? ayar.kamDovus : this.gizli ? ayar.kamUzak * 0.75 : ayar.kamUzak, this.uzakHiz, gecis, dt); // 4.7: gizlenirken yakın
-    this.omuz = yay(this.omuz, this.dovus ? 0 : OMUZ, this.omuzHiz, gecis, dt);
+    // 4.7 / #32: patronda kamera daha geri ve yüksek bakar (dev ekrana sığsın; kilit göğüste).
+    const patron = this.malgun.savasta(p);
+    const hedefUzak = patron ? Math.max(ayar.kamDovus, PATRON_UZAK) : this.dovus ? ayar.kamDovus : this.gizli ? ayar.kamUzak * 0.75 : ayar.kamUzak;
+    this.uzak = yay(this.uzak, hedefUzak, this.uzakHiz, gecis, dt); // 4.7: gizlenirken yakın
+    this.omuz = yay(this.omuz, this.dovus || patron ? 0 : OMUZ, this.omuzHiz, gecis, dt);
 
     // Kameranın geriye doğru yönü ve ekranın sağı.
     const geri = new THREE.Vector3(

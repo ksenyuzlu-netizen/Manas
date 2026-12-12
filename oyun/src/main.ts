@@ -53,11 +53,15 @@ gosterge.bolumEkle(ayarBolumu([
   { ad: 'Kurtları yeniden getir', eylem: () => oyuncu.suru.sifirla() },
   { ad: 'Kalkanlıyı yeniden getir', eylem: () => { for (const k of oyuncu.kalkanlilar) k.sifirla(); } },
   { ad: 'Okçu ve tüfekçiyi yeniden getir', eylem: () => { for (const u of oyuncu.uzakcilar) u.sifirla(); } },
+  { ad: 'Malgun\'u yeniden getir', eylem: () => { oyuncu.malgun.sifirla(); for (const y of oyuncu.malgunKorumalari) y.sifirla(); } },
+  { ad: 'Malgun: aşama 2\'ye geç', eylem: () => oyuncu.malgun.asamayaGec(2) },
+  { ad: 'Malgun: aşama 3\'e geç', eylem: () => oyuncu.malgun.asamayaGec(3) },
+  { ad: 'Malgun arenasına git', eylem: () => oyuncu.konumKoy({ x: -30, z: 16, yon: 0 }) },
   { ad: 'Gözcüleri yeniden getir', eylem: () => { for (const g of oyuncu.gozculer) g.sifirla(); } },
   { ad: 'Canı doldur', eylem: () => oyuncu.savunma.yenile() },
 ]));
 const hud = new Hud(oyuncu.savunma);
-gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), `Gizlenme: ${oyuncu.gizli ? 'otta, eğik' : 'açıkta'}`, ...oyuncu.gozculer.map((g) => g.durumSatiri()), ...oyuncu.kalkanlilar.map((k) => k.durumSatiri()), ...oyuncu.uzakcilar.map((u) => u.durumSatiri()), ayarSatiri()];
+gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), `Gizlenme: ${oyuncu.gizli ? 'otta, eğik' : 'açıkta'}`, ...oyuncu.gozculer.map((g) => g.durumSatiri()), ...oyuncu.kalkanlilar.map((k) => k.durumSatiri()), ...oyuncu.uzakcilar.map((u) => u.durumSatiri()), oyuncu.malgun.durumSatiri(), ayarSatiri()];
 sesHazirla();
 const saat = new THREE.Clock();
 
