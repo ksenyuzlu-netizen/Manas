@@ -39,6 +39,7 @@
 | 34 | 2026-12-12 | **Görsel stil (yön):** stilize gerçekçilik (Ghost of Tsushima yönü). Şırdak renkleri ve boynuz desenleri giysi, eyer, yurt ve arayüzde. Aşama 6'da iPhone ölçümüyle kesinleşir. Bekleyen D kapandı. | Örnek sayfa ve kaynaklar ([5.1](gorsel/5.1-stil-karari.md)). Kullanıcı onayladı. |
 | 35 | 2026-12-12 | **Renk paletleri:** "Yer/Yeraltı/Gök" yerine bölüm başına palet (Talas aydınlık, Altay soğuk, Kobuldu gece, Sarı-Bel doruk ışığı, Beejin ateş ve yas). Karakter renkleri sabit. Saldırı işaretlerine renk körleri için şekil ve ses eklendi (4.2 güncellendi). | Renk senaryosu ve erişilebilirlik kaynakları ([5.2](gorsel/5.2-renk-paletleri.md)). Kullanıcı onayladı. |
 | 36 | 2026-12-12 | **Sinema havası:** oynanışta ucuz yöntemler (önceden hesaplanmış ışık, bölüm renk tonu, alçak güneş, kenar ışığı); alan derinliği, parlama ve sinema şeritleri yalnızca ara sahnelerde; film greni yalnızca manasçı geçmiş sahnelerinde; kamera sebepsiz hareket etmez. iPhone bedeli Aşama 6'da ölçülecek. | Sinema ve mobil kaynakları ([5.1b](gorsel/5.1b-sinema-havasi.md)). Kullanıcı onayladı. |
+| 37 | 2026-12-12 | **Karakter oranları:** gerçekçi boy (~7,5 baş) + kahramanca yapı (geniş omuz); yüzler hafif sadeleştirilmiş; silüetle tanınırlık; devler insan boyunun çok üstünde. Destanda Manas "orta boylu, geniş omuzlu" (K L.3653). | Destan metni ve tasarım kaynakları ([5.3](gorsel/5.3-karakter-oranlari.md)). Kullanıcı onayladı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |

@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1, 2, 3 ve 4 ✅ onaylandı. Şu an: **Aşama 5: Görsel üslup kararı**, Adım 5.3 (karakter oranları).
+Aşama 1, 2, 3 ve 4 ✅ onaylandı. Şu an: **Aşama 5: Görsel üslup kararı**, Adım 5.4 (stil kuralları belgesi).
 
 ---
 
@@ -92,7 +92,7 @@ Aşama 1, 2, 3 ve 4 ✅ onaylandı. Şu an: **Aşama 5: Görsel üslup kararı**
 |---|---|---|
 | 5.1 | 3 stil önerisi ve küçük örnekler → Karar #34, [v1](docs/gorsel/5.1-stil-karari.md), onaylandı (2026-12-12); sinema havası kuralları → Karar #36, [5.1b](docs/gorsel/5.1b-sinema-havasi.md) | ✅ |
 | 5.2 | Renk paletleri (bölüm başına; eski "Yer, Yeraltı ve Gök" planının yerine) → Karar #35, [v1](docs/gorsel/5.2-renk-paletleri.md), onaylandı (2026-12-12) | ✅ |
-| 5.3 | Karakter oranları (gerçekçi mi, kahramanca abartılı mı) | ⬜ |
+| 5.3 | Karakter oranları (gerçekçi mi, kahramanca abartılı mı) → Karar #37, [v1](docs/gorsel/5.3-karakter-oranlari.md), onaylandı (2026-12-12) | ✅ |
 | 5.4 | Stil kuralları belgesi | ⬜ |
 
 🔒 Onay kapısı
