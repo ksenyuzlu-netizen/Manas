@@ -48,11 +48,11 @@ const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar);
 gosterge.bolumEkle(ayarBolumu([
   { ad: 'Dövüş modu', al: () => oyuncu.dovus, koy: (a) => (oyuncu.dovus = a) },
   { ad: 'Saldıran kukla', al: () => oyuncu.savunma.acik, koy: (a) => (oyuncu.savunma.acik = a) },
-  { ad: 'Yağmacıyı yeniden getir', eylem: () => { for (const y of oyuncu.yagmacilar) y.sifirla(); } },
+  { ad: 'Yağmacıları yeniden getir', eylem: () => { for (const y of oyuncu.yagmacilar) y.sifirla(); } },
   { ad: 'Canı doldur', eylem: () => oyuncu.savunma.yenile() },
 ]));
 const hud = new Hud(oyuncu.savunma);
-gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), ayarSatiri()];
+gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), ayarSatiri()];
 sesHazirla();
 const saat = new THREE.Clock();
 

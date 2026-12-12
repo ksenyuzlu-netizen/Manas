@@ -4,7 +4,7 @@ import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
 import { Savas } from './savas';
 import { Savunma } from './savunma';
-import { Yagmaci } from './dusman';
+import { Yagmaci, SaldiriHakki } from './dusman';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -71,6 +71,7 @@ export class Oyuncu {
   readonly savas: Savas;
   readonly savunma: Savunma;
   readonly yagmacilar: Yagmaci[];
+  readonly hak: SaldiriHakki;
   private olumSure = 0; // >0: düştü, karartma sürüyor
   private karartma: HTMLDivElement;
 
@@ -95,7 +96,12 @@ export class Oyuncu {
     this.savunma = new Savunma(sahne, carpismalar, this.savas, kamera);
     this.govde.rotation.order = 'YXZ'; // yuvarlanmada öne takla
     // 7.4a: ilk düşman, yaya at yağmacısı. Başlangıçta sağda, ~11 m ötede.
-    this.yagmacilar = [new Yagmaci('yağmacı', { x: -11, z: 2 }, sahne, carpismalar, this.savas, this.savunma, kamera)];
+    // 7.4b: üçlü grup; aynı anda en çok 2'si saldırır (4.3).
+    this.hak = new SaldiriHakki(2);
+    this.yagmacilar = [];
+    for (const [i, ev] of ([[-11, 2], [-12.2, 3.8], [-12.2, 0.2]] as const).entries()) {
+      this.yagmacilar.push(new Yagmaci(`yağmacı ${i + 1}`, { x: ev[0], z: ev[1] }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
+    }
     this.karartma = document.createElement('div');
     Object.assign(this.karartma.style, {
       position: 'fixed', inset: '0', background: '#000', opacity: '0', pointerEvents: 'none', zIndex: '1',

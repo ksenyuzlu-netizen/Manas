@@ -19,7 +19,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1–6 ✅ onaylandı. Şu an: **Aşama 7: Boş ekranda aksiyon**, Adım 7.4b (yağmacı grubu).
+Aşama 1–6 ✅ onaylandı. Şu an: **Aşama 7: Boş ekranda aksiyon**, Adım 7.5 (diğer düşmanlar).
 
 ---
 
@@ -114,7 +114,7 @@ Aşama 1–6 ✅ onaylandı. Şu an: **Aşama 7: Boş ekranda aksiyon**, Adım 7
 | 7.1 | Hareket ve kamera → Karar #44, [v1](docs/teknik/7.1-hareket-kamera.md); iPhone'da denendi, başlangıç değerleri sabitlendi | ✅ |
 | 7.2 | Saldırılar ve vuruş hissi: kısa donma, ekran sarsıntısı, ses → Karar #45, [v1](docs/teknik/7.2-vurus-hissi.md), hedefleme → #46; vuruş hissi iPhone'da "kötü değil"; hedefleme ve ses Aşama 7 kapısında denenecek | ✅ |
 | 7.3 | Kaçınma ve savuşturma → Karar #47, [v1](docs/teknik/7.3-kacinma-savusturma.md); kendi tarayıcımda denendi; iPhone denemesi Aşama 7 kapısında | ✅ |
-| 7.4 | İlk düşman türü → Karar #48: [7.4a](docs/teknik/7.4a-ilk-dusman.md) tek yağmacı, can, denge, bitirici, kımız ✅ (kendi tarayıcımda); 7.4b grup ve saldırı hakkı ⬜ | ⏳ |
+| 7.4 | İlk düşman türü → Karar #48: [7.4a](docs/teknik/7.4a-ilk-dusman.md) tek yağmacı, can, denge, bitirici, kımız ✅ (kendi tarayıcımda); 7.4b grup ve saldırı hakkı ✅ (kendi tarayıcımda); iPhone denemesi Aşama 7 kapısında | ✅ |
 | 7.5 | Diğer düşmanlar, tek tek | ⬜ |
 | 7.6 | Boss'lar, tek tek | ⬜ |
 | 7.7 | Kut gücü ve yoldaş | ⬜ |
