@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { sahneKur } from './sahne';
 import { Gosterge } from './gosterge';
 import { surumKontrol } from './surum';
+import { Kontrol } from './kontrol';
+import { Oyuncu } from './oyuncu';
 
 const tuval = document.getElementById('tuval') as HTMLCanvasElement;
 const ipucu = document.getElementById('ipucu') as HTMLDivElement;
@@ -35,22 +37,23 @@ boyutla();
 surumKontrol(__SURUM__);
 const gosterge = new Gosterge(renderer, scene, `sürüm ${__SURUM__} · ${__TARIH__}`);
 
+const kontrol = new Kontrol();
+const oyuncu = new Oyuncu(manas, kamera, scene);
 const saat = new THREE.Clock();
-let acı = 0;
 
 function dongu(): void {
   const dt = Math.min(saat.getDelta(), 0.1);
-  // Manas yurdun çevresinde yürür; kamera arkasından izler (yer tutucu).
-  acı += dt * 0.25;
-  manas.position.set(Math.cos(acı) * 6, 0, Math.sin(acı) * 6);
-  manas.rotation.y = -acı;
-  const ileri = new THREE.Vector3(-Math.sin(acı), 0, Math.cos(acı));
-  kamera.position.copy(manas.position).addScaledVector(ileri, -5).add(new THREE.Vector3(0, 2.4, 0));
-  kamera.lookAt(manas.position.x, 1.4, manas.position.z);
+  oyuncu.guncelle(dt, kontrol);
 
   gosterge.kareBasi();
   renderer.render(scene, kamera);
   gosterge.kareSonu();
+
+  if (oyuncu.bekleyenDokunus.length) {
+    const simdi = performance.now();
+    for (const an of oyuncu.bekleyenDokunus) gosterge.dokunus(simdi - an);
+    oyuncu.bekleyenDokunus = [];
+  }
 }
 
 renderer.setAnimationLoop(dongu);

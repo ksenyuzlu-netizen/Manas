@@ -28,9 +28,18 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #panel textarea{width:100%;height:120px;margin-top:6px;font-size:12px}
 #yeni{position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-height:44px;padding:8px 16px;
   font:inherit;font-weight:700;color:#1c1714;background:#f2c85b;border:0;border-radius:22px}
-#uyari{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:#1c1714;font-size:18px}
+#kontroller{position:fixed;inset:0;touch-action:none}
+.joy-taban{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid #efe4cc88;background:#0003;pointer-events:none}
+.joy-topuz{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#efe4cccc}
+.tuslar{position:absolute;width:0;height:0;right:calc(max(20px,env(safe-area-inset-right)) + 48px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 44px)}
+.tus{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;box-sizing:border-box;
+  background:#1c1714aa;border:2px solid #efe4cc99;color:#efe4cc;font-size:11px;font-weight:700;touch-action:none}
+.tus-vurus{font-size:15px;border-color:#c9a23a}
+.tus.basili{background:#efe4cc;color:#1c1714}
+#bilgi,#panel,#yeni,#ipucu{z-index:2}
+#uyari{z-index:3;position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:#1c1714;font-size:18px}
 @media (orientation:portrait){#uyari{display:flex}}
-#ipucu{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));background:#0009;padding:6px 10px;border-radius:8px;max-width:60ch}
+#ipucu{pointer-events:none;position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));background:#0009;padding:6px 10px;border-radius:8px;max-width:60ch}
 </style>
 </head>
 <body>

@@ -37,6 +37,7 @@ export class Gosterge {
   private gpuMs: number | null = null;
   private zaman: ZamanSorgusu | null = null;
 
+  private dokunusMs: number[] = []; // dokunuş → karenin çizilmesi
   private saniyelik: number[] = []; // her saniyenin FPS'i (ısınma tahmini)
   private baslangic = performance.now();
 
@@ -177,6 +178,12 @@ export class Gosterge {
     }
   }
 
+  /** Bir tuşa basılmasından tepkinin çizildiği kareye kadar geçen süre. */
+  dokunus(ms: number): void {
+    this.dokunusMs.push(ms);
+    if (this.dokunusMs.length > 20) this.dokunusMs.shift();
+  }
+
   /** Sayfa arka plandan dönünce ölçümü bozmasın diye. */
   devam(): void {
     this.sonKare = this.pencereBasi = performance.now();
@@ -204,6 +211,7 @@ export class Gosterge {
       `GPU süresi: ${this.zaman ? (this.gpuMs === null ? 'ölçülüyor' : this.gpuMs.toFixed(2) + ' ms') : 'yok (tarayıcı izin vermiyor)'}`,
       `Çizim çağrısı ${i.render.calls} / ${SINIR.cagri}: ${c}`,
       `Üçgen ${i.render.triangles.toLocaleString('tr-TR')} / ${SINIR.ucgen.toLocaleString('tr-TR')}: ${u}`,
+      `Dokunuş → kare: ${this.dokunusMs.length ? `son ${this.dokunusMs[this.dokunusMs.length - 1].toFixed(0)} ms, ort ${(this.dokunusMs.reduce((a, b) => a + b, 0) / this.dokunusMs.length).toFixed(0)} ms (${this.dokunusMs.length} ölçüm; ekrana yansıma ~1 kare daha)` : 'bir tuşa bas'}`,
       `Bellek: ${i.memory.geometries} model, ${i.memory.textures} doku · not: gölge, çağrı ve üçgeni yaklaşık ikiye katlar`,
       `Yük: ${this.ayriSayisi} ayrı nesne, ${this.agirUcgen.toLocaleString('tr-TR')} üçgenlik ağır model`,
       `Isınma: ${this.isinma()} · açık ${dk} dk`,
