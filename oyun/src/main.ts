@@ -45,7 +45,7 @@ const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar);
 
 // Adım 7.1: ayar sürgüleri ve dövüş modu düğmesi panelde; değerler rapora girer.
 gosterge.bolumEkle(ayarBolumu({ al: () => oyuncu.dovus, koy: (a) => (oyuncu.dovus = a) }));
-gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(), ayarSatiri()];
+gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), ayarSatiri()];
 sesHazirla();
 const saat = new THREE.Clock();
 

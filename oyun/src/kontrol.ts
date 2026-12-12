@@ -6,6 +6,8 @@ const JOYSTICK_ALANI = 0.45; // ekranın sol %45'i
 const JOYSTICK_YARICAP = 60; // CSS piksel ≈ iPhone noktası
 const OLU_BOLGE = 0.15; // yarıçapın %15'i
 const KENAR_PAYI = 20; // iPhone kenar hareketleri için
+const DOKUNUS_SURE = 250; // ms: bundan kısa ve kımıldamayan dokunuş = hedef seçme
+const DOKUNUS_KAYMA = 12; // piksel
 
 interface TusTanimi {
   ad: Tus;
@@ -40,6 +42,9 @@ export class Kontrol {
   private joyMerkez = { x: 0, y: 0 };
   private kamId: number | null = null;
   private kamSon = { x: 0, y: 0 };
+  /** Kısa dokunuş (hedef seçmek için, 4.6): başlangıç yeri ve anı. */
+  private dokunusBasi = new Map<number, { x: number; y: number; an: number }>();
+  private dokunus: { x: number; y: number }[] = [];
 
   private taban: HTMLDivElement;
   private topuz: HTMLDivElement;
@@ -95,6 +100,7 @@ export class Kontrol {
   private basla(e: PointerEvent): void {
     const w = window.innerWidth;
     if (e.clientX < KENAR_PAYI || e.clientX > w - KENAR_PAYI) return;
+    this.dokunusBasi.set(e.pointerId, { x: e.clientX, y: e.clientY, an: e.timeStamp });
     const katman = e.currentTarget as HTMLElement;
     if (e.clientX < w * JOYSTICK_ALANI && this.joyId === null) {
       this.joyId = e.pointerId;
@@ -137,6 +143,11 @@ export class Kontrol {
   }
 
   private bitir(e: PointerEvent): void {
+    const b = this.dokunusBasi.get(e.pointerId);
+    this.dokunusBasi.delete(e.pointerId);
+    if (b && e.type === 'pointerup' && e.timeStamp - b.an < DOKUNUS_SURE && Math.hypot(e.clientX - b.x, e.clientY - b.y) < DOKUNUS_KAYMA) {
+      this.dokunus.push({ x: b.x, y: b.y });
+    }
     if (e.pointerId === this.joyId) {
       this.joyId = null;
       this.hareket.x = this.hareket.y = 0;
@@ -159,6 +170,13 @@ export class Kontrol {
     const m = this.birakilan;
     this.birakilan = new Map();
     return m;
+  }
+
+  /** Bu kare ekrana yapılan kısa dokunuşlar (ekran koordinatı). */
+  dokunuslar(): { x: number; y: number }[] {
+    const d = this.dokunus;
+    this.dokunus = [];
+    return d;
   }
 
   /** Tuş basılıysa basılma anı, değilse null. */

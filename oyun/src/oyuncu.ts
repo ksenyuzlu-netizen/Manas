@@ -80,7 +80,7 @@ export class Oyuncu {
     this.parilti = new THREE.PointLight(0xf2c85b, 0, 8);
     sahne.add(this.parilti);
     this.govde.position.set(0, 0, 3);
-    this.savas = new Savas(sahne, carpismalar);
+    this.savas = new Savas(sahne, carpismalar, kamera);
   }
 
   /** Kayıt için: kapsülün yeri ve yönü. */
@@ -127,7 +127,7 @@ export class Oyuncu {
       this.bekleyenDokunus.push(an);
     }
     const sv = this.savas.guncelle(
-      dt, basilan.get('vurus') ?? null, birakilan.get('vurus') ?? null, k.basiliMi('vurus'),
+      dt, basilan.get('vurus') ?? null, birakilan.get('vurus') ?? null, k.basiliMi('vurus'), k.dokunuslar(),
       this.govde.position, this.yon, istekYon, this.bekleyenDokunus,
     );
     if (sv.dondu) {
@@ -168,8 +168,10 @@ export class Oyuncu {
     this.savas.izYonu(this.yon);
 
     if (elleBos) {
-      const fark = aciFark(this.yon + Math.PI, this.kamYaw);
-      const donusHizi = h > 0.2 ? 2.5 : 1.2;
+      // 4.7: hedef varsa kamera hafifçe hedefe yönelir (oyuncu ile hedef birlikte görünsün).
+      const hedefYon = this.savas.hedefYonu(this.govde.position);
+      const fark = aciFark((hedefYon ?? this.yon) + Math.PI, this.kamYaw);
+      const donusHizi = hedefYon !== null ? 1.0 : h > 0.2 ? 2.5 : 1.2;
       this.kamYaw += fark * Math.min(1, donusHizi * dt);
       this.kamPitch = yay(this.kamPitch, this.dovus ? EGIM.dovus : EGIM.kesif, this.egimHiz, ayar.kamGecis / 2.5, dt);
     }

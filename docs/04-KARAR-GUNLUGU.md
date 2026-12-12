@@ -48,6 +48,7 @@
 | 43 | 2026-12-12 | **Kayıt sistemi:** tek oyun, otomatik kayıt (kayıt noktası, arka plan, kapanış, ayar değişimi); iki yuva + doğrulama özeti; sürümlü biçim ve çevirici; depo katmanı (şimdi localStorage, App Store'da Capacitor Preferences); silme izni istenir. | [6.5](teknik/6.5-kayit-sistemi.md). Kullanıcı onayladı. |
 | 44 | 2026-12-12 | **Hareket ve kamera (7.1):** eşikli yürüme/koşma, ayarlanabilir hızlanma-durma-dönüş, yaylı kamera takibi, duvarda anında yaklaşıp yumuşak açılan kamera, dövüş modunda geri çekilme. Değerleri kullanıcı telefonda sürgülerle ayarlayacak, sonra sabitlenecek. | [7.1](teknik/7.1-hareket-kamera.md). Kullanıcı onayladı (seçenek A). |
 | 45 | 2026-12-12 | **Vuruş hissi (7.2):** dokun = hafif (3'lü zincir), basılı tut-bırak = ağır; erken basma hafızası ~0,2 sn; kısa donma (hafif < ağır < zincir sonu); travma modeli sarsıntı; yer tutucu sesler kodla üretilir, gerçek sesler Aşama 12'de lisansı araştırılarak; titreşim yalnız App Store sürümünde. Değerler sürgülerle ayarlanacak. | [7.2](teknik/7.2-vurus-hissi.md). Kullanıcı onayladı (seçenek A). |
+| 46 | 2026-12-12 | **Hedefleme (7.2):** görünür işaretli yumuşak kilit: gidilen yöndeki en yakın hedef kendiliğinden seçilir, dokunulan hedef seçilir (4.6), vururken hedefe atılır, kamera hafifçe hedefe yönelir (4.7). Ayrı kilit tuşu (sert kilit) yok; ileride ayar olarak eklenebilir. | [7.2](teknik/7.2-vurus-hissi.md). Kullanıcı "kuklaya kilitlenmiyor" dedi; seçenek A onaylandı. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |

@@ -3,9 +3,10 @@ import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
 import { savurusSesi, vurusSesi, sesDurumu } from './ses';
 
-// Adım 7.2 (Karar #45): hafif vuruş zinciri, basılı tut-bırak ağır vuruş, erken basma hafızası,
-// vuruşta kısa donma, travma modeliyle ekran sarsıntısı, yer tutucu ses, deneme kuklası.
-// Hareket seti 4.1'den: hafif-hafif-hafif ve hafif-hafif-ağır zincirleri.
+// Adım 7.2 (Karar #45, #46): hafif vuruş zinciri, basılı tut-bırak ağır vuruş, erken basma hafızası,
+// vuruşta kısa donma, travma modeliyle ekran sarsıntısı, yer tutucu ses, deneme kuklaları.
+// Hedefleme (Karar #46): görünür işaretli yumuşak kilit; gidilen yöndeki en yakın hedef seçilir,
+// dokunulan hedef seçilir (4.6), vururken hedefe atılır, kamera hafifçe hedefe yönelir (4.7).
 
 type Tur = 'hafif' | 'agir';
 interface Zamanlama { sure: number; vurus: number; iptal: number; adim: number; menzil: number }
@@ -17,12 +18,18 @@ const HAFIF: Zamanlama[] = [
 ];
 const AGIR: Zamanlama = { sure: 0.6, vurus: 0.18, iptal: 0.45, adim: 0.7, menzil: 2.3 };
 const ZINCIR_ARA = 0.4; // vuruş bittikten sonra zincirin sürdüğü süre (sn)
-const OTOMATIK_HEDEF = 4; // m, 4.1: en yakın düşmana kendiliğinden döner
 const VURUS_ACISI = (70 * Math.PI) / 180;
 const TRAVMA_AZALMA = 1.6; // saniyede
 const SARSINTI = { aci: 0.05, kayma: 0.12 }; // en fazla: radyan, metre
 
-interface Saldiri { tur: Tur; adim: number; son: boolean; z: Zamanlama; t: number; vurdu: boolean; yonHedef: number | null }
+const HEDEF_MENZIL = 8; // m: bu uzaklıktaki hedefler seçilebilir
+const DOKUNMA_MENZIL = 12; // m: dokunarak seçilen hedef bu uzaklığa kadar kalır
+const HEDEF_ACI = (110 * Math.PI) / 180; // yürürken gidilen yöne bu açıdaki hedefler aday
+const ATILMA_MENZIL = 6; // m: hedef bu uzaklıktaysa vururken ona atılır
+const ATILMA_HIZ = 14; // m/sn
+const VURUS_MESAFE = 1.25; // hedefe atılınca durulan uzaklık (merkezden merkeze)
+
+interface Saldiri { tur: Tur; adim: number; son: boolean; z: Zamanlama; t: number; vurdu: boolean; hedef: Kukla | null; atilma: number; serbestYon: number | null }
 
 export interface SavasCikti {
   dondu: boolean;
@@ -37,6 +44,53 @@ function aciFark(a: number, b: number): number {
   return Math.atan2(Math.sin(f), Math.cos(f));
 }
 
+class Kukla {
+  readonly grup = new THREE.Group();
+  readonly tutamak: THREE.Mesh; // dokunmayı kolaylaştıran görünmez küre
+  private govdeMat: THREE.MeshStandardMaterial;
+  private egim = new THREE.Vector2();
+  private egimHiz = new THREE.Vector2();
+  private parlama = 0;
+
+  constructor(readonly ad: string, x: number, z: number, sahne: THREE.Scene, carpismalar: Carpisma[]) {
+    const agac = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.9 });
+    this.govdeMat = new THREE.MeshStandardMaterial({ color: 0xe8dcc2, roughness: 0.9, emissive: 0xa8322a, emissiveIntensity: 0 });
+    const direk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.9, 10), agac);
+    direk.position.y = 0.95;
+    const govde = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.9, 14), this.govdeMat);
+    govde.position.y = 1.15;
+    const kol = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 8), agac);
+    kol.rotation.z = Math.PI / 2;
+    kol.position.y = 1.45;
+    const bas = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), this.govdeMat);
+    bas.position.y = 1.8;
+    for (const m of [direk, govde, kol, bas]) { m.castShadow = true; this.grup.add(m); }
+    this.tutamak = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+    this.tutamak.position.y = 1.1;
+    this.grup.add(this.tutamak);
+    this.grup.position.set(x, 0, z);
+    sahne.add(this.grup);
+    carpismalar.push({ tur: 'daire', x, z, r: 0.3 });
+  }
+
+  get konum(): THREE.Vector3 { return this.grup.position; }
+
+  vurul(yon: THREE.Vector2, guc: number): void {
+    this.egimHiz.addScaledVector(yon, [0, 2.5, 4, 5.5][guc]);
+    this.parlama = 1;
+  }
+
+  guncelle(dt: number): void {
+    // Yaylı sallanma: vurulunca itilir, yerine döner.
+    const ivme = this.egim.clone().multiplyScalar(-120).addScaledVector(this.egimHiz, -7);
+    this.egimHiz.addScaledVector(ivme, dt);
+    this.egim.addScaledVector(this.egimHiz, dt);
+    this.grup.rotation.set(this.egim.y * 0.35, 0, -this.egim.x * 0.35);
+    this.parlama = Math.max(0, this.parlama - dt / 0.15);
+    this.govdeMat.emissiveIntensity = this.parlama * 0.8;
+  }
+}
+
 export class Savas {
   donma = 0;
   private travma = 0;
@@ -47,11 +101,12 @@ export class Savas {
   private basmaAni: number | null = null;
   private sarj = false;
 
-  private kukla = new THREE.Group();
-  private kuklaGovde: THREE.MeshStandardMaterial;
-  private egim = new THREE.Vector2();
-  private egimHiz = new THREE.Vector2();
-  private parlama = 0;
+  private kuklalar: Kukla[];
+  /** Seçili hedef (görünür işaretli). */
+  hedef: Kukla | null = null;
+  private dokunarakSecildi = false;
+  private isaret: THREE.Mesh;
+  private isin = new THREE.Raycaster();
   private isabet = 0;
   private sonVurus = '—';
 
@@ -61,23 +116,23 @@ export class Savas {
   private izSure = 0;
   private sarjHalka: THREE.Mesh;
 
-  constructor(sahne: THREE.Scene, carpismalar: Carpisma[]) {
-    // Deneme kuklası: direk + keçe gövde + kollar. Başlangıçta 4 m ileride.
-    const agac = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.9 });
-    this.kuklaGovde = new THREE.MeshStandardMaterial({ color: 0xe8dcc2, roughness: 0.9, emissive: 0xa8322a, emissiveIntensity: 0 });
-    const direk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.9, 10), agac);
-    direk.position.y = 0.95;
-    const govde = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.9, 14), this.kuklaGovde);
-    govde.position.y = 1.15;
-    const kol = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 8), agac);
-    kol.rotation.z = Math.PI / 2;
-    kol.position.y = 1.45;
-    const bas = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), this.kuklaGovde);
-    bas.position.y = 1.8;
-    for (const m of [direk, govde, kol, bas]) { m.castShadow = true; this.kukla.add(m); }
-    this.kukla.position.set(0, 0, 7);
-    sahne.add(this.kukla);
-    carpismalar.push({ tur: 'daire', x: 0, z: 7, r: 0.3 });
+  constructor(sahne: THREE.Scene, carpismalar: Carpisma[], private kamera: THREE.Camera) {
+    // Deneme kuklaları: başlangıçtan ileride, biri tam önde, ikisi yanlarda.
+    this.kuklalar = [
+      new Kukla('kukla 1', 0, 7, sahne, carpismalar),
+      new Kukla('kukla 2', -3.5, 10, sahne, carpismalar),
+      new Kukla('kukla 3', 3.5, 10.5, sahne, carpismalar),
+    ];
+
+    // Hedef işareti: başın üstünde aşağı bakan beyaz üçgen; her şeyin önünde görünür.
+    this.isaret = new THREE.Mesh(
+      new THREE.ConeGeometry(0.14, 0.26, 3),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.95 }),
+    );
+    this.isaret.rotation.x = Math.PI; // ucu aşağı
+    this.isaret.renderOrder = 10;
+    this.isaret.visible = false;
+    sahne.add(this.isaret);
 
     // Savuruş izi: oyuncunun önünde yay.
     this.izMalzeme = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false });
@@ -106,8 +161,21 @@ export class Savas {
     this.sonBitis = performance.now() / 1000;
   }
 
-  durumSatiri(): string {
-    return `Vuruş: ${this.isabet} isabet · son: ${this.sonVurus} · ses ${sesDurumu()}`;
+  durumSatiri(konum: THREE.Vector3): string {
+    const h = this.hedef
+      ? `${this.hedef.ad} (${this.yatayUzaklik(konum, this.hedef).toFixed(1)} m${this.dokunarakSecildi ? ', dokunarak' : ''})`
+      : 'yok';
+    return `Vuruş: ${this.isabet} isabet · son: ${this.sonVurus} · hedef: ${h} · ses ${sesDurumu()}`;
+  }
+
+  private yatayUzaklik(konum: THREE.Vector3, k: Kukla): number {
+    return Math.hypot(k.konum.x - konum.x, k.konum.z - konum.z);
+  }
+
+  /** Hedefin oyuncuya göre yönü (radyan); yoksa null. Kamera yönelmesi için. */
+  hedefYonu(konum: THREE.Vector3): number | null {
+    if (!this.hedef) return null;
+    return Math.atan2(this.hedef.konum.x - konum.x, this.hedef.konum.z - konum.z);
   }
 
   guncelle(
@@ -115,6 +183,7 @@ export class Savas {
     basma: number | null,
     birakma: number | null,
     basili: number | null,
+    dokunuslar: { x: number; y: number }[],
     konum: THREE.Vector3,
     yon: number,
     istekYon: THREE.Vector3 | null,
@@ -122,8 +191,12 @@ export class Savas {
   ): SavasCikti {
     const simdi = performance.now();
     this.travma = Math.max(0, this.travma - TRAVMA_AZALMA * dt);
-    this.kuklaGuncelle(dt);
+    for (const k of this.kuklalar) k.guncelle(dt);
     this.izGuncelle(dt, konum);
+
+    for (const d of dokunuslar) this.dokunarakSec(d);
+    if (!this.saldiri) this.hedefSec(konum, yon, istekYon);
+    this.isaretGuncelle(simdi);
 
     // Girdi: dokun = hafif; basılı tut (eşik) ve bırak = ağır.
     if (basma !== null) this.basmaAni = basma;
@@ -150,7 +223,7 @@ export class Savas {
       const bekledi = (simdi - this.tampon.an) / 1000;
       if (!s0 || bekledi <= ayar.tampon) {
         const hemen = !s0;
-        this.baslat(this.tampon.tur, konum, yon, istekYon);
+        this.baslat(this.tampon.tur, konum, istekYon);
         if (hemen) gecikme.push(this.tampon.an);
       }
       this.tampon = null;
@@ -161,21 +234,73 @@ export class Savas {
     const s = this.saldiri;
     if (!s) return { dondu: false, saldiriyor: false, hareketCarpan: 1, ileriHiz: 0, yonHedef: null };
 
+    // Hedefe dönük kal; çarpma anına kadar ileri atıl.
+    const yonHedef = s.hedef ? Math.atan2(s.hedef.konum.x - konum.x, s.hedef.konum.z - konum.z) : s.serbestYon;
+    let ileriHiz = 0;
+    if (s.t < s.z.vurus) {
+      if (s.hedef) {
+        const kalan = this.yatayUzaklik(konum, s.hedef) - VURUS_MESAFE;
+        ileriHiz = Math.max(0, Math.min(ATILMA_HIZ, kalan / Math.max(dt, 0.001)));
+      } else ileriHiz = s.z.adim / s.z.vurus;
+    }
+
     s.t += dt;
     if (!s.vurdu && s.t >= s.z.vurus) {
       s.vurdu = true;
       this.izGoster(s);
-      this.isabetDene(s, konum, yon);
+      this.isabetDene(s, konum, yonHedef ?? yon);
     }
-    const ileriHiz = s.t < s.z.vurus ? s.z.adim / s.z.vurus : 0;
     if (s.t >= s.z.sure) {
       this.saldiri = null;
       this.sonBitis = simdi / 1000;
     }
-    return { dondu: false, saldiriyor: true, hareketCarpan: 0.15, ileriHiz, yonHedef: s.yonHedef };
+    return { dondu: false, saldiriyor: true, hareketCarpan: 0.15, ileriHiz, yonHedef };
   }
 
-  private baslat(tur: Tur, konum: THREE.Vector3, yon: number, istekYon: THREE.Vector3 | null): void {
+  /** Gidilen yöndeki en yakın hedef; dururken mevcut hedef korunur. Titreşmesin diye küçük bir eşik var. */
+  private hedefSec(konum: THREE.Vector3, yon: number, istekYon: THREE.Vector3 | null): void {
+    if (this.hedef && this.dokunarakSecildi) {
+      if (this.yatayUzaklik(konum, this.hedef) <= DOKUNMA_MENZIL) return;
+      this.dokunarakSecildi = false;
+    }
+    const bakis = istekYon ? Math.atan2(istekYon.x, istekYon.z) : yon;
+    const puan = (k: Kukla): number | null => {
+      const d = this.yatayUzaklik(konum, k);
+      if (d > HEDEF_MENZIL) return null;
+      const a = Math.abs(aciFark(Math.atan2(k.konum.x - konum.x, k.konum.z - konum.z), bakis));
+      if (a > HEDEF_ACI && d > 2) return null; // çok yakındaki her yönden seçilebilir
+      return d + a * 2.5;
+    };
+    const mevcut = this.hedef ? puan(this.hedef) : null;
+    if (!istekYon && mevcut !== null) return; // dururken hedef değişmez
+    let enIyi: Kukla | null = null;
+    let enIyiPuan = Infinity;
+    for (const k of this.kuklalar) {
+      const p = puan(k);
+      if (p !== null && p < enIyiPuan) { enIyi = k; enIyiPuan = p; }
+    }
+    if (mevcut !== null && enIyi !== this.hedef && enIyiPuan > mevcut - 1) return; // az farkla değişme
+    this.hedef = enIyi;
+  }
+
+  private dokunarakSec(d: { x: number; y: number }): void {
+    const n = new THREE.Vector2((d.x / window.innerWidth) * 2 - 1, -(d.y / window.innerHeight) * 2 + 1);
+    this.isin.setFromCamera(n, this.kamera);
+    const vur = this.isin.intersectObjects(this.kuklalar.map((k) => k.tutamak), false)[0];
+    if (!vur) return;
+    const k = this.kuklalar.find((x) => x.tutamak === vur.object) ?? null;
+    if (k) { this.hedef = k; this.dokunarakSecildi = true; }
+  }
+
+  private isaretGuncelle(simdi: number): void {
+    this.isaret.visible = this.hedef !== null;
+    if (!this.hedef) return;
+    const p = this.hedef.konum;
+    this.isaret.position.set(p.x, 2.35 + Math.sin(simdi / 250) * 0.06, p.z);
+    this.isaret.rotation.y = simdi / 600;
+  }
+
+  private baslat(tur: Tur, konum: THREE.Vector3, istekYon: THREE.Vector3 | null): void {
     const sn = performance.now() / 1000;
     const zincirde = this.saldiri !== null || sn - this.sonBitis <= ZINCIR_ARA;
     const onceki = zincirde ? this.zincir : 0;
@@ -183,52 +308,45 @@ export class Savas {
     if (tur === 'hafif') {
       const adim = onceki >= 3 ? 1 : onceki + 1;
       this.zincir = adim;
-      s = { tur, adim, son: adim === 3, z: HAFIF[adim - 1], t: 0, vurdu: false, yonHedef: null };
+      s = { tur, adim, son: adim === 3, z: { ...HAFIF[adim - 1] }, t: 0, vurdu: false, hedef: null, atilma: 0, serbestYon: null };
     } else {
       const son = onceki === 2; // hafif-hafif-ağır
       this.zincir = 0;
-      s = { tur, adim: son ? 3 : 1, son, z: AGIR, t: 0, vurdu: false, yonHedef: null };
+      s = { tur, adim: son ? 3 : 1, son, z: { ...AGIR }, t: 0, vurdu: false, hedef: null, atilma: 0, serbestYon: null };
     }
-    // Otomatik hedef (4.1): istenen yöne (yoksa bakılan yöne) yakın kuklaya dön.
-    const k = this.kukla.position;
-    const dx = k.x - konum.x;
-    const dz = k.z - konum.z;
-    const bakis = istekYon ? Math.atan2(istekYon.x, istekYon.z) : yon;
-    const kuklaYon = Math.atan2(dx, dz);
-    if (Math.hypot(dx, dz) <= OTOMATIK_HEDEF && Math.abs(aciFark(kuklaYon, bakis)) < (100 * Math.PI) / 180) s.yonHedef = kuklaYon;
-    else if (istekYon) s.yonHedef = bakis;
+    // Seçili hedef atılma menzilindeyse ona yönel ve atıl; uzaksa vuruş öne yapılır.
+    if (this.hedef && this.yatayUzaklik(konum, this.hedef) <= ATILMA_MENZIL) {
+      s.hedef = this.hedef;
+      const yol = Math.max(0, this.yatayUzaklik(konum, this.hedef) - VURUS_MESAFE);
+      // Uzun atılmada çarpma anı biraz gecikir (yol / hız).
+      const ek = Math.max(0, yol / ATILMA_HIZ - s.z.vurus);
+      s.z.vurus += ek;
+      s.z.iptal += ek;
+      s.z.sure += ek;
+      s.atilma = yol;
+    }
+    else if (istekYon) s.serbestYon = Math.atan2(istekYon.x, istekYon.z); // hedef yoksa joystick yönüne vur
     this.saldiri = s;
     savurusSesi(tur === 'agir' ? 2 : 1);
   }
 
   private isabetDene(s: Saldiri, konum: THREE.Vector3, yon: number): void {
-    const k = this.kukla.position;
-    const dx = k.x - konum.x;
-    const dz = k.z - konum.z;
     const ad = s.tur === 'agir' ? (s.son ? 'hafif-hafif-ağır' : 'ağır') : `hafif ${s.adim}`;
-    if (Math.hypot(dx, dz) > s.z.menzil || Math.abs(aciFark(Math.atan2(dx, dz), yon)) > VURUS_ACISI) {
-      this.sonVurus = `${ad} (boşa)`;
-      return;
+    let vurdu = false;
+    const guc = s.tur === 'agir' ? (s.son ? 3 : 2) : s.son ? 2 : 1;
+    for (const k of this.kuklalar) {
+      const dx = k.konum.x - konum.x;
+      const dz = k.konum.z - konum.z;
+      if (Math.hypot(dx, dz) > s.z.menzil || Math.abs(aciFark(Math.atan2(dx, dz), yon)) > VURUS_ACISI) continue;
+      k.vurul(new THREE.Vector2(dx, dz).normalize(), guc);
+      vurdu = true;
     }
+    if (!vurdu) { this.sonVurus = `${ad} (boşa)`; return; }
     this.isabet++;
     this.sonVurus = ad;
-    const guc = s.tur === 'agir' ? (s.son ? 3 : 2) : s.son ? 2 : 1;
     this.donma = s.son ? ayar.donmaSon : s.tur === 'agir' ? ayar.donmaAgir : ayar.donmaHafif;
     this.travma = Math.min(1, this.travma + [0, 0.3, 0.5, 0.65][guc]);
     vurusSesi(guc);
-    const d = new THREE.Vector2(dx, dz).normalize();
-    this.egimHiz.addScaledVector(d, [0, 2.5, 4, 5.5][guc]);
-    this.parlama = 1;
-  }
-
-  private kuklaGuncelle(dt: number): void {
-    // Yaylı sallanma: vurulunca itilir, yerine döner.
-    const ivme = this.egim.clone().multiplyScalar(-120).addScaledVector(this.egimHiz, -7);
-    this.egimHiz.addScaledVector(ivme, dt);
-    this.egim.addScaledVector(this.egimHiz, dt);
-    this.kukla.rotation.set(this.egim.y * 0.35, 0, -this.egim.x * 0.35);
-    this.parlama = Math.max(0, this.parlama - dt / 0.15);
-    this.kuklaGovde.emissiveIntensity = this.parlama * 0.8;
   }
 
   private izGoster(s: Saldiri): void {
