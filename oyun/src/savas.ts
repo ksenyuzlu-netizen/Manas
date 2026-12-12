@@ -240,7 +240,11 @@ export class Savas {
     this.izGuncelle(dt, konum);
 
     for (const d of dokunuslar) this.dokunarakSec(d);
-    if (!this.saldiri) this.hedefSec(konum, yon, istekYon);
+    // Ölen (ya da kaçan) hedef hemen bırakılır, dokunarak seçilmiş olsa bile; sıradaki canlı düşman seçilir.
+    if (this.hedef && !this.hedef.canli) { this.hedef = null; this.dokunarakSecildi = false; }
+    if (!this.saldiri || !this.hedef) this.hedefSec(konum, yon, istekYon);
+    // Zincirin ortasında hedef öldüyse bu vuruş cesede atılmaz: olduğu yöne biter.
+    if (this.saldiri?.hedef && !this.saldiri.hedef.canli) { this.saldiri.hedef = null; this.saldiri.serbestYon = yon; }
     this.isaretGuncelle(simdi);
 
     // Girdi: dokun = hafif; basılı tut (eşik) ve bırak = ağır.

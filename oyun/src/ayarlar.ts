@@ -50,6 +50,9 @@ export const AYAR_TANIMLARI = {
   gozcuMenzil: { ad: 'Gözcü görüş uzaklığı', min: 6, max: 30, adim: 1, varsayilan: 14, birim: ' m' },
   supheHiz: { ad: 'Şüphe dolma hızı', min: 0.2, max: 3, adim: 0.1, varsayilan: 1, birim: '×' },
   boruMenzil: { ad: 'Boru sesinin ulaştığı yer', min: 5, max: 40, adim: 1, varsayilan: 15, birim: ' m' },
+  // Karar #52: korunma göstergesi
+  korunmaYuk: { ad: 'Her karşılamada korunma göstergesi', min: 0.1, max: 1, adim: 0.05, varsayilan: 0.3, birim: '' },
+  sersem: { ad: 'Korunma kırılınca sersemleme', min: 0.3, max: 2.5, adim: 0.1, varsayilan: 1, birim: ' sn' },
   ses: { ad: 'Ses', min: 0, max: 1, adim: 0.05, varsayilan: 0.8, birim: '' },
 } satisfies Record<string, AyarTanimi>;
 

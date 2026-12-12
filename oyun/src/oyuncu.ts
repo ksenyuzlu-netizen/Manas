@@ -189,13 +189,14 @@ export class Oyuncu {
 
     const basilan = k.basilanlar();
     const birakilan = k.birakilanlar();
+    const sersem = this.savunma.sersemSure > 0; // korunması kırıldı: hiçbir şey yapamaz (Karar #52)
     for (const [tus, an] of basilan) {
-      if (tus === 'vurus') continue; // vuruş bırakınca çıkar (7.2)
+      if (tus === 'vurus' || sersem) continue; // vuruş bırakınca çıkar (7.2)
       this.tusTepkisi(tus, istekYon, an);
       this.bekleyenDokunus.push(an);
     }
     const sv = this.savas.guncelle(
-      dt, basilan.get('vurus') ?? null, birakilan.get('vurus') ?? null, k.basiliMi('vurus'), k.dokunuslar(),
+      dt, sersem ? null : basilan.get('vurus') ?? null, sersem ? null : birakilan.get('vurus') ?? null, sersem ? null : k.basiliMi('vurus'), k.dokunuslar(),
       this.govde.position, this.yon, istekYon, this.bekleyenDokunus,
     );
     if (sv.dondu) {
@@ -230,7 +231,7 @@ export class Oyuncu {
       this.kameraGuncelle(dt);
       return;
     }
-    this.koruyor = k.basiliMi('savustur') !== null && performance.now() - (k.basiliMi('savustur') ?? 0) > 150;
+    this.koruyor = !sersem && k.basiliMi('savustur') !== null && performance.now() - (k.basiliMi('savustur') ?? 0) > 150;
 
     const once = this.govde.position.clone();
     const kaciyor = this.kacinSure > 0;
@@ -241,7 +242,7 @@ export class Oyuncu {
       this.govde.rotation.x = this.yuvarlaniyor ? p * Math.PI * 2 : Math.sin(p * Math.PI) * 0.25;
       if (this.kacinSure <= 0) { this.govde.rotation.x = 0; this.hiz.set(0, 0, 0); }
     } else {
-      this.hizGuncelle(dt, m * sv.hareketCarpan * (this.koruyor ? 0.4 : 1), istekYon); // korunurken yavaş
+      this.hizGuncelle(dt, sersem ? 0 : m * sv.hareketCarpan * (this.koruyor ? 0.4 : 1), istekYon); // korunurken yavaş, sersemken durur
       this.govde.position.addScaledVector(this.hiz, dt);
       if (sv.ileriHiz > 0) this.govde.position.add(new THREE.Vector3(Math.sin(this.yon), 0, Math.cos(this.yon)).multiplyScalar(sv.ileriHiz * dt));
     }
@@ -270,6 +271,7 @@ export class Oyuncu {
       this.yon += aciFark(bakis, this.yon) * Math.min(1, oran * dt);
     }
     this.govde.rotation.y = this.yon;
+    this.govde.rotation.z = this.savunma.sersemSure > 0 ? Math.sin(performance.now() / 70) * 0.12 : 0;
     this.savas.izYonu(this.yon);
 
     if (elleBos) {
@@ -433,12 +435,22 @@ export class Oyuncu {
       this.halka.position.set(this.govde.position.x, 0.05, this.govde.position.z);
       this.halka.scale.setScalar(1 + t * 1.5);
       (this.halka.material as THREE.MeshBasicMaterial).opacity = 1 - t;
+      (this.halka.material as THREE.MeshBasicMaterial).color.set(0xffffff);
+    } else if (this.savunma.sersemSure > 0) {
+      // Korunma kırıldı: kızıl, titreyen halka; gövde sallanır (Karar #52).
+      this.halka.visible = true;
+      this.halka.position.set(this.govde.position.x, 0.05, this.govde.position.z);
+      this.halka.scale.setScalar(1.1 + 0.08 * Math.sin(performance.now() / 40));
+      (this.halka.material as THREE.MeshBasicMaterial).opacity = 0.8;
+      (this.halka.material as THREE.MeshBasicMaterial).color.set(0xff5a2a);
     } else if (this.koruyor) {
       // Aybaltayla korunma (basılı tut): sabit beyaz halka.
       this.halka.visible = true;
       this.halka.position.set(this.govde.position.x, 0.05, this.govde.position.z);
       this.halka.scale.setScalar(1.1);
-      (this.halka.material as THREE.MeshBasicMaterial).opacity = 0.55;
+      (this.halka.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.35 * this.savunma.korunmaYuk;
+      // Karar #52: halka doldukça kızarır (beyaz → turuncu-kızıl).
+      (this.halka.material as THREE.MeshBasicMaterial).color.setRGB(1, 1 - 0.75 * this.savunma.korunmaYuk, 1 - 0.9 * this.savunma.korunmaYuk);
     } else this.halka.visible = false;
     if (this.pariltiSure > 0) {
       this.pariltiSure -= dt;

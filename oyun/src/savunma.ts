@@ -3,7 +3,7 @@ import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
 import { Kukla, type Savas } from './savas';
 import { uyariOklari } from './uyariOklari';
-import { cinSesi, derinSes, savusturmaSesi, korunmaSesi, vurusSesi } from './ses';
+import { cinSesi, derinSes, savusturmaSesi, korunmaSesi, vurusSesi, kalkanKirildiSesi } from './ses';
 
 // Adım 7.3 (Karar #47): kaçınma (dokun = yana adım, çift dokun = yuvarlanma) ve savuşturma
 // (darbeden hemen önce dokun = savuştur, basılı tut = aybaltayla korun), saldıran deneme kuklasına karşı.
@@ -35,6 +35,9 @@ function aciFark(a: number, b: number): number {
   const f = a - b;
   return Math.atan2(Math.sin(f), Math.cos(f));
 }
+
+const KORUNMA_BOSALMA_BEKLE = 2000; // ms
+const KORUNMA_BOSALMA = 0.3; // saniyede
 
 function yildiz(dis: number, ic: number, uc: number): THREE.Shape {
   const s = new THREE.Shape();
@@ -68,6 +71,11 @@ export class Savunma {
   private sonSavustur = -Infinity;
   private savusturBasili: number | null = null;
   private bekleyenItme: THREE.Vector3 | null = null;
+  /** Korunma göstergesi (Karar #52): her karşılamada dolar; dolunca korunma kırılır, Manas sersemler. */
+  korunmaYuk = 0;
+  /** >0: korunması kırıldı; korunamaz, savuşturamaz, kaçamaz, vuramaz. */
+  sersemSure = 0;
+  private sonKorunma = -Infinity;
 
   /** Oyuncunun canı ve kımız tulumu (4.2, Karar #48). */
   can = CAN_EN;
@@ -127,7 +135,7 @@ export class Savunma {
 
   durumSatiri(): string {
     const c = this.sayac;
-    return `Can ${Math.round(this.can)}/${CAN_EN} · kımız ${this.kimiz}/${KIMIZ_YUDUM} · Savunma: savuşturma ${c['savuşturdun']} · korunma ${c['korundun']} · kaçış ${c['kaçtın']} · darbe ${c['darbe aldın']} · son: ${this.son}`;
+    return `Can ${Math.round(this.can)}/${CAN_EN} · kımız ${this.kimiz}/${KIMIZ_YUDUM} · Savunma: savuşturma ${c['savuşturdun']} · korunma ${c['korundun']} · kaçış ${c['kaçtın']} · darbe ${c['darbe aldın']} · korunma göstergesi ${Math.round(this.korunmaYuk * 100)}%${this.sersemSure > 0 ? ' · sersem' : ''} · son: ${this.son}`;
   }
 
   /** Kaçın tuşu: ilk dokunuş yana adım; çift dokunuş adımı yuvarlanmaya çevirir. */
@@ -161,6 +169,8 @@ export class Savunma {
   yenile(): void {
     this.can = this.canHedef = CAN_EN;
     this.kimiz = KIMIZ_YUDUM;
+    this.korunmaYuk = 0;
+    this.sersemSure = 0;
   }
 
   /** 7.5c: kalkana çarpan vuruşta Manas geri seker. */
@@ -178,6 +188,9 @@ export class Savunma {
   /** Her kare, düşmanlardan önce. */
   guncelle(dt: number, oyuncu: THREE.Vector3, savusturBasili: number | null): void {
     this.savusturBasili = savusturBasili;
+    this.sersemSure = Math.max(0, this.sersemSure - dt);
+    // Bir süre karşılama olmazsa gösterge yavaşça boşalır.
+    if (performance.now() - this.sonKorunma > KORUNMA_BOSALMA_BEKLE) this.korunmaYuk = Math.max(0, this.korunmaYuk - KORUNMA_BOSALMA * dt);
     if (this.canHedef > this.can) this.can = Math.min(this.canHedef, this.can + (KIMIZ_CAN / 0.5) * dt);
     const k = this.kukla.konum;
     const dx = oyuncu.x - k.x;
@@ -282,6 +295,7 @@ export class Savunma {
     }
     let sonuc: Sonuc;
     if (simdi <= this.dokunulmazBitis) sonuc = 'kaçtın';
+    else if (this.sersemSure > 0) sonuc = 'darbe aldın'; // korunması kırık: açık
     else if (!kirmizi && this.sonSavustur >= simdi - ayar.savusturPencere * 1000 && this.sonSavustur <= simdi + GEC_TOLERANS) sonuc = 'savuşturdun';
     else if (!kirmizi && this.savusturBasili !== null) sonuc = 'korundun';
     else sonuc = 'darbe aldın';
@@ -296,10 +310,23 @@ export class Savunma {
       savusturmaSesi();
       this.savas.etki(0.12, 0.35);
     } else if (sonuc === 'korundun') {
-      this.yaziGoster('Korundun', '#efe4cc');
-      korunmaSesi();
-      this.savas.etki(0.05, 0.25);
-      this.bekleyenItme = itmeYon.multiplyScalar(2); // ~0,2 m
+      this.sonKorunma = simdi;
+      this.korunmaYuk += ayar.korunmaYuk;
+      if (this.korunmaYuk >= 1 - 1e-6) {
+        // Korunma kırıldı: bu vuruş karşılandı ama Manas sersemler ve açık kalır.
+        this.korunmaYuk = 0;
+        this.sersemSure = ayar.sersem;
+        this.yaziGoster('Korunma kırıldı!', '#ff8a1a');
+        kalkanKirildiSesi();
+        this.savas.etki(0.1, 0.5);
+        this.bekleyenItme = itmeYon.multiplyScalar(4);
+        this.son += ' · korunma kırıldı';
+      } else {
+        this.yaziGoster('Korundun', '#efe4cc');
+        korunmaSesi();
+        this.savas.etki(0.05, 0.25);
+        this.bekleyenItme = itmeYon.multiplyScalar(2); // ~0,2 m
+      }
     } else if (sonuc === 'kaçtın') {
       this.yaziGoster('Kaçtın', '#9fd0ff');
     } else {
