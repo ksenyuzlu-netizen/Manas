@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kökcal stil örnekleri</title>
+<meta name="claude:search" content="Üç görsel stili karşılaştıran küçük bir 3D sahne: bir yurt, atlı bir kahraman, dağlar ve rüzgârda sallanan otlar. Kullanıcı stil düğmelerine basarak stilize gerçekçilik, boyanmış stil ve keçe stili arasında geçiş yapar ve sahneyi parmağıyla döndürür. Oyun için görsel üslup denemesi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1c1714;--ink:#efe4cc;--dim:#bfb29a;--red:#c2402f;--line:#3a302a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:16px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:4px 0 6px}
+header p{margin:0 0 12px;color:var(--dim);max-width:70ch}
+#stage{position:relative;width:100%;aspect-ratio:16/9;max-height:72vh;border-radius:10px;overflow:hidden;background:#000;touch-action:none}
+#stage canvas{width:100%;height:100%;display:block}
+#fps{position:absolute;right:8px;top:6px;font-size:13px;background:#0008;padding:2px 8px;border-radius:6px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+nav button{flex:1 1 180px;min-height:48px;font:inherit;font-weight:700;color:var(--ink);background:#2a221e;border:2px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+nav button[aria-selected=true]{border-color:var(--red);background:#3a221c}
+nav button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#info h2{margin:4px 0;font-size:24px}
+#info p{margin:4px 0 8px;max-width:70ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.cols div{background:#2a221e;border-radius:8px;padding:10px 14px}
+.cols b{display:block}
+.cols ul{margin:4px 0 0;padding-left:20px}
+small{display:block;color:var(--dim);margin-top:16px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Kökcal: 3 stil, aynı sahne</h1>
+<p>Bir yurt, atlı Manas, dağlar ve rüzgârda otlar. Aşağıdaki düğmelerle stili değiştir, sahneyi parmağınla döndür. Telefonu yatay tutabilirsin.</p>
+</header>
+<div id="stage"><canvas id="c"></canvas><span id="fps">…</span></div>
+<nav role="tablist" id="tabs">
+<button role="tab" data-s="real" aria-selected="false">1. Stilize gerçekçilik</button>
+<button role="tab" data-s="paint" aria-selected="true">2. Boyanmış stil (önerilen)</button>
+<button role="tab" data-s="felt" aria-selected="false">3. Keçe ve kaya resmi</button>
+</nav>
+<section id="info"></section>
+<small>Bu yalnızca bir stil denemesi: basit şekillerle yapıldı, oyundaki modeller böyle olmayacak. Yurt kuşağındaki desen şırdaktaki boynuz motifinden esinlenildi, birebir kopya değil. Sağ üstteki sayı saniyedeki kare sayısı (FPS): 60'a yakınsa akıcı.</small>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+{
+const INFO={
+real:{t:'1. Stilize gerçekçilik',p:'Ghost of Tsushima yönü: gerçek ışık, gölge, sis ve doğal renkler.',a:['En sinematik ve ciddi görünüm','Gerçekçi ışık ve gölge'],e:['Telefonu en çok yoran stil','Yapay zekâ modelleri birbirini tutmayabilir']},
+paint:{t:'2. Boyanmış stil + şırdak renkleri',p:'Işık birkaç yumuşak kademede, ince kontur çizgisi, sıcak boyanmış gökyüzü; renkler ve desen şırdaktan.',a:['Hafif ve tutarlı','Modellerin küçük kusurlarını gizler (çıkarım)','Şırdak desenleriyle kendine özgü'],e:['Dikkatli olmazsak çocuksu durabilir']},
+felt:{t:'3. Keçe ve kaya resmi',p:'Düz renkler, ışık yok; şekiller keçeden kesilmiş gibi, kenarlarda dikiş çizgisi.',a:['En özgün görünüm','En hafif stil'],e:['Destanın ağır, epik havasını vermek zor','Yüz ve ifade göstermek zor']}};
+const info=document.getElementById('info');
+function showInfo(s){const d=INFO[s];info.innerHTML='<h2>'+d.t+'</h2><p>'+d.p+'</p><div class="cols"><div><b>Artısı</b><ul>'+d.a.map(x=>'<li>'+x+'</li>').join('')+'</ul></div><div><b>Eksisi</b><ul>'+d.e.map(x=>'<li>'+x+'</li>').join('')+'</ul></div></div>'}
+showInfo('paint');
+const stage=document.getElementById('stage');
+if(!window.THREE){stage.insertAdjacentHTML('beforeend','<p style="position:absolute;inset:0;margin:auto;height:2em;text-align:center">3D kütüphanesi yüklenemedi.</p>')}else{
+const T=THREE,canvas=document.getElementById('c');
+const R=new T.WebGLRenderer({canvas,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(45,16/9,.1,200);
+const P={
+real:{ground:0x5f7a3c,mtn:0x6d6a66,snow:0xf4f4f4,wall:0xd6cbb6,dome:0xc9bca3,door:0x9c2d24,horse:0x4e3322,coat:0xe9e4d8,gold:0xb8902e,kalpak:0xf2f0ea,skin:0xc89b78,stone:0x8a8780,grass:0x6f8a3e,band:0xffffff,top:0x3a2a20},
+paint:{ground:0x86a35a,mtn:0x7f86b0,snow:0xfaf6ee,wall:0xf1e3c6,dome:0xe8d4b0,door:0xc23a2c,horse:0x9a6038,coat:0xfaf6ee,gold:0xe0b23c,kalpak:0xffffff,skin:0xe0b08a,stone:0xa59c8e,grass:0x9cba5e,band:0xffffff,top:0x5a3a28},
+felt:{ground:0x3f6b35,mtn:0x6b4029,snow:0xefe4cc,wall:0xe9dcc0,dome:0xd9c7a2,door:0xa8322a,horse:0x2b1e17,coat:0xefe4cc,gold:0xa8322a,kalpak:0xffffff,skin:0xc49a6c,stone:0x2b1e17,grass:0x5f8a3f,band:0xffffff,top:0xa8322a}};
+const SKY={real:['#5f8fc8','#dfe9ef'],paint:['#6f7fb8','#f2b56b','#f7e3c0'],felt:['#efe4cc','#efe4cc']};
+function grad(c){const k=document.createElement('canvas');k.width=2;k.height=256;const g=k.getContext('2d'),l=g.createLinearGradient(0,0,0,256);c.forEach((x,i)=>l.addColorStop(i/(c.length-1),x));g.fillStyle=l;g.fillRect(0,0,2,256);return new T.CanvasTexture(k)}
+const skies={};for(const s in SKY)skies[s]=grad(SKY[s]);
+// şırdak boynuz motifinden esinlenen kuşak deseni
+const k=document.createElement('canvas');k.width=1024;k.height=128;{const g=k.getContext('2d');g.fillStyle='#a8322a';g.fillRect(0,0,1024,128);g.strokeStyle='#efe4cc';g.lineWidth=9;g.lineCap='round';
+g.beginPath();g.moveTo(0,10);g.lineTo(1024,10);g.moveTo(0,118);g.lineTo(1024,118);g.stroke();
+function curl(cx,cy,r,d){g.beginPath();for(let a=0;a<=3*Math.PI;a+=.1){const rr=r*(1-a/(3.4*Math.PI)),x=cx+d*rr*Math.cos(a),y=cy-rr*Math.sin(a);a?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+for(let x=64;x<1024;x+=128){g.beginPath();g.moveTo(x,104);g.lineTo(x,66);g.stroke();curl(x-24,62,24,1);curl(x+24,62,24,-1)}}
+const bandTex=new T.CanvasTexture(k);bandTex.wrapS=T.RepeatWrapping;bandTex.repeat.set(4,1);
+const gm=new T.DataTexture(new Uint8Array([70,70,70,255,160,160,160,255,255,255,255,255]),3,1);gm.minFilter=gm.magFilter=T.NearestFilter;gm.needsUpdate=true;
+const cache={};
+function mat(s,role){const key=s+role;if(cache[key])return cache[key];const o={color:P[s][role]};if(role==='band')o.map=bandTex;
+let m;if(s==='real')m=new T.MeshStandardMaterial({...o,roughness:.9,metalness:0});else if(s==='paint')m=new T.MeshToonMaterial({...o,gradientMap:gm});else m=new T.MeshBasicMaterial(o);
+return cache[key]=m}
+const items=[],outlines=[];
+const OL={paint:new T.MeshBasicMaterial({color:0x2a2320,side:T.BackSide}),felt:new T.MeshBasicMaterial({color:0xefe4cc,side:T.BackSide})};
+function add(geo,role,parent,pos,rot,ol=true){const m=new T.Mesh(geo,mat('paint',role));m.castShadow=m.receiveShadow=true;if(pos)m.position.set(...pos);if(rot)m.rotation.set(...rot);parent.add(m);items.push({m,role});
+if(ol){const o=new T.Mesh(geo,OL.paint);o.scale.setScalar(1.045);m.add(o);outlines.push(o)}return m}
+// zemin
+const gg=new T.PlaneGeometry(90,90,60,60);gg.rotateX(-Math.PI/2);{const p=gg.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z);p.setY(i,r>9?(r-9)*.13*(.6+.4*Math.sin(x*.35+z*.27)):0)}gg.computeVertexNormals()}
+add(gg,'ground',scene,null,null,false);
+// dağlar
+for(let i=0;i<9;i++){const a=i/9*Math.PI*2+.3,r=34+(i%3)*4,h=9+(i*37%6);const g=new T.Group();g.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(g);
+add(new T.ConeGeometry(h*.75,h,6),'mtn',g,[0,h/2,0],null,false);add(new T.ConeGeometry(h*.27,h*.36,6),'snow',g,[0,h*.82,0],null,false)}
+// yurt
+const yurt=new T.Group();scene.add(yurt);
+add(new T.CylinderGeometry(2.2,2.2,1.4,28),'wall',yurt,[0,.7,0]);
+add(new T.CylinderGeometry(2.23,2.23,.38,28,1,true),'band',yurt,[0,1.15,0],null,false);
+add(new T.ConeGeometry(2.35,1.25,28),'dome',yurt,[0,2.02,0]);
+add(new T.CylinderGeometry(.35,.35,.12,16),'top',yurt,[0,2.62,0],null,false);
+add(new T.BoxGeometry(.8,1.1,.12),'door',yurt,[0,.55,2.2],null,false);
+// balbal taşı
+add(new T.CylinderGeometry(.32,.4,1.6,4),'stone',scene,[-4.5,.8,2.5],[0,.6,0]);
+// at ve atlı
+const rider=new T.Group();rider.position.set(3.4,0,1.6);rider.rotation.y=-.9;scene.add(rider);
+add(new T.BoxGeometry(1.6,.6,.5),'horse',rider,[0,1.15,0]);
+add(new T.BoxGeometry(.32,.8,.3),'horse',rider,[.85,1.55,0],[0,0,-.6]);
+add(new T.BoxGeometry(.55,.26,.26),'horse',rider,[1.15,1.9,0],[0,0,-.3]);
+for(const [x,z] of [[.6,.17],[.6,-.17],[-.6,.17],[-.6,-.17]])add(new T.BoxGeometry(.15,.9,.15),'horse',rider,[x,.45,z]);
+add(new T.BoxGeometry(.12,.6,.12),'horse',rider,[-.9,1.05,0],[0,0,.5]);
+add(new T.BoxGeometry(.42,.62,.34),'coat',rider,[-.05,1.72,0]);
+add(new T.BoxGeometry(.44,.08,.36),'gold',rider,[-.05,1.5,0],null,false);
+add(new T.SphereGeometry(.16,12,10),'skin',rider,[-.05,2.17,0]);
+add(new T.ConeGeometry(.18,.34,12),'kalpak',rider,[-.05,2.4,0]);
+// rüzgârda otlar
+const N=260,grass=new T.InstancedMesh(new T.ConeGeometry(.06,.5,3),mat('paint','grass'),N);grass.receiveShadow=true;scene.add(grass);items.push({m:grass,role:'grass'});
+const gp=[];for(let i=0;i<N;i++){let x,z;do{x=(Math.random()-.5)*30;z=(Math.random()-.5)*30}while(Math.hypot(x,z)<2.8||Math.hypot(x,z)>15);gp.push([x,z,Math.random()*6])}
+const dm=new T.Object3D();
+// ışıklar
+const hemi=new T.HemisphereLight(0xdfe9ff,0x4a3a28,.7),sun=new T.DirectionalLight(0xfff1d6,1.1);sun.position.set(8,12,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});scene.add(hemi,sun);
+function setStyle(s){for(const it of items)it.m.material=mat(s,it.role);
+for(const o of outlines){o.visible=s!=='real';o.material=OL[s]||OL.paint;o.scale.setScalar(s==='felt'?1.03:1.045)}
+scene.background=skies[s];
+const real=s==='real';R.shadowMap.enabled=s!=='felt';sun.castShadow=s!=='felt';
+R.toneMapping=real?T.ACESFilmicToneMapping:T.NoToneMapping;R.toneMappingExposure=1.1;
+hemi.intensity=real?.7:.45;sun.intensity=real?1.3:1;
+scene.fog=s==='real'?new T.Fog(0xdfe9ef,25,80):s==='paint'?new T.Fog(0xf2c98f,30,85):null;
+for(const m of Object.values(cache))m.needsUpdate=true;
+document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===s));showInfo(s)}
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setStyle(b.dataset.s)});
+setStyle('paint');
+// kamera: sürükle, 2 sn sonra kendiliğinden dön
+let ang=.5,drag=null,last=-1e9;
+stage.addEventListener('pointerdown',e=>{drag=e.clientX;last=performance.now();stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(drag===null)return;ang-=(e.clientX-drag)*.006;drag=e.clientX;last=performance.now()});
+const up=()=>{drag=null;last=performance.now()};stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro.observe(stage);
+const fpsEl=document.getElementById('fps');let fc=0,ft=performance.now(),prev=performance.now();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-prev)/1000);prev=now;const t=now/1000;
+if(drag===null&&now-last>2000&&!still)ang+=dt*.12;
+cam.position.set(Math.sin(ang)*11,4.2,Math.cos(ang)*11);cam.lookAt(0,1.3,0);
+for(let i=0;i<N;i++){const [x,z,ph]=gp[i];dm.position.set(x,.25,z);dm.rotation.set(0,0,still?0:Math.sin(t*2.2+x*.4+ph*.2)*.28);dm.updateMatrix();grass.setMatrixAt(i,dm.matrix)}grass.instanceMatrix.needsUpdate=true;
+rider.position.y=still?0:Math.sin(t*1.5)*.02;
+R.render(scene,cam);fc++;if(now-ft>500){fpsEl.textContent=Math.round(fc*1000/(now-ft))+' FPS';fc=0;ft=now}}
+requestAnimationFrame(loop);
+}}
+</script>
+</body>
+</html>
