@@ -4,6 +4,7 @@ import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
 import { Savas } from './savas';
 import { Savunma } from './savunma';
+import { Yagmaci } from './dusman';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -69,6 +70,9 @@ export class Oyuncu {
   bekleyenDokunus: number[] = [];
   readonly savas: Savas;
   readonly savunma: Savunma;
+  readonly yagmacilar: Yagmaci[];
+  private olumSure = 0; // >0: düştü, karartma sürüyor
+  private karartma: HTMLDivElement;
 
   constructor(
     private govde: THREE.Group,
@@ -90,6 +94,16 @@ export class Oyuncu {
     this.savas = new Savas(sahne, carpismalar, kamera);
     this.savunma = new Savunma(sahne, carpismalar, this.savas, kamera);
     this.govde.rotation.order = 'YXZ'; // yuvarlanmada öne takla
+    // 7.4a: ilk düşman, yaya at yağmacısı. Başlangıçta sağda, ~11 m ötede.
+    this.yagmacilar = [new Yagmaci('yağmacı', { x: -11, z: 2 }, sahne, carpismalar, this.savas, this.savunma, kamera)];
+    this.karartma = document.createElement('div');
+    Object.assign(this.karartma.style, {
+      position: 'fixed', inset: '0', background: '#000', opacity: '0', pointerEvents: 'none', zIndex: '1',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#efe4cc', font: '700 22px system-ui,sans-serif',
+    });
+    this.karartma.textContent = 'Manas yere düştü…';
+    document.body.appendChild(this.karartma);
+    this.savunma.olunce = () => { this.olumSure = 2; };
   }
 
   /** Kayıt için: kapsülün yeri ve yönü. */
@@ -104,6 +118,15 @@ export class Oyuncu {
     this.kamYaw = k.yon + Math.PI;
     this.hiz.set(0, 0, 0);
     this.ilkKare = true;
+  }
+
+  /** Düşünce ya da panelden: başlangıca dön, can ve tulum dolu, düşmanlar başta. */
+  yenidenBasla(): void {
+    this.olumSure = 0;
+    this.karartma.style.opacity = '0';
+    this.konumKoy({ x: 0, z: 3, yon: 0 });
+    this.savunma.yenile();
+    for (const y of this.yagmacilar) y.sifirla();
   }
 
   /** Panel satırı. */
@@ -145,9 +168,19 @@ export class Oyuncu {
       return;
     }
 
-    // 7.3: saldıran kukla; darbe alınırsa geri itilir.
-    const itme = this.savunma.guncelle(dt, this.govde.position, k.basiliMi('savustur'));
+    // 7.3–7.4a: saldıranlar; darbe alınırsa geri itilir.
+    this.savunma.guncelle(dt, this.govde.position, k.basiliMi('savustur'));
+    for (const y of this.yagmacilar) y.guncelle(dt, this.govde.position);
+    const itme = this.savunma.itmeAl();
     if (itme) { this.itme.copy(itme); this.kacinSure = 0; }
+    if (this.olumSure > 0) {
+      // Düştü: karar, sonra başa dön (manasçının sözü ara sahnelerle gelecek, Karar #18).
+      this.olumSure -= dt;
+      this.karartma.style.opacity = String(Math.min(1, (2 - this.olumSure) * 1.5));
+      if (this.olumSure <= 0) this.yenidenBasla();
+      this.kameraGuncelle(dt);
+      return;
+    }
     this.koruyor = k.basiliMi('savustur') !== null && performance.now() - (k.basiliMi('savustur') ?? 0) > 150;
 
     const once = this.govde.position.clone();

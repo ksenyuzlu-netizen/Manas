@@ -21,7 +21,12 @@ const SENDELE = 2.0; // sn (4.2: 2–3 sn)
 const GEC_TOLERANS = 50; // ms: darbeden hemen sonraki basış da sayılır (dokunma gecikmesi)
 
 type Durum = 'bekle' | 'uyari' | 'savur' | 'toparlan' | 'sendele';
-type Sonuc = 'savuşturdun' | 'korundun' | 'kaçtın' | 'darbe aldın';
+export type Sonuc = 'savuşturdun' | 'korundun' | 'kaçtın' | 'darbe aldın';
+
+const CAN_EN = 100;
+const KIMIZ_YUDUM = 3; // 4.2
+const KIMIZ_CAN = CAN_EN / 3;
+const KUKLA_HASAR = 15;
 
 export interface Kacinma { tur: 'adim' | 'yuvarlanma'; sure: number; mesafe: number }
 
@@ -60,6 +65,17 @@ export class Savunma {
   private kacinTur: 'adim' | 'yuvarlanma' = 'adim';
   private dokunulmazBitis = -Infinity;
   private sonSavustur = -Infinity;
+  private savusturBasili: number | null = null;
+  private bekleyenItme: THREE.Vector3 | null = null;
+
+  /** Oyuncunun canı ve kımız tulumu (4.2, Karar #48). */
+  can = CAN_EN;
+  readonly canEn = CAN_EN;
+  kimiz = KIMIZ_YUDUM;
+  readonly kimizEn = KIMIZ_YUDUM;
+  private canHedef = CAN_EN; // kımız canı yavaşça doldurur
+  /** Can bitince main.ts bağlar. */
+  olunce: () => void = () => {};
 
   private sayac: Record<Sonuc, number> = { savuşturdun: 0, korundun: 0, kaçtın: 0, 'darbe aldın': 0 };
   private son = '—';
@@ -68,7 +84,8 @@ export class Savunma {
 
   constructor(sahne: THREE.Scene, carpismalar: Carpisma[], private savas: Savas, private kamera: THREE.Camera) {
     this.kukla = new Kukla('saldıran kukla', EV.x, EV.z, sahne, carpismalar, 0xa8322a, false);
-    savas.kuklalar.push(this.kukla); // hedef seçilebilir ve vurulabilir
+    savas.kuklalar.push(this.kukla); // sallanması güncellenir
+    savas.hedefler.push(this.kukla); // hedef seçilebilir ve vurulabilir
 
     // Sopa: sağ omuzda döner.
     const sopa = new THREE.Mesh(
@@ -109,7 +126,7 @@ export class Savunma {
 
   durumSatiri(): string {
     const c = this.sayac;
-    return `Savunma: savuşturma ${c['savuşturdun']} · korunma ${c['korundun']} · kaçış ${c['kaçtın']} · darbe ${c['darbe aldın']} · son: ${this.son}`;
+    return `Can ${Math.round(this.can)}/${CAN_EN} · kımız ${this.kimiz}/${KIMIZ_YUDUM} · Savunma: savuşturma ${c['savuşturdun']} · korunma ${c['korundun']} · kaçış ${c['kaçtın']} · darbe ${c['darbe aldın']} · son: ${this.son}`;
   }
 
   /** Kaçın tuşu: ilk dokunuş yana adım; çift dokunuş adımı yuvarlanmaya çevirir. */
@@ -130,15 +147,37 @@ export class Savunma {
     this.sonSavustur = an;
   }
 
-  /** Her kare. Darbe alınırsa oyuncuyu iten yön (m/sn) döner. */
-  guncelle(dt: number, oyuncu: THREE.Vector3, savusturBasili: number | null): THREE.Vector3 | null {
+  /** Kımız iç: canın üçte biri, yarım saniyede dolar. Can doluysa ya da tulum boşsa içilmez. */
+  kimizIc(): boolean {
+    if (this.kimiz <= 0 || this.canHedef >= CAN_EN || this.can <= 0) return false;
+    this.kimiz--;
+    this.canHedef = Math.min(CAN_EN, this.canHedef + KIMIZ_CAN);
+    this.yaziGoster('Kımız', '#f4f1ea');
+    return true;
+  }
+
+  /** Yeni başlangıç: can ve tulum dolu. */
+  yenile(): void {
+    this.can = this.canHedef = CAN_EN;
+    this.kimiz = KIMIZ_YUDUM;
+  }
+
+  /** Bu kare biriken itme (m/sn); okununca sıfırlanır. */
+  itmeAl(): THREE.Vector3 | null {
+    const i = this.bekleyenItme;
+    this.bekleyenItme = null;
+    return i;
+  }
+
+  /** Her kare, düşmanlardan önce. */
+  guncelle(dt: number, oyuncu: THREE.Vector3, savusturBasili: number | null): void {
+    this.savusturBasili = savusturBasili;
+    if (this.canHedef > this.can) this.can = Math.min(this.canHedef, this.can + (KIMIZ_CAN / 0.5) * dt);
     const k = this.kukla.konum;
     const dx = oyuncu.x - k.x;
     const dz = oyuncu.z - k.z;
     const uzak = Math.hypot(dx, dz);
     const oyuncuYon = Math.atan2(dx, dz);
-    let itme: THREE.Vector3 | null = null;
-
     // Oyuncuya dön (savururken dönmez).
     if (this.durum === 'bekle' || this.durum === 'uyari' || this.durum === 'toparlan') {
       this.bakis += aciFark(oyuncuYon, this.bakis) * Math.min(1, (this.durum === 'uyari' ? 3 : 5) * dt);
@@ -162,7 +201,7 @@ export class Savunma {
         const p = Math.min(1, this.t / ayar.uyariSure);
         this.kol.rotation.x = THREE.MathUtils.lerp(0.2, 2.6, 1 - (1 - p) * (1 - p)); // geri kaldır
         if (this.t >= ayar.uyariSure) {
-          itme = this.darbe(uzak, oyuncuYon, savusturBasili);
+          this.kuklaDarbesi(uzak, oyuncuYon);
           if (this.durum === 'uyari') { this.durum = 'savur'; this.t = 0; }
         }
         break;
@@ -184,7 +223,6 @@ export class Savunma {
     }
     this.isaretGuncelle();
     this.efektGuncelle(dt);
-    return itme;
   }
 
   /** Hedefe doğru, durma uzaklığına kadar, evden çok uzaklaşmadan kayar (sekerek). */
@@ -215,52 +253,67 @@ export class Savunma {
     this.kol.rotation.x += (hedef - this.kol.rotation.x) * Math.min(1, 8 * dt);
   }
 
-  /** Darbe anı: kaçış (dokunulmazlık) → savuşturma (yalnız beyaz) → korunma (yalnız beyaz) → darbe. */
-  private darbe(uzak: number, oyuncuYon: number, savusturBasili: number | null): THREE.Vector3 | null {
+  private kuklaDarbesi(uzak: number, oyuncuYon: number): void {
+    const sonuc = this.coz(this.kirmizi, uzak, oyuncuYon, this.bakis, KUKLA_HASAR, 'kukla');
+    if (sonuc === 'savuşturdun') {
+      this.kukla.vurul(new THREE.Vector2(-Math.sin(oyuncuYon), -Math.cos(oyuncuYon)), 2); // geriye sendeler
+      this.durum = 'sendele';
+      this.t = 0;
+    }
+  }
+
+  /**
+   * Bir saldırının sonucu (her saldıran için ortak): menzil dışı → boşa; dokunulmazlık → kaçış;
+   * savuşturma (yalnız beyaz) → korunma (yalnız beyaz) → darbe (can azalır).
+   * oyuncuYon: saldırandan oyuncuya yön; bakis: saldıranın baktığı yön. Sonuç null = boşa gitti.
+   */
+  coz(kirmizi: boolean, uzak: number, oyuncuYon: number, bakis: number, hasar: number, kim: string, menzil = VURUS_MENZIL): Sonuc | null {
     const simdi = performance.now();
-    if (uzak > VURUS_MENZIL || Math.abs(aciFark(oyuncuYon, this.bakis)) > VURUS_ACI) {
-      this.son = `${this.kirmizi ? 'kırmızı' : 'beyaz'} saldırı boşa gitti`;
+    const renk = kirmizi ? 'kırmızı' : 'beyaz';
+    if (uzak > menzil || Math.abs(aciFark(oyuncuYon, bakis)) > VURUS_ACI) {
+      this.son = `${kim}: ${renk} saldırı boşa gitti`;
       return null;
     }
     let sonuc: Sonuc;
     if (simdi <= this.dokunulmazBitis) sonuc = 'kaçtın';
-    else if (!this.kirmizi && this.sonSavustur >= simdi - ayar.savusturPencere * 1000 && this.sonSavustur <= simdi + GEC_TOLERANS) sonuc = 'savuşturdun';
-    else if (!this.kirmizi && savusturBasili !== null) sonuc = 'korundun';
+    else if (!kirmizi && this.sonSavustur >= simdi - ayar.savusturPencere * 1000 && this.sonSavustur <= simdi + GEC_TOLERANS) sonuc = 'savuşturdun';
+    else if (!kirmizi && this.savusturBasili !== null) sonuc = 'korundun';
     else sonuc = 'darbe aldın';
 
     this.sayac[sonuc]++;
     const fark = this.sonSavustur > -Infinity ? Math.round(simdi - this.sonSavustur) : null;
-    this.son = `${this.kirmizi ? 'kırmızı' : 'beyaz'} → ${sonuc}${fark !== null && fark < 1500 ? ` (savuştur ${fark} ms önce)` : ''}`;
+    this.son = `${kim}: ${renk} → ${sonuc}${fark !== null && fark < 1500 ? ` (savuştur ${fark} ms önce)` : ''}`;
     const itmeYon = new THREE.Vector3(Math.sin(oyuncuYon), 0, Math.cos(oyuncuYon));
 
     if (sonuc === 'savuşturdun') {
       this.yaziGoster('Savuşturdun!', '#ffffff');
       savusturmaSesi();
       this.savas.etki(0.12, 0.35);
-      this.kukla.vurul(new THREE.Vector2(-itmeYon.x, -itmeYon.z), 2); // geriye sendeler
-      this.durum = 'sendele';
-      this.t = 0;
-      return null;
-    }
-    if (sonuc === 'korundun') {
+    } else if (sonuc === 'korundun') {
       this.yaziGoster('Korundun', '#efe4cc');
       korunmaSesi();
       this.savas.etki(0.05, 0.25);
-      return itmeYon.multiplyScalar(2); // ~0,2 m
-    }
-    if (sonuc === 'kaçtın') {
+      this.bekleyenItme = itmeYon.multiplyScalar(2); // ~0,2 m
+    } else if (sonuc === 'kaçtın') {
       this.yaziGoster('Kaçtın', '#9fd0ff');
-      return null;
+    } else {
+      this.yaziGoster('Darbe!', '#ff7a6b');
+      this.kizilOpak = 1;
+      vurusSesi(2);
+      this.savas.etki(0.08, 0.6);
+      this.bekleyenItme = itmeYon.multiplyScalar(5); // ~0,5 m
+      this.can = Math.max(0, this.can - hasar);
+      this.canHedef = Math.min(this.canHedef, this.can);
+      if (this.can <= 0) this.olunce();
     }
-    this.yaziGoster('Darbe!', '#ff7a6b');
-    this.kizilOpak = 1;
-    vurusSesi(2);
-    this.savas.etki(0.08, 0.6);
-    return itmeYon.multiplyScalar(5); // ~0,5 m
+    return sonuc;
   }
 
   private yaziOpak = 0;
   private kizilOpak = 0;
+
+  /** Ekranda kısa yazı (başka modüller için). */
+  metin(metin: string, renk: string): void { this.yaziGoster(metin, renk); }
 
   private yaziGoster(metin: string, renk: string): void {
     this.yazi.textContent = metin;
@@ -283,7 +336,7 @@ export class Savunma {
     const p = Math.min(1, this.t / ayar.uyariSure);
     const isaret = this.kirmizi ? this.kirmiziIsaret : this.beyaz;
     const k = this.kukla.konum;
-    isaret.position.set(k.x, 2.45, k.z);
+    isaret.position.set(k.x, 2.75, k.z); // hedef işaretinin üstünde
     isaret.quaternion.copy(this.kamera.quaternion);
     // Darbeye yaklaştıkça büyür; son anda parlar.
     isaret.scale.setScalar(0.7 + 0.6 * p + (p > 0.85 ? 0.25 : 0));

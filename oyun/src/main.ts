@@ -7,6 +7,7 @@ import { Oyuncu } from './oyuncu';
 import { Kayitci, yeniKayit, type Kayit } from './kayit';
 import { ayarBolumu, ayarSatiri } from './ayarlar';
 import { sesHazirla } from './ses';
+import { Hud } from './hud';
 
 const tuval = document.getElementById('tuval') as HTMLCanvasElement;
 const ipucu = document.getElementById('ipucu') as HTMLDivElement;
@@ -47,8 +48,11 @@ const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar);
 gosterge.bolumEkle(ayarBolumu([
   { ad: 'Dövüş modu', al: () => oyuncu.dovus, koy: (a) => (oyuncu.dovus = a) },
   { ad: 'Saldıran kukla', al: () => oyuncu.savunma.acik, koy: (a) => (oyuncu.savunma.acik = a) },
+  { ad: 'Yağmacıyı yeniden getir', eylem: () => { for (const y of oyuncu.yagmacilar) y.sifirla(); } },
+  { ad: 'Canı doldur', eylem: () => oyuncu.savunma.yenile() },
 ]));
-gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), ayarSatiri()];
+const hud = new Hud(oyuncu.savunma);
+gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), ayarSatiri()];
 sesHazirla();
 const saat = new THREE.Clock();
 
@@ -82,7 +86,7 @@ gosterge.yeniOyun = () => {
   void (async () => {
     await kayitci.sifirla();
     kayit = yeniKayit();
-    oyuncu.konumKoy(kayit.deneme);
+    oyuncu.yenidenBasla();
     oturumBasi = performance.now();
   })();
 };
@@ -90,6 +94,7 @@ gosterge.yeniOyun = () => {
 function dongu(): void {
   const dt = Math.min(saat.getDelta(), 0.1);
   oyuncu.guncelle(dt, kontrol);
+  hud.guncelle();
   gunes.target.position.copy(manas.position);
   gunes.position.set(manas.position.x + 10, 14, manas.position.z + 6);
 

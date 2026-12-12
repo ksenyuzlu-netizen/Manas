@@ -197,7 +197,7 @@ export class Kontrol {
       'touchstart',
       (e) => {
         const hedef = e.target as Element | null;
-        if (hedef?.closest('#panel, #yeni, #bilgi')) return;
+        if (hedef?.closest('#panel, #yeni, #bilgi, #hud')) return;
         const t = e.touches[e.touches.length - 1];
         if (t && t.clientX > KENAR_PAYI && t.clientX < window.innerWidth - KENAR_PAYI) e.preventDefault();
       },

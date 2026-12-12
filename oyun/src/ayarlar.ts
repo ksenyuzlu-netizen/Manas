@@ -37,6 +37,11 @@ export const AYAR_TANIMLARI = {
   yuvarlanmaDokunulmaz: { ad: 'Yuvarlanma dokunulmazlığı', min: 0.1, max: 0.8, adim: 0.02, varsayilan: 0.4, birim: 'sn' },
   ciftDokunma: { ad: 'Çift dokunma aralığı', min: 0.15, max: 0.5, adim: 0.01, varsayilan: 0.3, birim: 'sn' },
   uyariSure: { ad: 'Uyarı → darbe süresi', min: 0.3, max: 1.2, adim: 0.05, varsayilan: 0.7, birim: 'sn' },
+  // Adım 7.4a (Karar #48)
+  hasarHafif: { ad: 'Hafif vuruş hasarı (ağır ×2,5)', min: 2, max: 40, adim: 1, varsayilan: 10, birim: '' },
+  yagmaciCan: { ad: 'Yağmacı canı', min: 10, max: 200, adim: 5, varsayilan: 60, birim: '' },
+  yagmaciDenge: { ad: 'Yağmacı dengesi', min: 10, max: 120, adim: 5, varsayilan: 40, birim: '' },
+  yagmaciHasar: { ad: 'Yağmacı vuruş hasarı', min: 0, max: 50, adim: 1, varsayilan: 12, birim: '' },
   ses: { ad: 'Ses', min: 0, max: 1, adim: 0.05, varsayilan: 0.8, birim: '' },
 } satisfies Record<string, AyarTanimi>;
 
@@ -90,19 +95,23 @@ export function ayarSatiri(): string {
 }
 
 /** Sürgü bölümü; dövüş modu düğmesi de burada. */
-export interface Anahtar { ad: string; al: () => boolean; koy: (a: boolean) => void }
+export interface Anahtar { ad: string; al?: () => boolean; koy?: (a: boolean) => void; eylem?: () => void }
 
 export function ayarBolumu(anahtarlar: Anahtar[]): HTMLElement {
   const bolum = document.createElement('details');
   bolum.open = true;
-  bolum.innerHTML = '<summary>Hareket, kamera, vuruş ve savunma ayarları (7.1–7.3)</summary>';
+  bolum.innerHTML = '<summary>Hareket, kamera, vuruş, savunma ve düşman ayarları (7.1–7.4)</summary>';
 
   const dugmeler = document.createElement('div');
   dugmeler.className = 'dugmeler';
   const anahtarDugmeleri = anahtarlar.map((a) => {
     const d = document.createElement('button');
-    const yaz = () => (d.textContent = `${a.ad}: ${a.al() ? 'AÇIK' : 'kapalı'}`);
-    d.addEventListener('click', () => { a.koy(!a.al()); yaz(); });
+    const yaz = () => (d.textContent = a.al ? `${a.ad}: ${a.al() ? 'AÇIK' : 'kapalı'}` : a.ad);
+    d.addEventListener('click', () => {
+      if (a.eylem) a.eylem();
+      else if (a.al && a.koy) a.koy(!a.al());
+      yaz();
+    });
     yaz();
     return d;
   });
