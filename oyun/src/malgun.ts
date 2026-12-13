@@ -7,6 +7,7 @@ import type { Yagmaci } from './dusman';
 import { yildiz } from './kurt';
 import { cinSesi, derinSes, savurusSesi, kalkanKirildiSesi, ulumaSesi } from './ses';
 import { uyariOklari } from './uyariOklari';
+import { PatronCubugu } from './patronCubugu';
 
 // Adım 7.6a (Karar #55): Malgun, dış Beejin kapısının tek gözlü dev bekçisi (3.4, 4.4).
 // Destan (Karalayev, K): önce kırk gözcü yenilir (L.61580–61610); mızrak ve kılıç işlemez, zayıf yeri tek gözü
@@ -79,9 +80,7 @@ export class Malgun implements Hedef {
   private beyaz: THREE.Group;
   private kirmiziIsaret: THREE.Mesh;
   private halka: THREE.Mesh; // yere vurma alanı (kırmızı)
-  private cubukKutu: HTMLDivElement;
-  private cubukDolgu: HTMLDivElement;
-  private cubukYazi: HTMLDivElement;
+  private cubuk = new PatronCubugu();
   /** Son vuruşta (Almambet) çağrılır: ara sahne yer tutucusu. */
   bitince: (() => void) | null = null;
 
@@ -151,27 +150,6 @@ export class Malgun implements Hedef {
     this.beyaz.visible = this.kirmiziIsaret.visible = this.halka.visible = false;
     sahne.add(this.grup, this.beyaz, this.kirmiziIsaret, this.halka);
 
-    // Patron can çubuğu (4.4): ekranın üstünde, adıyla; aşama çizgileri %66 ve %33.
-    this.cubukKutu = document.createElement('div');
-    Object.assign(this.cubukKutu.style, {
-      position: 'fixed', top: '44px', left: '50%', transform: 'translateX(-50%)', width: '46vw', zIndex: '2',
-      pointerEvents: 'none', display: 'none', font: '700 13px system-ui,sans-serif', color: '#efe4cc', textAlign: 'center',
-      textShadow: '0 1px 2px #000',
-    });
-    this.cubukYazi = document.createElement('div');
-    this.cubukYazi.textContent = 'Malgun';
-    const zemin = document.createElement('div');
-    Object.assign(zemin.style, { position: 'relative', height: '9px', marginTop: '3px', background: 'rgba(0,0,0,.55)', border: '1px solid rgba(239,228,204,.5)', borderRadius: '2px' });
-    this.cubukDolgu = document.createElement('div');
-    Object.assign(this.cubukDolgu.style, { height: '100%', width: '100%', background: '#b8322a', transition: 'width .15s' });
-    zemin.appendChild(this.cubukDolgu);
-    for (const o of [66, 33]) {
-      const c = document.createElement('div');
-      Object.assign(c.style, { position: 'absolute', top: '-2px', bottom: '-2px', left: `${o}%`, width: '2px', background: 'rgba(239,228,204,.8)' });
-      zemin.appendChild(c);
-    }
-    this.cubukKutu.append(this.cubukYazi, zemin);
-    document.body.appendChild(this.cubukKutu);
 
     this.carp = { tur: 'daire', x: ev.x, z: ev.z, r: 1.1 };
     carpismalar.push(this.carp);
@@ -505,10 +483,6 @@ export class Malgun implements Hedef {
     }
     // Patron çubuğu.
     const goster = this.savasta(oyuncu);
-    this.cubukKutu.style.display = goster ? 'block' : 'none';
-    if (goster) {
-      this.cubukDolgu.style.width = `${(this.can / CAN) * 100}%`;
-      this.cubukYazi.textContent = `Malgun · Aşama ${this.asama}`;
-    }
+    this.cubuk.goster(goster, `Malgun · Aşama ${this.asama}`, this.can / CAN);
   }
 }

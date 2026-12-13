@@ -10,6 +10,7 @@ import { Gozcu } from './gozcu';
 import { Kalkanli } from './kalkanli';
 import { Uzakci } from './uzakci';
 import { Malgun } from './malgun';
+import { Kocacas } from './kocacas';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -84,6 +85,7 @@ export class Oyuncu {
   readonly uzakcilar: Uzakci[] = [];
   readonly malgunKorumalari: Yagmaci[] = [];
   readonly malgun: Malgun;
+  readonly kocacas: Kocacas;
   /** 7.5b: uzun otta kendiliğinden eğilir (4.1); gözcüler daha zor görür. */
   gizli = false;
   private gizliYazi: HTMLDivElement;
@@ -142,6 +144,8 @@ export class Oyuncu {
       this.yagmacilar.push(y);
     }
     this.malgun = new Malgun({ x: -30, z: 28 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.malgunKorumalari);
+    // 7.6b: Kocacaş arenası (sol önde, sur boyu; giriş 25, 18).
+    this.kocacas = new Kocacas(sahne, carpismalar, engeller, this.savas, this.savunma, kamera);
     this.gizliYazi = document.createElement('div');
     this.gizliYazi.id = 'gizli';
     this.gizliYazi.textContent = 'Gizlisin';
@@ -180,9 +184,14 @@ export class Oyuncu {
       this.konumKoy({ x: -30, z: 16, yon: 0 });
       this.malgun.asamadanDevam();
       for (const y of this.yagmacilar) if (!this.malgunKorumalari.includes(y)) y.sifirla();
+    } else if (this.kocacas.asama >= 2 && this.kocacas.canli) {
+      this.konumKoy({ x: 25, z: 18, yon: 0 });
+      this.kocacas.asamadanDevam();
+      for (const y of this.yagmacilar) y.sifirla();
     } else {
       this.konumKoy({ x: 0, z: 3, yon: 0 });
       this.malgun.sifirla();
+      this.kocacas.sifirla();
       for (const y of this.yagmacilar) y.sifirla();
     }
     this.suru.sifirla();
@@ -238,6 +247,7 @@ export class Oyuncu {
     for (const k of this.kalkanlilar) k.guncelle(dt, this.govde.position);
     for (const u of this.uzakcilar) u.guncelle(dt, this.govde.position);
     this.malgun.guncelle(dt, this.govde.position);
+    this.kocacas.guncelle(dt, this.govde.position, sersem ? null : k.basiliMi('guc'));
     {
       const p = this.govde.position;
       this.gizli = this.otlar.some((o) => p.x > o.x1 && p.x < o.x2 && p.z > o.z1 && p.z < o.z2);
