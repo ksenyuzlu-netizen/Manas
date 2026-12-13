@@ -51,6 +51,8 @@ export interface Hedef {
   readonly tutamak: THREE.Object3D;
   /** Ölüyse hedef alınmaz, vurulmaz. */
   readonly canli: boolean;
+  /** 7.6c: görünmezken hedef alınmaz (Albarstı). */
+  readonly gorunmez?: boolean;
   /** Dengesi bitmiş, sendeliyor: Vuruş'a dokununca bitirici (4.1). */
   readonly bitirilebilir: boolean;
   /** agir: basılı tutulan ağır vuruş (7.5c: kalkanı ağır vuruş kırar). 'kalkan' dönerse vuruş kalkana geldi, hasar yok. */
@@ -241,7 +243,7 @@ export class Savas {
 
     for (const d of dokunuslar) this.dokunarakSec(d);
     // Ölen (ya da kaçan) hedef hemen bırakılır, dokunarak seçilmiş olsa bile; sıradaki canlı düşman seçilir.
-    if (this.hedef && !this.hedef.canli) { this.hedef = null; this.dokunarakSecildi = false; }
+    if (this.hedef && (!this.hedef.canli || this.hedef.gorunmez)) { this.hedef = null; this.dokunarakSecildi = false; }
     if (!this.saldiri || !this.hedef) this.hedefSec(konum, yon, istekYon);
     // Zincirin ortasında hedef öldüyse bu vuruş cesede atılmaz: olduğu yöne biter.
     if (this.saldiri?.hedef && !this.saldiri.hedef.canli) { this.saldiri.hedef = null; this.saldiri.serbestYon = yon; }
@@ -315,7 +317,7 @@ export class Savas {
     const bakis = istekYon ? Math.atan2(istekYon.x, istekYon.z) : yon;
     if (this.hedef && !this.hedef.canli) this.hedef = null;
     const puan = (k: Hedef): number | null => {
-      if (!k.canli) return null;
+      if (!k.canli || k.gorunmez) return null;
       const d = this.yatayUzaklik(konum, k);
       if (d > HEDEF_MENZIL) return null;
       const a = Math.abs(aciFark(Math.atan2(k.konum.x - konum.x, k.konum.z - konum.z), bakis));
@@ -337,7 +339,7 @@ export class Savas {
   private dokunarakSec(d: { x: number; y: number }): void {
     const n = new THREE.Vector2((d.x / window.innerWidth) * 2 - 1, -(d.y / window.innerHeight) * 2 + 1);
     this.isin.setFromCamera(n, this.kamera);
-    const canlilar = this.hedefler.filter((h) => h.canli);
+    const canlilar = this.hedefler.filter((h) => h.canli && !h.gorunmez);
     const vur = this.isin.intersectObjects(canlilar.map((k) => k.tutamak), false)[0];
     if (!vur) return;
     const k = canlilar.find((x) => x.tutamak === vur.object) ?? null;

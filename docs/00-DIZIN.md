@@ -25,7 +25,7 @@ Bütün belgeleri okuma. Soruna bak, yalnız o dosyayı (ve gerekirse "Kısa öz
 ## Karakterler (`docs/karakterler/`): 3.1 liste · 3.2 kimlik kartları · 3.3 düşmanlar · 3.4 patronlar · 3.5 silah ve güçler
 ## Oynanış (`docs/oynanis/`): 4.1 hareket · 4.2 dövüş kuralları · 4.3 düşman davranışı · 4.4 patron evreleri · 4.5 yoldaş · 4.6 kontroller · 4.7 kamera · 4.8 ilerleme
 ## Görsel (`docs/gorsel/`): 5.1 stil · 5.1b sinema havası · 5.2 renkler · 5.3 karakter oranları · 5.4 stil kuralları (sanat el kitabı)
-## Teknik (`docs/teknik/`): 6.1 iskelet · 6.3 performans · 6.4 dokunmatik · 6.5 kayıt · 7.1 hareket/kamera · 7.2 vuruş/hedefleme · 7.3 kaçınma/savuşturma/korunma göstergesi · 7.4a yağmacı · 7.5a kurtlar · 7.5b gözcüler · 7.5c kalkanlı · 7.5d okçu/tüfekçi · 7.6a Malgun · 7.6b Kocacaş
+## Teknik (`docs/teknik/`): 6.1 iskelet · 6.3 performans · 6.4 dokunmatik · 6.5 kayıt · 7.1 hareket/kamera · 7.2 vuruş/hedefleme · 7.3 kaçınma/savuşturma/korunma göstergesi · 7.4a yağmacı · 7.5a kurtlar · 7.5b gözcüler · 7.5c kalkanlı · 7.5d okçu/tüfekçi · 7.6a Malgun · 7.6b Kocacaş · 7.6c Albarstı
 
 ## Kod (`oyun/src/`)
 | Ne | Dosya |
@@ -35,7 +35,7 @@ Bütün belgeleri okuma. Soruna bak, yalnız o dosyayı (ve gerekirse "Kısa öz
 | Savunma, can, korunma göstergesi | savunma.ts |
 | Yağmacı, saldırı hakkı, can çubuğu | dusman.ts |
 | Kurt · gözcü · kalkanlı · okçu/tüfekçi | kurt.ts · gozcu.ts · kalkanli.ts · uzakci.ts |
-| Patronlar: Malgun · Kocacaş · ortak can çubuğu | malgun.ts · kocacas.ts · patronCubugu.ts |
+| Patronlar: Malgun · Kocacaş · Albarstı · ortak can çubuğu | malgun.ts · kocacas.ts · albarsti.ts · patronCubugu.ts |
 | Deneme alanı (duvar, ot) | sahne.ts |
 | Ayar kaydırıcıları · ses · kenar okları | ayarlar.ts · ses.ts · uyariOklari.ts |
 | Panel, sürüm, deneme düğmeleri | main.ts |

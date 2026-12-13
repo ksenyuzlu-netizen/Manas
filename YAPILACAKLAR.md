@@ -3,13 +3,12 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Adım 7.6 Boss'lar: Malgun ✅, Kocacaş ✅. Sırada 7.6c Albarstı (araştırma ve öneri).
+- Adım 7.6 Boss'lar: Malgun ✅, Kocacaş ✅, Albarstı ✅ (kızıl tilki at sistemiyle). Sırada 7.7 Kut gücü ve yoldaş (araştırma ve öneri).
 
 ## ⏭️ Sırada
-1. 7.6c Albarstı (kızıl tilki at sistemi gelince)
-2. 7.7 Kut gücü ve yoldaş (Almambet'in "Arkanda!" uyarısı, Kut göstergesi)
-3. 7.8 İlk zorluk ayarı
-4. 🔒 Aşama 7 onay kapısı: iPhone denemesi (aşağıdaki liste)
+1. 7.7 Kut gücü ve yoldaş (Almambet'in "Arkanda!" uyarısı, Kut göstergesi)
+2. 7.8 İlk zorluk ayarı
+3. 🔒 Aşama 7 onay kapısı: iPhone denemesi (aşağıdaki liste)
 
 ## 📱 iPhone'da denenecekler (Aşama 7 kapısı)
 - [ ] Hedefleme ve sesler (7.2)
@@ -19,6 +18,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - [ ] Ekran kenarı uyarı okları
 - [ ] Malgun (7.6a): panel → "Malgun arenasına git"
 - [ ] Kocacaş (7.6b): panel → "Kocacaş arenasına git"; sonda Güç'e basılı tut
+- [ ] Albarstı (7.6c): panel → "Albarstı geçidine git"; Güç = Akşumkar
 - [ ] Kurtlar (7.5a), gözcüler ve gizlenme (7.5b), kalkanlı (7.5c), okçu ve tüfekçi (7.5d)
 
 ## ❓ Kullanıcıdan beklenenler
@@ -26,6 +26,8 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - Meshy: şimdilik bir şey gerekmiyor. Adım 8.1'de Meshy API anahtarı güvenli formla istenecek (sohbete yazılmaz) ve kredi durumu sorulacak.
 
 ## 📝 Sonraya notlar
+- Kızıl tilki patronu (at sistemi gelince)
+- Malgun'un katırla saldırısı
 - Yol bulma (düşmanlar duvara takılabiliyor)
 - Yağmacı ve kurtlar gizlenmeyi dikkate almıyor
 - Gerçek sesler (Aşama 12), titreşim (App Store sürümü)
@@ -33,6 +35,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - Yayından önce Kırgız bir danışmana gösterme (1.5)
 
 ## ✅ Son yapılanlar (eskiler YOL-HARITASI'nda)
+- 2026-12-13 7.6c Albarstı (#57)
 - 2026-12-13 7.6b Kocacaş (#56)
 - 2026-12-12 7.6a Malgun (#55)
 - 2026-12-12 Ekip, kesin kurallar, dizin ve bu pano kuruldu (#54)
