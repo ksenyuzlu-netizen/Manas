@@ -488,8 +488,8 @@ export class Oyuncu {
     this.govde.traverse((o) => {
       const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
       if (!mat) return;
-      const ister = saydam < 1;
-      if (mat.transparent !== ister) { mat.transparent = ister; mat.needsUpdate = true; } // gölgelendirici değişir
+      // Takılma düzeltmesi: transparent hep açık (kurulumda); yalnız opaklık değişir, gölgelendirici yeniden derlenmez.
+      if (!mat.transparent) { mat.transparent = true; mat.needsUpdate = true; }
       mat.opacity = saydam;
     });
 

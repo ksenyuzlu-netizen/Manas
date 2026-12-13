@@ -88,3 +88,8 @@ Altı denetim ekibi oyunu kendi tarayıcılarında oynadı, kodu ve belgeleri in
 **Karar #62:** Kullanıcı A'yı seçti. Çaputlu ardıçlar kaldırıldı, yerlerine demir kazıklı ocak közü kondu. Albarstı yanlarında saldırmıyor (denendi).
 
 **Kaçan hata (kullanıcı buldu):** Zorluk seçim ekranı iPhone'da dokunmayla seçilmiyordu. Oyunun dokunma yöneticisi dokunuşu engelliyordu (`kontrol.ts` istisna listesinde yoktu). Denetim fareyle tıklayarak yapıldığı için görülmedi. Düzeltildi; bundan sonra dokunmatik taklit zorunlu (CLAUDE.md, 06-EKIP).
+
+## Ek: takılma (iPhone geri bildirimi)
+- iPhone raporu (sürüm 81e7820): beklerken 57–60 FPS, en kötü kare 35 ms; çizim 91, üçgen 4.8k (sorun değil). "Dokunuş → kare 931 ms" ölçüm hatası değil, Vuruş basılı tutma süresini de sayıyor.
+- Bulunan neden: Three.js bu sürümde PCFSoftShadowMap'i kaldırmış, ilk karede PCF'ye çeviriyor; gölgelendiriciler savaş içinde yeniden derleniyordu. Ayrıca gizli nesneler (Çilten, buz, kar, duman) ilk göründükleri an derleniyordu; oyuncu saydamlaşınca da derleme oluyordu.
+- Düzeltme: gölge türü doğrudan PCF; açılışta gizli nesneler dahil hepsi önceden derleniyor; oyuncu malzemesi hep saydam modda, yalnız opaklık değişir. Ölçüm: savaşta yeni derleme 0.

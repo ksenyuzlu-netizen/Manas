@@ -26,7 +26,7 @@ if (!tamEkran) setTimeout(() => { ipucu.style.opacity = '0'; setTimeout(() => (i
 const renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoft bu sürümde kaldırıldı; ilk karede PCF'ye dönüp gölgelendiricileri yeniden derletiyordu (takılma)
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
 const { scene, manas, engeller, carpismalar, otlar, gunes } = sahneKur();
@@ -134,6 +134,14 @@ function dongu(): void {
   }
 }
 
+// Takılma düzeltmesi: gizli nesnelerin (Çilten, buz, kar, duman...) gölgelendiricileri ilk göründükleri
+// savaş anında derlenmesin; açılışta hepsini bir kez görünür yapıp önceden derle.
+{
+  const gizliler: THREE.Object3D[] = [];
+  scene.traverse((o) => { if (!o.visible) { gizliler.push(o); o.visible = true; } });
+  renderer.compile(scene, kamera);
+  for (const o of gizliler) o.visible = false;
+}
 renderer.setAnimationLoop(dongu);
 
 // Arka plana geçince dur, pil harcama.
@@ -144,4 +152,4 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Yalnız geliştirme sunucusunda: denemeler için oyun nesnesine erişim (yayın sürümüne girmez).
-if (import.meta.env.DEV) (window as unknown as { oyun: unknown }).oyun = oyuncu;
+if (import.meta.env.DEV) { (window as unknown as { oyun: unknown }).oyun = oyuncu; (window as unknown as { cizer: unknown }).cizer = renderer; }

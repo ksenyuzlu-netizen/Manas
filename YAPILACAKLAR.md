@@ -20,6 +20,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - [ ] Albarstı (7.6c): panel → "Albarstı geçidine git"; Güç = Akşumkar
 - [ ] Kut ve Kırk Çilten (7.7a): dövüşüp Kut'u doldur, parlayınca çubuğa dokun
 - [ ] Almambet (7.7b): bir yağmacıyı oyalıyor mu; Güç = hava taşı; ekran dışı saldırıda bağırıyor mu
+- [ ] Takılma düzeltmesi: savaşlarda takılıyor mu? Takılırsa hemen panel → "Raporu kopyala" → bana yapıştır
 - [ ] Kurtlar (7.5a), gözcüler ve gizlenme (7.5b), kalkanlı (7.5c), okçu ve tüfekçi (7.5d)
 
 ## ❓ Kullanıcıdan beklenenler
