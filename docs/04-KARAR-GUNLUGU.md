@@ -68,6 +68,7 @@
 | 63 | 2026-12-13 | **Manas görünüşü (model için):** sade savaşçı başlığı (ak kalpak değil; kalpak Manasçı'nın), kısa sakal, beyaz Akolpok (altın yaka, bakır kol, el dikişi) altında yaka ve etekte görünen ak Akkübe zırh. Silah aybalta, ayrı model. 3D yapım ekibi kuruldu. | 3D yapım ekibi raporu ([8.2](teknik/8.2-manas-model-plani.md)), K L.52478–52509, 3.2, 3.5. Kullanıcı seçti. |
 | 64 | 2026-12-13 | **Aşama 8 yetkisi:** kullanıcı yapım işini ekibe bıraktı ("bana sormana gerek yok, detaylara dikkat edin, boşa kredi harcatmayın"). Ekip ayrıntıyı karara bağlar, yaptıktan sonra kısa rapor verir; kredi yalnız kontrol sonrası, tek seferde. Manas modeli 8 hareketle oyuna girdi. | Kullanıcı isteği; [8.2](teknik/8.2-manas-model-plani.md). |
 | 65 | 2026-12-13 | **İş denklemi:** uzman sor → uzman karar → yap → uzman denetim → uzman onayı → oyuna koy → dene → kullanıcıya sun. Uzmana danışılmadan iş yapılmaz; onaylanmayan şey kullanıcıya sunulmaz. | Kullanıcı isteği (aybalta tutuşu uzmansız ayarlanınca); [Kural A.6](05-KESIN-KURALLAR.md). |
+| 66 | 2026-12-13 | **Kural koyma yetkisi:** kullanıcı yönetmene (Claude) kural koyma yetkisi verdi ("senin profesyonelliğine ihtiyacım var"). Yeni kural gerekçeyle buraya yazılır, kullanıcıya bildirilir; kullanıcı kaldırabilir. | Kullanıcı isteği; [Kural A.7](05-KESIN-KURALLAR.md). |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |

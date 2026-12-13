@@ -11,6 +11,7 @@ Bir kural değişecekse yalnız kullanıcı değiştirir ve karar günlüğüne 
 4. API anahtarı ve şifre sohbete ya da dosyaya yazılmaz; yalnız güvenli form kullanılır. Meshy'de her üretimden önce ne üretileceği ve kaç kredi tutacağı söylenir, onay alınır.
 5. Herkese açık depoya kişisel bilgi yazılmaz.
 6. **İş denklemi (#65):** uzman sor → uzman karar verir → yap → uzman denetler → uzman onaylar → oyuna koy → dene → olduysa kullanıcıya sun. Hiçbir adım uzmana danışmadan yapılmaz; uzmanın onaylamadığı hiçbir şey kullanıcıya sunulmaz. Uzman yoksa önce uzman rolü kurulur. Kayıt: hangi uzman, ne dedi, onay/ret (belgeye bir satır).
+7. **Kural koyma yetkisi (#66):** yönetmen (Claude) iş kalitesi için kendisi kural koyabilir. Her yeni kural gerekçesiyle karar günlüğüne yazılır ve kullanıcıya tek satırla bildirilir. Kullanıcı istediği kuralı kaldırabilir.
 
 ## B. Kültür ve destan (1.5)
 1. Manas ile alay yok, küçük düşürme yok, komedi yok ✅ (2011 Manas Kanunu, 1.5 madde 1).
