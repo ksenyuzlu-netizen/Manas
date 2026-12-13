@@ -8,4 +8,6 @@ Kural D.1: oyuna giren her dosyanın (model, doku, ses, yazı tipi, yapay zekâ 
 | (bütün 3D şekiller şu an) | Kapsül, kutu vb. geçici şekiller | Three.js ile kodla | Proje malı; Three.js MIT | 2026-12 | Aşama 8'de gerçek modellerle değişecek |
 | (sesler şu an) | Kodla üretilen bip/vuruş sesleri | Web Audio, kodla | Proje malı | 2026-12 | Gerçek sesler sonra |
 
+Meshy: Pro plan (kullanıcı bildirdi, 2026-12-13); ücretli plan çıktısı, tam ticari hak (D.2, #9).
+
 Kütüphaneler: three (MIT), vite (MIT), typescript (Apache-2.0).
