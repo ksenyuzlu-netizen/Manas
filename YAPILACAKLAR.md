@@ -7,7 +7,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 
 ## ⏭️ Sırada
 1. 🔒 Aşama 7 onay kapısı: iPhone denemesi (aşağıdaki liste; kullanıcı sonra deneyecek)
-2. 8.1 model yolu: araştırma bitti, yol kararı bekleniyor
+2. 8.3 Manas modeli oyunda (8 hareket). Sırada: aybalta modeli, savuşturma/korunma hareketi, sonra diğer karakterler (8.4)
 
 ## 📱 iPhone'da denenecekler (Aşama 7 kapısı)
 - [ ] Zorluk (7.8): ilk açılışta seçim ekranı; panelde değiştirme
@@ -21,6 +21,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - [ ] Albarstı (7.6c): panel → "Albarstı geçidine git"; Güç = Akşumkar
 - [ ] Kut ve Kırk Çilten (7.7a): dövüşüp Kut'u doldur, parlayınca çubuğa dokun
 - [ ] Almambet (7.7b): bir yağmacıyı oyalıyor mu; Güç = hava taşı; ekran dışı saldırıda bağırıyor mu
+- [ ] Manas'ın yeni modeli: koşu, vuruş, yuvarlanma, darbe, ölüm hareketleri doğal mı?
 - [ ] Takılma düzeltmesi: savaşlarda takılıyor mu? Takılırsa hemen panel → "Raporu kopyala" → bana yapıştır
 - [ ] Kurtlar (7.5a), gözcüler ve gizlenme (7.5b), kalkanlı (7.5c), okçu ve tüfekçi (7.5d)
 

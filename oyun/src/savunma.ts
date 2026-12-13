@@ -88,6 +88,7 @@ export class Savunma {
   /** Can bitince main.ts bağlar. */
   olunce: () => void = () => {};
 
+  get darbeSayisi(): number { return this.sayac['darbe aldın']; }
   private sayac: Record<Sonuc, number> = { savuşturdun: 0, korundun: 0, kaçtın: 0, 'darbe aldın': 0 };
   private son = '—';
   private yazi: HTMLDivElement;

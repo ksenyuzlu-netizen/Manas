@@ -201,6 +201,12 @@ export class Savas {
   }
 
   get saldiriyor(): boolean { return this.saldiri !== null; }
+  /** 8.3: model hareketi için saldırının anlık durumu. */
+  get saldiriDurumu(): { tur: Tur; t: number; vurus: number; sure: number } | null {
+    const s = this.saldiri;
+    return s ? { tur: s.tur, t: s.t, vurus: s.z.vurus, sure: s.z.sure } : null;
+  }
+  get sarjda(): boolean { return this.sarj; }
 
   /** Başka adımların etkisi (7.3: savuşturma, darbe): donma ve sarsıntı. */
   etki(donma: number, travma: number): void {

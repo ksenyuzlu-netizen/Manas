@@ -13,6 +13,7 @@ import { Malgun } from './malgun';
 import { Kocacas } from './kocacas';
 import { Albarsti } from './albarsti';
 import { KirkCilten } from './cilten';
+import { ManasModel } from './manasModel';
 import { Almambet } from './almambet';
 import { zorluk } from './zorluk';
 
@@ -75,6 +76,8 @@ export class Oyuncu {
   private koruyor = false;
   private halka: THREE.Mesh;
   private halkaSure = 0;
+  private model: ManasModel;
+  private sonDarbe = 0;
   private parilti: THREE.PointLight;
   private pariltiSure = 0;
   /** Tuşa basıldığı an → bu karede çizilecek tepkiler; gecikme ölçümü için. */
@@ -114,6 +117,7 @@ export class Oyuncu {
     this.halka.rotation.x = -Math.PI / 2;
     this.halka.visible = false;
     sahne.add(this.halka);
+    this.model = new ManasModel(this.govde);
     this.parilti = new THREE.PointLight(0xf2c85b, 0, 8);
     sahne.add(this.parilti);
     this.govde.position.set(0, 0, 3);
@@ -304,6 +308,7 @@ export class Oyuncu {
       this.olumSure -= dt;
       this.karartma.style.opacity = String(Math.min(1, (2 - this.olumSure) * 1.5));
       if (this.olumSure <= 0) this.yenidenBasla();
+      this.modelGuncelle(dt);
       this.kameraGuncelle(dt);
       return;
     }
@@ -315,7 +320,7 @@ export class Oyuncu {
       this.kacinSure -= dt;
       this.govde.position.addScaledVector(this.kacinYon, this.kacinHiz * dt);
       const p = 1 - Math.max(0, this.kacinSure) / this.kacinToplam;
-      this.govde.rotation.x = this.yuvarlaniyor ? p * Math.PI * 2 : Math.sin(p * Math.PI) * 0.25;
+      this.govde.rotation.x = this.yuvarlaniyor ? (this.model.hazir ? 0 : p * Math.PI * 2) : Math.sin(p * Math.PI) * 0.25; // modelde takla hareketin içinde
       if (this.kacinSure <= 0) { this.govde.rotation.x = 0; this.hiz.set(0, 0, 0); }
     } else {
       this.hizGuncelle(dt, sersem ? 0 : m * sv.hareketCarpan * (this.koruyor ? 0.4 : 1), istekYon); // korunurken yavaş, sersemken durur
@@ -360,7 +365,24 @@ export class Oyuncu {
     }
 
     this.tepkiler(dt);
+    this.modelGuncelle(dt);
     this.kameraGuncelle(dt);
+  }
+
+  /** 8.3: Meshy modelinin hareketi oyun durumundan seçilir. */
+  private modelGuncelle(dt: number): void {
+    const darbe = this.savunma.darbeSayisi !== this.sonDarbe;
+    this.sonDarbe = this.savunma.darbeSayisi;
+    const kaciyor = this.kacinSure > 0;
+    this.model.guncelle(this.savas.donma > 0 ? 0 : dt, {
+      hiz: this.hiz.length(),
+      olu: this.olumSure > 0 || this.savunma.can <= 0,
+      sersem: this.savunma.sersemSure > 0,
+      darbe,
+      yuvarlanma: kaciyor && this.yuvarlaniyor ? 1 - Math.max(0, this.kacinSure) / this.kacinToplam : null,
+      sarj: this.savas.sarjda,
+      saldiri: this.savas.saldiriDurumu,
+    });
   }
 
   private hizGuncelle(dt: number, m: number, yon: THREE.Vector3 | null): void {
