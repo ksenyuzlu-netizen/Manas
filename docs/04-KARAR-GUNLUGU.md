@@ -69,6 +69,7 @@
 | 64 | 2026-12-13 | **Aşama 8 yetkisi:** kullanıcı yapım işini ekibe bıraktı ("bana sormana gerek yok, detaylara dikkat edin, boşa kredi harcatmayın"). Ekip ayrıntıyı karara bağlar, yaptıktan sonra kısa rapor verir; kredi yalnız kontrol sonrası, tek seferde. Manas modeli 8 hareketle oyuna girdi. | Kullanıcı isteği; [8.2](teknik/8.2-manas-model-plani.md). |
 | 65 | 2026-12-13 | **İş denklemi:** uzman sor → uzman karar → yap → uzman denetim → uzman onayı → oyuna koy → dene → kullanıcıya sun. Uzmana danışılmadan iş yapılmaz; onaylanmayan şey kullanıcıya sunulmaz. | Kullanıcı isteği (aybalta tutuşu uzmansız ayarlanınca); [Kural A.6](05-KESIN-KURALLAR.md). |
 | 66 | 2026-12-13 | **Kural koyma yetkisi:** kullanıcı yönetmene (Claude) kural koyma yetkisi verdi ("senin profesyonelliğine ihtiyacım var"). Yeni kural gerekçeyle buraya yazılır, kullanıcıya bildirilir; kullanıcı kaldırabilir. | Kullanıcı isteği; [Kural A.7](05-KESIN-KURALLAR.md). |
+| 67 | 2026-12-13 | **Denetim ölçeği (yönetmen kuralı, #66 yetkisiyle):** engelleyici kusur = oyundaki en yakın kamerada (~1,9 m) görünen; yalnız makro çekimde görünen = küçük (belgelenir, oyunu bekletmez). Gerekçe: aybalta üç denetimde 0,35-0,55 m makro kusurlarla takıldı; oyunda bu uzaklık hiç yok. | [Kural E.7](05-KESIN-KURALLAR.md); oyuncu.ts kamera uzaklıkları. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
