@@ -26,7 +26,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 
 ## ❓ Kullanıcıdan beklenenler
 - Bekleyen karar B: iş modeli (öneri: Perde I ücretsiz, tam oyun tek seferlik ücret)
-- Meshy: şimdilik bir şey gerekmiyor. Adım 8.1'de Meshy API anahtarı güvenli formla istenecek (sohbete yazılmaz) ve kredi durumu sorulacak.
+- Meshy: API anahtarı güvenli formla kuruldu (2026-12-13), bakiye sorgusu çalışıyor. Her üretimden önce kredi sorulur.
 
 ## 📝 Sonraya notlar
 - Malgun göz vuruşu: şimdilik aynı kalıyor; kolaylaştırma önerisi (A: daha uzun savuşturma penceresi, gözün daha uzun açık kalması, "Şimdi Savuştur!" yazısı) sonra yeniden konuşulacak
