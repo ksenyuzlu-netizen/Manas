@@ -5,6 +5,7 @@ import type { Hedef, Savas } from './savas';
 import type { Savunma } from './savunma';
 import { cinSesi, savurusSesi } from './ses';
 import { uyariOklari } from './uyariOklari';
+import { YagmaciModel } from './yagmaciModel';
 
 // Adım 7.4a (Karar #48): ilk düşman türü, yaya at yağmacısı (3.3: Bölüm 1).
 // Adım 7.4b: grup; saldırmak için "saldırı hakkı" gerekir, aynı anda en çok 2 (4.3). Hakkı olmayanlar
@@ -98,6 +99,11 @@ export class Yagmaci implements Hedef {
   private dusus = 0;
   private cemberAci = 0; // oyuncunun çevresindeki yeri (dolaşırken)
   private kaymaYonu = Math.random() < 0.5 ? -1 : 1;
+  /** 8.4: Meshy modeli; yüklenince yer tutucu gizlenir. */
+  private model: YagmaciModel;
+  private bitirildi = false;
+  private oncekiKonum = new THREE.Vector3();
+  private hiz = 0;
 
   private unlem: THREE.Mesh;
   private beyaz: THREE.Group;
@@ -147,6 +153,7 @@ export class Yagmaci implements Hedef {
     this.kol.position.set(0.33, 1.4, 0);
     this.ic.add(this.kol);
     this.grup.add(this.ic);
+    this.model = new YagmaciModel(this.ic, [...this.ic.children]);
 
     this.tutamak = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
     this.tutamak.position.y = 1.0;
@@ -189,6 +196,7 @@ export class Yagmaci implements Hedef {
     this.durum = 'bos';
     this.t = 0;
     this.dusus = 0;
+    this.bitirildi = false;
     this.grup.visible = true;
     this.grup.rotation.set(0, 0, 0);
     this.tasi(this.ev.x, this.ev.z);
@@ -227,6 +235,7 @@ export class Yagmaci implements Hedef {
   }
 
   bitir(yon: THREE.Vector2): void {
+    this.bitirildi = true;
     this.itme.set(yon.x, 0, yon.y).multiplyScalar(6);
     this.can = 0;
     this.ol();
@@ -390,6 +399,19 @@ export class Yagmaci implements Hedef {
         break;
     }
     this.ic.rotation.y = this.bakis;
+    if (this.model.hazir) {
+      // 8.4: düşme, sarsılma ve sekme artık hareketlerde (yer tutucu dönüşleri kapalı).
+      this.ic.rotation.x = 0;
+      this.ic.position.y = 0;
+      const anlik = Math.hypot(k.x - this.oncekiKonum.x, k.z - this.oncekiKonum.z) / Math.max(dt, 1e-3);
+      this.hiz += (Math.min(anlik, 10) - this.hiz) * Math.min(1, dt * 10);
+      this.model.guncelle(dt, this.durum, this.t, {
+        uyariSure: ayar.uyariSure * UYARI_CARPAN, savurSure: SAVURMA, toparlanSure: TOPARLAN, sarsilSure: SARSILMA,
+        hiz: this.hiz, yan: this.kaymaYonu, bitirildi: this.bitirildi, parlama: this.parlama,
+        oyalaVur: oyalaniyor ? this.oyalaKol % 1.8 : -1,
+      });
+    }
+    this.oncekiKonum.copy(k);
 
     // Birbirinden uzak dur (yığılmasınlar).
     if (this.canli) {

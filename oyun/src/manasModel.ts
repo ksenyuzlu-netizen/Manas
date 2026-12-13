@@ -319,8 +319,8 @@ export function bilekBuk(el: THREE.Object3D, aci: number): void {
 
 /** Sağ elin parmaklarını sapı saracak biçimde büker (kemik uzayında, bir kez, açılışta). */
 /** ay: başka bir modelin eli için eklem çizgisi ve başparmak sınırları (8.4 Almambet: başparmak 2 birim uzun). */
-export function yumrukYap(m: THREE.Object3D, el: THREE.Object3D, ay: { eklem?: number; basUst?: number; basY?: number } = {}): void {
-  const EKLEM_ = ay.eklem ?? EKLEM, BAS_UST_ = ay.basUst ?? BAS_UST, BAS_Y_ = ay.basY ?? BAS_Y;
+export function yumrukYap(m: THREE.Object3D, el: THREE.Object3D, ay: { eklem?: number; basUst?: number; basY?: number; parmakZ?: number } = {}): void {
+  const EKLEM_ = ay.eklem ?? EKLEM, BAS_UST_ = ay.basUst ?? BAS_UST, BAS_Y_ = ay.basY ?? BAS_Y, PARMAK_Z_ = ay.parmakZ ?? PARMAK_Z;
   m.traverse((o) => {
     const sm = o as THREE.SkinnedMesh;
     if (!sm.isSkinnedMesh) return;
@@ -356,7 +356,7 @@ export function yumrukYap(m: THREE.Object3D, el: THREE.Object3D, ay: { eklem?: n
         continue;
       }
       if (v.y <= EKLEM_) continue;
-      v.z = PARMAK_Z + (v.z - PARMAK_Z) * (1 - SIKIS * Math.min(1, (v.y - EKLEM_) / 4));
+      v.z = PARMAK_Z_ + (v.z - PARMAK_Z_) * (1 - SIKIS * Math.min(1, (v.y - EKLEM_) / 4));
       const u = v.y - EKLEM_, f = Math.min(u / R, YUMRUK_MAX), rr = Math.max(RR_EN_AZ, R - S * (v.x - PARMAK_X)), ek = Math.max(0, u - YUMRUK_MAX * R);
       v.y = EKLEM_ + rr * Math.sin(f) + ek * Math.cos(f);
       v.x = PARMAK_X + S * (R - rr * Math.cos(f) + ek * Math.sin(f));

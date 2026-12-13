@@ -1,0 +1,179 @@
+// 8.4: yağmacının Meshy modeli (karar #71) ve hareketleri (Kural E.6: Manas ve Almambet'ten ayrı klipler).
+// Model bir kez yüklenir; her yağmacı iskeletiyle birlikte kopyalanır (geometri ve doku ortak).
+// Saldırı klibinin bölümleri oyundaki zamanlara eşlenir: hazırlık = beyaz uyarı, çarpma = hasar anı, takip = toparlanma.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { clone as iskeletliKopya } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { yumrukYap } from './manasModel';
+import { kilicYap } from './almambetModel';
+
+const BOY = 1.75; // m (yer tutucuyla aynı)
+/** Yağmacının eli (RightHand kemik uzayı, ~1 cm): avuç Manas'ınkinden +Z'ye kaymış, başparmak kısa. */
+const EL = { eklem: 10.8, basUst: 12.5, basY: 6, parmakZ: -0.8 };
+const YUMRUK_R = 2.6, PARMAK_X = 1.4, SAP_Z = 0.2;
+
+const KLIP = {
+  bos: 'Short_Breathe_and_Look_Around', alarm: 'Alert', kos: 'Standard_Forward_Charge',
+  solDolas: 'ForwardLeft_Run_Fight', sagDolas: 'ForwardRight_Run_Fight', vurus: 'Weapon_Combo_2',
+  sarsil: 'Face_Punch_Reaction', sendele: 'Look_Around_Dumbfounded', olum: 'Fall_Dead_from_Abdominal_Injury', bitir: 'Knock_Down',
+} as const;
+type Ad = keyof typeof KLIP;
+const DONGU: Ad[] = ['bos', 'alarm', 'kos', 'solDolas', 'sagDolas', 'sendele'];
+/** Koşu kliplerinin doğal hızı (m/sn); oyundaki hıza göre oynatma hızı ayarlanır. */
+const DOGAL = { kos: 3.4, dolas: 3 };
+
+interface Kaynak { sahne: THREE.Group; klipler: Map<Ad, THREE.AnimationClip>; vurus: { bas: number; an: number; son: number } }
+let kaynak: Promise<Kaynak> | null = null;
+
+function yukle(): Promise<Kaynak> {
+  if (kaynak) return kaynak;
+  kaynak = new Promise((coz, red) => {
+    const y = new GLTFLoader();
+    y.setMeshoptDecoder(MeshoptDecoder);
+    y.load(`${import.meta.env.BASE_URL}modeller/yagmaci.glb`, (g) => {
+      const m = g.scene;
+      const kutu = new THREE.Box3().setFromObject(m);
+      const o = BOY / Math.max(0.01, kutu.max.y - kutu.min.y);
+      m.scale.setScalar(o);
+      m.position.y = -kutu.min.y * o;
+      m.updateMatrixWorld(true);
+      const el = m.getObjectByName('RightHand');
+      if (el) yumrukYap(m, el, EL); // ortak geometri: bir kez
+      const klipler = new Map<Ad, THREE.AnimationClip>();
+      for (const [ad, adi] of Object.entries(KLIP) as [Ad, string][]) {
+        const k = g.animations.find((a) => a.name === adi);
+        if (!k) continue;
+        kokSabitle(k, m.getObjectByName('Hips')?.position);
+        klipler.set(ad, k);
+      }
+      coz({ sahne: m, klipler, vurus: vurusBolumu(m, klipler.get('vurus')) });
+    }, undefined, red);
+  });
+  return kaynak;
+}
+
+/** Saldırı klibinin ilk vuruşu: sağ elin ilk yarıdaki en hızlı anı. */
+function vurusBolumu(m: THREE.Object3D, k: THREE.AnimationClip | undefined): { bas: number; an: number; son: number } {
+  if (!k) return { bas: 0, an: 0.5, son: 1 };
+  const kopya = iskeletliKopya(m);
+  const mx = new THREE.AnimationMixer(kopya);
+  const e = mx.clipAction(k);
+  e.play();
+  const el = kopya.getObjectByName('RightHand')!;
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  let an = k.duration * 0.25, enV = -1;
+  const N = 60, sinir = k.duration * 0.5;
+  for (let i = 0; i <= N; i++) {
+    const t = (sinir * i) / N;
+    mx.setTime(t);
+    kopya.updateMatrixWorld(true);
+    el.getWorldPosition(b);
+    if (i > 0 && a.distanceTo(b) > enV) { enV = a.distanceTo(b); an = t; }
+    a.copy(b);
+  }
+  return { bas: Math.max(0, an - 0.7), an, son: Math.min(k.duration, an + 0.5) };
+}
+
+function kokSabitle(k: THREE.AnimationClip, dinlenme?: THREE.Vector3): void {
+  const t = k.tracks.find((t) => t.name === 'Hips.position');
+  if (!t) return;
+  const v = t.values;
+  // Yatay konum dinlenme duruşuna sabitlenir: Knock_Down ilk karesinde kalçayı 1.4 m geride başlatıyor.
+  const x = dinlenme ? dinlenme.x : v[0], z = dinlenme ? dinlenme.z : v[2];
+  for (let i = 0; i < v.length; i += 3) { v[i] = x; v[i + 2] = z; }
+}
+
+/** dusman.ts'teki durum adlarıyla aynı. */
+export type YagmaciDurum = 'bos' | 'farkEtti' | 'yaklas' | 'dolas' | 'bekle' | 'uyari' | 'savur' | 'toparlan' | 'sarsildi' | 'sendele' | 'olu';
+
+const KILIC_DEMIR = new THREE.MeshStandardMaterial({ color: 0x6f7176, metalness: 0.75, roughness: 0.45 });
+
+export class YagmaciModel {
+  hazir = false;
+  private mixer: THREE.AnimationMixer | null = null;
+  private eylem = new Map<Ad, THREE.AnimationAction>();
+  private agirlik = new Map<Ad, number>();
+  private vurus = { bas: 0, an: 0.5, son: 1 };
+  private malzemeler: THREE.MeshStandardMaterial[] = [];
+
+  constructor(private kap: THREE.Group, private yerTutucu: THREE.Object3D[]) {
+    yukle().then((k) => this.kur(k)).catch(() => { /* yer tutucu kalır */ });
+  }
+
+  private kur(k: Kaynak): void {
+    const m = iskeletliKopya(k.sahne) as THREE.Group;
+    m.traverse((o) => {
+      const s = o as THREE.Mesh;
+      if (!s.isMesh) return;
+      s.castShadow = true;
+      s.frustumCulled = false;
+      // Vurulunca parlama her yağmacıda ayrı: malzeme kopyalanır (doku ortak).
+      const mat = (s.material as THREE.MeshStandardMaterial).clone();
+      mat.emissive = new THREE.Color(0xffffff);
+      mat.emissiveIntensity = 0;
+      s.material = mat;
+      this.malzemeler.push(mat);
+    });
+    const el = m.getObjectByName('RightHand');
+    if (el) {
+      const kilic = new THREE.Group();
+      kilic.add(kilicYap(KILIC_DEMIR));
+      kilic.position.set(PARMAK_X - YUMRUK_R, EL.eklem, SAP_Z);
+      kilic.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)));
+      m.updateMatrixWorld(true);
+      kilic.scale.setScalar(1 / el.getWorldScale(new THREE.Vector3()).x);
+      el.add(kilic);
+    }
+    for (const o of this.yerTutucu) o.visible = false;
+    this.kap.add(m);
+    this.mixer = new THREE.AnimationMixer(m);
+    for (const [ad, klip] of k.klipler) {
+      const e = this.mixer.clipAction(klip);
+      e.play();
+      e.weight = 0;
+      if (!DONGU.includes(ad)) e.timeScale = 0; // zamanı durum verir
+      if (ad === 'olum' || ad === 'bitir' || ad === 'alarm') e.clampWhenFinished = true;
+      this.eylem.set(ad, e);
+    }
+    this.vurus = k.vurus;
+    this.hazir = true;
+  }
+
+  /** Durumu ve durumdaki süreyi (sn) hareketlere çevirir. */
+  guncelle(dt: number, durum: YagmaciDurum, t: number, o: { uyariSure: number; savurSure: number; toparlanSure: number; sarsilSure: number; hiz: number; yan: number; bitirildi: boolean; parlama: number; oyalaVur: number }): void {
+    if (!this.mixer) return;
+    let hedef: Ad = 'bos';
+    let tek: { ad: Ad; zaman: number } | null = null;
+    const v = this.vurus;
+    switch (durum) {
+      case 'bos': hedef = 'bos'; break;
+      case 'farkEtti': case 'bekle': hedef = 'alarm'; break;
+      case 'yaklas': hedef = o.hiz > 0.3 ? 'kos' : 'alarm'; break;
+      case 'dolas': hedef = o.hiz > 0.3 ? (o.yan < 0 ? 'solDolas' : 'sagDolas') : 'alarm'; break;
+      case 'sendele': hedef = 'sendele'; break;
+      case 'uyari': tek = { ad: 'vurus', zaman: v.bas + (v.an - 0.05 - v.bas) * Math.min(1, t / o.uyariSure) }; break;
+      case 'savur': tek = { ad: 'vurus', zaman: v.an - 0.05 + 0.1 * Math.min(1, t / o.savurSure) }; break;
+      case 'toparlan': tek = { ad: 'vurus', zaman: v.an + 0.05 + (v.son - v.an - 0.05) * Math.min(1, t / o.toparlanSure) }; break;
+      case 'sarsildi': { const k = this.eylem.get('sarsil'); tek = { ad: 'sarsil', zaman: Math.min(1, t / o.sarsilSure) * Math.min(0.9, k ? k.getClip().duration : 0.9) }; break; }
+      case 'olu': { const ad: Ad = o.bitirildi ? 'bitir' : 'olum'; const k = this.eylem.get(ad); tek = { ad, zaman: Math.min(t, k ? k.getClip().duration - 0.01 : t) }; break; }
+    }
+    // Almambet'le oyalanırken ara sıra savurur (yer tutucudaki kol vuruşunun karşılığı).
+    if (!tek && o.oyalaVur >= 0 && o.oyalaVur < 0.6) tek = { ad: 'vurus', zaman: v.an - 0.3 + o.oyalaVur };
+
+    const hiz = Math.min(1, dt * 10);
+    for (const [ad, e] of this.eylem) {
+      const h = tek ? (ad === tek.ad ? 1 : 0) : ad === hedef ? 1 : 0;
+      // Ölüm ve vuruş hemen girer (gecikme darbeyi bulandırır).
+      const w = tek && ad === tek.ad && (ad === 'olum' || ad === 'bitir') ? 1 : (this.agirlik.get(ad) ?? 0) + (h - (this.agirlik.get(ad) ?? 0)) * hiz;
+      this.agirlik.set(ad, w);
+      e.weight = w;
+    }
+    if (tek) { const e = this.eylem.get(tek.ad); if (e) e.time = tek.zaman; }
+    const kos = this.eylem.get('kos');
+    if (kos) kos.timeScale = THREE.MathUtils.clamp(o.hiz / DOGAL.kos, 0.6, 1.5);
+    for (const ad of ['solDolas', 'sagDolas'] as Ad[]) { const e = this.eylem.get(ad); if (e) e.timeScale = THREE.MathUtils.clamp(o.hiz / DOGAL.dolas, 0.5, 1.3); }
+    for (const m of this.malzemeler) m.emissiveIntensity = o.parlama * 0.5;
+    this.mixer.update(dt);
+  }
+}

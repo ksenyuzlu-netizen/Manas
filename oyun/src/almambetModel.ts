@@ -235,7 +235,7 @@ const DERI = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.85 }
 const KALKAN_DERI = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.8 });
 
 /** Tek ağızlı, hafif eğri kılıç (m). Yerel: +Y ağız yönü, +X keskin kenar, köken siperde. */
-function kilicYap(): THREE.Group {
+export function kilicYap(agizMat: THREE.Material = KARA_CELIK): THREE.Group {
   const g = new THREE.Group();
   const UZ = 0.75, N = 16, poz: number[] = [];
   const kesit = (t: number): number[][] => {
@@ -256,7 +256,7 @@ function kilicYap(): THREE.Group {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(poz, 3));
   geo.computeVertexNormals();
-  const agiz = new THREE.Mesh(geo, KARA_CELIK);
+  const agiz = new THREE.Mesh(geo, agizMat);
   const siper = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.075, 8), DEMIR);
   siper.rotation.z = Math.PI / 2;
   for (const s of [-1, 1]) {
