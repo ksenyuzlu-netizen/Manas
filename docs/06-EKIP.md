@@ -80,6 +80,7 @@ Kullanıcının isteğiyle kuruldu; Claude yapımcı/yönetmen olarak yönetir, 
 3. **Teknik sanatçı** (`teknik-sanatci`): Meshy ayarları, üçgen/doku bütçesi, glTF sıkıştırma, yükleme, iPhone
 4. **İskelet ve animasyon** (`rig-animasyon`): hareket listesi, süreler (E.2), geçişler
 5. **Kural bekçisi** (`kural-bekcisi`): lisans (D), kopya yok (C.4), sembol (C.2, C.5)
+Her görsel kontrolünde **anatomi** de bakılır: yüz, gövde, ayak ve el yönü aynı mı, parmak sayısı, simetri, poz bütün görünüşlerde aynı mı (2026-12-13: yan görünüşte ayaklar ters çıktı, ekip kaçırdı; kullanıcı buldu).
 Meshy'de üretimi yalnız yapımcı yapar, kullanıcı krediyi onayladıktan sonra. Ajanlar dosya değiştirmez, yalnız raporlar.
 
 ## Ayrı ajanlar (yalnız gerektiğinde)
