@@ -25,7 +25,7 @@ Bütün belgeleri okuma. Soruna bak, yalnız o dosyayı (ve gerekirse "Kısa öz
 ## Karakterler (`docs/karakterler/`): 3.1 liste · 3.2 kimlik kartları · 3.3 düşmanlar · 3.4 patronlar · 3.5 silah ve güçler
 ## Oynanış (`docs/oynanis/`): 4.1 hareket · 4.2 dövüş kuralları · 4.3 düşman davranışı · 4.4 patron evreleri · 4.5 yoldaş · 4.6 kontroller · 4.7 kamera · 4.8 ilerleme
 ## Görsel (`docs/gorsel/`): 5.1 stil · 5.1b sinema havası · 5.2 renkler · 5.3 karakter oranları · 5.4 stil kuralları (sanat el kitabı)
-## Teknik (`docs/teknik/`): 6.1 iskelet · 6.3 performans · 6.4 dokunmatik · 6.5 kayıt · 7.1 hareket/kamera · 7.2 vuruş/hedefleme · 7.3 kaçınma/savuşturma/korunma göstergesi · 7.4a yağmacı · 7.5a kurtlar · 7.5b gözcüler · 7.5c kalkanlı · 7.5d okçu/tüfekçi · 7.6a Malgun · 7.6b Kocacaş · 7.6c Albarstı · 7.7a Kut/Kırk Çilten · 7.7b Almambet · 7.8 zorluk
+## Teknik (`docs/teknik/`): 6.1 iskelet · 6.3 performans · 6.4 dokunmatik · 6.5 kayıt · 7.1 hareket/kamera · 7.2 vuruş/hedefleme · 7.3 kaçınma/savuşturma/korunma göstergesi · 7.4a yağmacı · 7.5a kurtlar · 7.5b gözcüler · 7.5c kalkanlı · 7.5d okçu/tüfekçi · 7.6a Malgun · 7.6b Kocacaş · 7.6c Albarstı · 7.7a Kut/Kırk Çilten · 7.7b Almambet · 7.8 zorluk · 8.1 model yolu araştırması (lisans kaydı: `assets/LISANSLAR.md`)
 
 ## Kod (`oyun/src/`)
 | Ne | Dosya |

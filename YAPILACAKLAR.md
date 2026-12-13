@@ -6,7 +6,8 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - Aşama 7'nin bütün adımları bitti; 6 ekip denetledi, 17 düzeltme yapıldı (#61). Sırada 🔒 Aşama 7 onay kapısı: senin iPhone denemen.
 
 ## ⏭️ Sırada
-1. 🔒 Aşama 7 onay kapısı: iPhone denemesi (aşağıdaki liste)
+1. 🔒 Aşama 7 onay kapısı: iPhone denemesi (aşağıdaki liste; kullanıcı sonra deneyecek)
+2. 8.1 model yolu: araştırma bitti, yol kararı bekleniyor
 
 ## 📱 iPhone'da denenecekler (Aşama 7 kapısı)
 - [ ] Zorluk (7.8): ilk açılışta seçim ekranı; panelde değiştirme

@@ -126,7 +126,7 @@ Aşama 1–6 ✅ onaylandı. Şu an: **Aşama 7: Boş ekranda aksiyon**; bütün
 ## AŞAMA 8: Gerçek karakter modelleri
 | # | Adım | Durum |
 |---|---|---|
-| 8.1 | Model üretim yolu: (a) yapay zekâ ile görselden 3D, (b) ücretsiz modellerin uyarlanması, (c) kodla stilize modeller. Önce küçük deneme ve karşılaştırma. **Not:** Meshy API kurulumu bu adımda, o günün güncel bilgisiyle yapılacak (API anahtarı güvenli formla, sohbete yazılmadan; Pro planda API anahtarı olup olmadığı hesapta kontrol edilecek). **Kural:** Her Meshy üretiminden önce ne üretileceği ve kaç kredi tutacağı söylenip onay alınır. | ⬜ |
+| 8.1 | 🔄 Araştırma yapıldı (`docs/teknik/8.1-model-yolu-arastirma.md`). Model üretim yolu: (a) yapay zekâ ile görselden 3D, (b) ücretsiz modellerin uyarlanması, (c) kodla stilize modeller. Önce küçük deneme ve karşılaştırma. **Not:** Meshy API kurulumu bu adımda, o günün güncel bilgisiyle yapılacak (API anahtarı güvenli formla, sohbete yazılmadan; Pro planda API anahtarı olup olmadığı hesapta kontrol edilecek). **Kural:** Her Meshy üretiminden önce ne üretileceği ve kaç kredi tutacağı söylenip onay alınır. | ⬜ |
 | 8.2 | Konsept görseller (yapay zekâ görsel araçları için komutları Claude yazar) | ⬜ |
 | 8.3 | Manas: model, animasyonlar, oyuna yerleştirme, test | ⬜ |
 | 8.4 | Diğer karakterler, sırayla | ⬜ |

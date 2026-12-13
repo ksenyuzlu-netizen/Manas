@@ -1,0 +1,11 @@
+# Lisans kaydı
+
+Kural D.1: oyuna giren her dosyanın (model, doku, ses, yazı tipi, yapay zekâ çıktısı) kaynağı ve lisansı buraya yazılır. Lisansı belirsiz dosya kullanılmaz (D.2). Meshy yalnız ücretli planla (#9).
+
+| Dosya | Ne | Kaynak / araç | Lisans | Tarih | Not |
+|---|---|---|---|---|---|
+| oyun/public/ikon-180.png, ikon-512.png | Uygulama simgesi | Kodla üretildi (Claude) | Proje malı | 2026-12 | |
+| (bütün 3D şekiller şu an) | Kapsül, kutu vb. geçici şekiller | Three.js ile kodla | Proje malı; Three.js MIT | 2026-12 | Aşama 8'de gerçek modellerle değişecek |
+| (sesler şu an) | Kodla üretilen bip/vuruş sesleri | Web Audio, kodla | Proje malı | 2026-12 | Gerçek sesler sonra |
+
+Kütüphaneler: three (MIT), vite (MIT), typescript (Apache-2.0).
