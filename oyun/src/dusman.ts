@@ -39,7 +39,7 @@ const ALARM = 8; // m: biri fark edince bu yakınlıktakiler de fark eder
 /** 4.3: aynı anda en çok 2 düşman saldırır. Saldırmak isteyen hak alır, bitince geri verir. */
 export class SaldiriHakki {
   readonly sahipler = new Set<{ ad: string }>(); // yağmacı, kurt… (7.5'ten beri ortak)
-  constructor(readonly enCok = 2) {}
+  constructor(public enCok = 2) {} // 7.8: zorlukla değişir
   iste(y: { ad: string }): boolean {
     if (this.sahipler.has(y)) return true;
     if (this.sahipler.size >= this.enCok) return false;

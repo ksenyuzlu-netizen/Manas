@@ -8,6 +8,7 @@ import { Kayitci, yeniKayit, type Kayit } from './kayit';
 import { ayarBolumu, ayarSatiri } from './ayarlar';
 import { sesHazirla } from './ses';
 import { Hud } from './hud';
+import { zorluk, zorlukBolumu, zorlukSor } from './zorluk';
 import { uyariOklari } from './uyariOklari';
 
 const tuval = document.getElementById('tuval') as HTMLCanvasElement;
@@ -45,6 +46,10 @@ const gosterge = new Gosterge(renderer, scene, `sürüm ${__SURUM__} · ${__TARI
 const kontrol = new Kontrol();
 const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar, otlar);
 
+// 7.8: zorluk; ilk açılışta sorulur.
+gosterge.bolumEkle(zorlukBolumu());
+zorlukSor();
+
 // Adım 7.1: ayar sürgüleri ve dövüş modu düğmesi panelde; değerler rapora girer.
 gosterge.bolumEkle(ayarBolumu([
   { ad: 'Dövüş modu', al: () => oyuncu.dovus, koy: (a) => (oyuncu.dovus = a) },
@@ -68,7 +73,7 @@ gosterge.bolumEkle(ayarBolumu([
   { ad: 'Canı doldur', eylem: () => oyuncu.savunma.yenile() },
 ]));
 const hud = new Hud(oyuncu.savunma, oyuncu.savas, () => oyuncu.kirkCilten());
-gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), `Gizlenme: ${oyuncu.gizli ? 'otta, eğik' : 'açıkta'}`, ...oyuncu.gozculer.map((g) => g.durumSatiri()), ...oyuncu.kalkanlilar.map((k) => k.durumSatiri()), ...oyuncu.uzakcilar.map((u) => u.durumSatiri()), oyuncu.malgun.durumSatiri(), oyuncu.kocacas.durumSatiri(), oyuncu.albarsti.durumSatiri(), oyuncu.cilten.durum(), oyuncu.almambet.durumSatiri(), ayarSatiri()];
+gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), `Gizlenme: ${oyuncu.gizli ? 'otta, eğik' : 'açıkta'}`, ...oyuncu.gozculer.map((g) => g.durumSatiri()), ...oyuncu.kalkanlilar.map((k) => k.durumSatiri()), ...oyuncu.uzakcilar.map((u) => u.durumSatiri()), oyuncu.malgun.durumSatiri(), oyuncu.kocacas.durumSatiri(), oyuncu.albarsti.durumSatiri(), oyuncu.cilten.durum(), oyuncu.almambet.durumSatiri(), zorluk.satir(), ayarSatiri()];
 sesHazirla();
 const saat = new THREE.Clock();
 
@@ -85,6 +90,7 @@ void (async () => {
 function kaydet(): void {
   kayit.deneme = oyuncu.konumAl();
   const simdi = performance.now();
+  kayit.ayarlar.zorluk = zorluk.adi;
   kayit.oynamaSn += Math.round((simdi - oturumBasi) / 1000);
   oturumBasi = simdi;
   void kayitci.kaydet(kayit);

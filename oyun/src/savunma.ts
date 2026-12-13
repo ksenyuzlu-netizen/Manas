@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { zorluk } from './zorluk';
 import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
 import { Kukla, type Savas } from './savas';
@@ -348,6 +349,7 @@ export class Savunma {
       this.savas.etki(0.08, 0.6);
       this.bekleyenItme = itmeYon.multiplyScalar(5); // ~0,5 m
       this.savas.kutEkle(4);
+      hasar *= zorluk.hasarAl(); // 7.8
       this.can = Math.max(0, this.can - hasar);
       this.canHedef = Math.min(this.canHedef, this.can);
       if (this.can <= 0) this.olunce();

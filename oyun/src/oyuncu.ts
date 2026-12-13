@@ -14,6 +14,7 @@ import { Kocacas } from './kocacas';
 import { Albarsti } from './albarsti';
 import { KirkCilten } from './cilten';
 import { Almambet } from './almambet';
+import { zorluk } from './zorluk';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -124,6 +125,7 @@ export class Oyuncu {
     // 7.4a: ilk düşman, yaya at yağmacısı. Başlangıçta sağda, ~11 m ötede.
     // 7.4b: üçlü grup; aynı anda en çok 2'si saldırır (4.3).
     this.hak = new SaldiriHakki(2);
+    zorluk.dinle(() => { this.hak.enCok = zorluk.deger.saldiran; }); // 7.8
     this.yagmacilar = [];
     for (const [i, ev] of ([[-11, 2], [-12.2, 3.8], [-12.2, 0.2]] as const).entries()) {
       this.yagmacilar.push(new Yagmaci(`yağmacı ${i + 1}`, { x: ev[0], z: ev[1] }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));

@@ -3,13 +3,13 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Adım 7.7 ✅: Kut + Kırk Çilten, Almambet. Sırada 7.8 İlk zorluk ayarı (araştırma ve öneri).
+- Aşama 7'nin bütün adımları bitti (7.8 zorluk ✅). Sırada 🔒 Aşama 7 onay kapısı: senin iPhone denemen.
 
 ## ⏭️ Sırada
-1. 7.8 İlk zorluk ayarı
-2. 🔒 Aşama 7 onay kapısı: iPhone denemesi (aşağıdaki liste)
+1. 🔒 Aşama 7 onay kapısı: iPhone denemesi (aşağıdaki liste)
 
 ## 📱 iPhone'da denenecekler (Aşama 7 kapısı)
+- [ ] Zorluk (7.8): ilk açılışta seçim ekranı; panelde değiştirme
 - [ ] Hedefleme ve sesler (7.2)
 - [ ] Kaçınma ve savuşturma (7.3), korunma göstergesi (#52)
 - [ ] Ölen düşmana kilitli kalmama düzeltmesi
@@ -38,6 +38,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - Yayından önce Kırgız bir danışmana gösterme (1.5)
 
 ## ✅ Son yapılanlar (eskiler YOL-HARITASI'nda)
+- 2026-12-13 7.8 Zorluk (#60)
 - 2026-12-13 7.7b Almambet (#59)
 - 2026-12-13 7.7a Kut ve Kırk Çilten (#58)
 - 2026-12-13 7.6c Albarstı (#57)

@@ -62,6 +62,7 @@
 | 57 | 2026-12-13 | 7.6c Albarstı: insan dışı kar ruhu (A). Güç bu dövüşte Akşumkar (görünmezi ve gerçek kılığı gösterir). Aşama 1 görünmez, arkadan bakır tırnak; aşama 2 keçi/sarı köpek/çam kılığı, sahteye vurunca arkadan saldırı; aşama 3 bütün kılıklar; kızıl çaputlu ardıç yanında saldırmaz; son: saçı kesilir, bağlanır. Görünmez hedef seçilmez. | Kullanıcı ("Tamam": ekip önerisi A) | docs/teknik/7.6c-albarsti.md |
 | 58 | 2026-12-13 | 7.7a Kut ve Kırk Çilten: Kut göstergesi canın altında (vuruş +6, savuşturma +20, darbe +4, boşalmaz); dolunca dokununca Kırk Çilten 8 sn gelir. Görünüş A: ışıltılı boz kurtlar (6 ruh). Öldürmezler, sendeleyeni Manas'a bırakırlar, patrona saldırmazlar. | Kullanıcı ("Öneri iyi") | docs/teknik/7.7a-kut-kirk-cilten.md |
 | 59 | 2026-12-13 | 7.7b Almambet: bir yağmacıyı oyalar (o yağmacı Manas'a saldırmaz); ölmez, öldürmez, Manas'tan zayıf. Ekran dışı saldırıda "Arkanda!/Solunda!/Sağında!". Güç = hava taşı: 10 m'de 3 sn donma, 20 sn bekleme. Patron dövüşünde karışmaz. Ona destanda olmayan söz söyletilmez. | Kullanıcı ("Olur") | docs/teknik/7.7b-almambet.md |
+| 60 | 2026-12-13 | 7.8 Zorluk: Hikâye/Dengeli/Zorlu; ilk açılışta sorulur (A), sonra değiştirilebilir. Gelen hasar ×0,5/1/1,4, verilen ×1,5/1/1, aynı anda saldıran 1/2/3, uyarı 0,95/0,7/0,6 sn, savuşturma 0,35/0,25/0,2 sn, şüphe ×0,6/1/1,4. | Kullanıcı ("Olur": ekip önerisi A) | docs/teknik/7.8-zorluk.md |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |

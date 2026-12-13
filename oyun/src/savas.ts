@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { zorluk } from './zorluk';
 import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
 import { savurusSesi, vurusSesi, sesDurumu, kalkanSesi } from './ses';
@@ -414,7 +415,7 @@ export class Savas {
     let kalkana = 0;
     const guc = s.tur === 'agir' ? (s.son ? 3 : 2) : s.son ? 2 : 1;
     const anahtar = s.tur === 'agir' ? (s.son ? 'hha' : 'agir') : s.son ? 'hafifSon' : 'hafif';
-    const hasar = ayar.hasarHafif * HASAR_CARPAN[anahtar];
+    const hasar = ayar.hasarHafif * HASAR_CARPAN[anahtar] * zorluk.hasarVer(); // 7.8
     for (const k of this.hedefler) {
       if (!k.canli) continue;
       const dx = k.konum.x - konum.x;
