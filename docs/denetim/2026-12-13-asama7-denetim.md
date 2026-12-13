@@ -84,3 +84,5 @@ Altı denetim ekibi oyunu kendi tarayıcılarında oynadı, kodu ve belgeleri in
 - Kırgızlara özgü belgeli olanlar: kartal (Akşumkar zaten var) ve kurt.
 - Öneri A: çaputlu ardıç yerine "karda çakılı demir kazık ve dibinde ocak közü".
 - Kaynak: Moldosultanova Avcı ve Borubayeva 2019, https://dergipark.org.tr/tr/download/article-file/829862 (s. 1805–1811).
+
+**Karar #62:** Kullanıcı A'yı seçti. Çaputlu ardıçlar kaldırıldı, yerlerine demir kazıklı ocak közü kondu. Albarstı yanlarında saldırmıyor (denendi).

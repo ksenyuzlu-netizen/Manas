@@ -13,7 +13,7 @@ import { PatronCubugu } from './patronCubugu';
 // Görünüş A (kullanıcı): insan dışı kar ruhu, yüzü belirsiz.
 // Oyun: Aşama 1 görünmez, arkadan pençe (beyaz; karda ayak izi, fısıltı); Güç = Akşumkar, onu görünür kılar ·
 // Aşama 2 (%66) üç kılık, biri gerçek; Akşumkar gerçeğin üstünde döner; sahteye vurursan arkadan saldırır ·
-// Aşama 3 (%33) bütün kılıklar saldırır · Son: Vuruş → demir bıçakla saçını keser. Kızıl çaputlu ardıç: yaklaşamaz 🎮.
+// Aşama 3 (%33) bütün kılıklar saldırır · Son: Vuruş → demir bıçakla saçını keser. Demir kazıklı ocak közü: yaklaşamaz 🎮 (#62).
 
 const CAN = 120;
 const MERKEZ = { x: -5, z: 58 };
@@ -25,8 +25,8 @@ const SAHTE_HASAR = 8;
 const SERSEM = 2.0;
 const AKSUMKAR_SURE = 4;
 const AKSUMKAR_BEKLE = 7;
-const CAPUT_R = 2.6;
-const CAPUTLAR = [{ x: -11, z: 53 }, { x: 2, z: 54 }, { x: -5, z: 66 }];
+const OCAK_R = 2.6;
+const OCAKLAR = [{ x: -11, z: 53 }, { x: 2, z: 54 }, { x: -5, z: 66 }];
 
 type Durum = 'bekliyor' | 'gizli' | 'sokul' | 'uyari' | 'sersem' | 'kiliklar' | 'gecis' | 'diz' | 'bagli';
 type KilikTur = 'keci' | 'kopek' | 'cam';
@@ -170,11 +170,14 @@ export class Albarsti implements Hedef {
   private gucOnce = false;
   private sonrakiAsama = 2;
   private uyariKilik: Kilik | null = null;
-  private sonCaputYazi = -Infinity;
+  private sonOcakYazi = -Infinity;
+  private kozMat!: THREE.MeshStandardMaterial;
+  private alevMat!: THREE.MeshBasicMaterial;
+  private alevler: THREE.Mesh[] = [];
   private hizliSaldiri = false; // sahteye vurulunca hemen arkadan
 
   constructor(sahne: THREE.Scene, carpismalar: Carpisma[], private savas: Savas, private savunma: Savunma, private kamera: THREE.Camera) {
-    // Karlı geçit: kar örtüsü, çamlar, kızıl çaputlu ardıçlar, yağan kar.
+    // Karlı geçit: kar örtüsü, çamlar, demir kazıklı ocaklar, yağan kar.
     const karZemin = new THREE.Mesh(new THREE.CircleGeometry(ARENA_R + 4, 48), new THREE.MeshStandardMaterial({ color: 0xeef2f5, roughness: 1 }));
     karZemin.rotation.x = -Math.PI / 2;
     karZemin.position.set(MERKEZ.x, 0.015, MERKEZ.z);
@@ -189,17 +192,37 @@ export class Albarsti implements Hedef {
       c.castShadow = true;
       sahne.add(c);
     }
-    const ardic = new THREE.MeshStandardMaterial({ color: 0x3d5a40, roughness: 0.9 });
-    const caputMat = new THREE.MeshStandardMaterial({ color: 0xc0281e, roughness: 0.8, side: THREE.DoubleSide });
-    for (const c of CAPUTLAR) {
-      const a = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.8, 7), ardic);
-      a.position.set(c.x, 0.9, c.z);
-      a.castShadow = true;
-      const s = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.6), caputMat);
-      s.position.set(c.x + 0.35, 1.2, c.z);
-      s.rotation.y = 0.4;
-      sahne.add(a, s);
-      carpismalar.push({ tur: 'daire', x: c.x, z: c.z, r: 0.45 });
+    // Karar #62: çaputlu ardıç yerine demir kazık + ocak közü (genel Türk inancında Albastı demirden ve ateşten çekinir;
+    // Kırgızlara özgü olduğu doğrulanmadı ❓; kaynak D3: Moldosultanova Avcı ve Borubayeva 2019, s. 1807). Dinî sembol değil (B.5).
+    const tasMat = new THREE.MeshStandardMaterial({ color: 0x6f6a64, roughness: 1 });
+    const demirMat = new THREE.MeshStandardMaterial({ color: 0x3a3c40, metalness: 0.7, roughness: 0.45 });
+    this.kozMat = new THREE.MeshStandardMaterial({ color: 0x4a1a0a, emissive: 0xff6a1a, emissiveIntensity: 1.2, roughness: 1 });
+    const tasGeo = new THREE.TorusGeometry(0.45, 0.13, 5, 9);
+    const kozGeo = new THREE.SphereGeometry(0.32, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2);
+    const kazikGeo = new THREE.CylinderGeometry(0.04, 0.025, 1.5, 6);
+    const alevGeo = new THREE.ConeGeometry(0.2, 0.55, 7);
+    this.alevMat = new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: 0.85, depthWrite: false });
+    for (const c of OCAKLAR) {
+      const tas = new THREE.Mesh(tasGeo, tasMat);
+      tas.rotation.x = -Math.PI / 2;
+      tas.position.set(c.x, 0.08, c.z);
+      const koz = new THREE.Mesh(kozGeo, this.kozMat);
+      koz.scale.y = 0.6;
+      koz.position.set(c.x, 0.06, c.z);
+      const alev = new THREE.Mesh(alevGeo, this.alevMat);
+      alev.position.set(c.x, 0.4, c.z);
+      this.alevler.push(alev);
+      sahne.add(tas, koz, alev);
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + 0.5;
+        const k = new THREE.Mesh(kazikGeo, demirMat);
+        k.position.set(c.x + Math.cos(a) * 0.85, 0.6, c.z + Math.sin(a) * 0.85);
+        k.rotation.z = Math.cos(a) * 0.12;
+        k.rotation.x = -Math.sin(a) * 0.12;
+        k.castShadow = true;
+        sahne.add(k);
+      }
+      carpismalar.push({ tur: 'daire', x: c.x, z: c.z, r: 0.6 });
     }
     const kn = 500;
     const kp = new Float32Array(kn * 3);
@@ -408,18 +431,20 @@ export class Albarsti implements Hedef {
     this.savunma.metin('Saçı kesildi: Albarstı Manas\'ın buyruğuna girdi', '#f2c85b');
   }
 
-  private caputaYakin(x: number, z: number): boolean {
-    return CAPUTLAR.some((c) => Math.hypot(x - c.x, z - c.z) < CAPUT_R);
+  private ocagaYakin(x: number, z: number): boolean {
+    return OCAKLAR.some((c) => Math.hypot(x - c.x, z - c.z) < OCAK_R);
   }
 
-  private caputUyarisi(): void {
+  private ocakUyarisi(): void {
     const sn = performance.now() / 1000;
-    if (sn - this.sonCaputYazi > 4) { this.sonCaputYazi = sn; this.savunma.metin('Kızıl çaputtan korkup çekildi', '#d9d2c3'); }
+    if (sn - this.sonOcakYazi > 4) { this.sonOcakYazi = sn; this.savunma.metin('Demirden ve közden çekindi', '#d9d2c3'); }
   }
 
   guncelle(dt: number, oyuncu: THREE.Vector3, oyuncuYon: number, gucBasili: number | null): void {
     const yakin = Math.hypot(oyuncu.x - MERKEZ.x, oyuncu.z - MERKEZ.z) < SAVAS_MENZIL + 6;
     this.kar.visible = yakin;
+    if (yakin) this.kozMat.emissiveIntensity = 1 + 0.25 * Math.sin(performance.now() / 130) + 0.15 * Math.sin(performance.now() / 47); // köz titrer
+    if (yakin) this.alevler.forEach((a, i) => { const t = performance.now() / 90 + i * 2; a.scale.set(1, 0.85 + 0.25 * Math.sin(t) + 0.1 * Math.sin(t * 2.7), 1); });
     if (!yakin && this.durum === 'bekliyor') return;
     const sn = performance.now() / 1000;
     this.t += dt;
@@ -428,7 +453,7 @@ export class Albarsti implements Hedef {
     const dz = oyuncu.z - k.z;
     const uzak = Math.hypot(dx, dz) || 1e-4;
     const oyuncuCanli = this.savunma.can > 0;
-    const caputta = this.caputaYakin(oyuncu.x, oyuncu.z);
+    const ocakta = this.ocagaYakin(oyuncu.x, oyuncu.z);
 
     // Akşumkar (Güç): basınca kartal uçar; aşama 1'de Albarstı'yı, 2–3'te gerçek kılığı gösterir.
     const gucBasti = gucBasili !== null && !this.gucOnce;
@@ -448,14 +473,14 @@ export class Albarsti implements Hedef {
         }
         break;
       case 'gizli': {
-        // Görünmez, oyuncunun çevresinde dolanır (kızıl çaputa yaklaşmaz).
+        // Görünmez, oyuncunun çevresinde dolanır (ocağa yaklaşmaz).
         this.aci += dt * 0.9;
         const hx = oyuncu.x + Math.cos(this.aci) * 6;
         const hz = oyuncu.z + Math.sin(this.aci) * 6;
         this.git(hx, hz, 3, dt);
         if (!oyuncuCanli) break;
         if (this.t >= this.gizliSure) {
-          if (caputta) { this.caputUyarisi(); this.t = 0; break; }
+          if (ocakta) { this.ocakUyarisi(); this.t = 0; break; }
           this.durumaGec('sokul');
         }
         break;
@@ -466,14 +491,14 @@ export class Albarsti implements Hedef {
         const hz = oyuncu.z - Math.cos(oyuncuYon) * 1.6;
         this.git(hx, hz, 4.5, dt);
         this.izBirak(dt);
-        if (caputta) { this.caputUyarisi(); this.durumaGec('gizli'); break; }
+        if (ocakta) { this.ocakUyarisi(); this.durumaGec('gizli'); break; }
         if (Math.hypot(hx - k.x, hz - k.z) < 0.4 || this.t > 3) this.durumaGec('uyari');
         break;
       }
       case 'uyari': {
         this.bakis = Math.atan2(dx, dz);
         const sure = this.hizliSaldiri ? ayar.uyariSure * 0.9 : ayar.uyariSure * 1.1;
-        if (caputta) { this.caputUyarisi(); this.hizliSaldiri = false; this.durumaGec(this.asama >= 2 ? 'kiliklar' : 'gizli'); break; }
+        if (ocakta) { this.ocakUyarisi(); this.hizliSaldiri = false; this.durumaGec(this.asama >= 2 ? 'kiliklar' : 'gizli'); break; }
         if (this.t >= sure) {
           savurusSesi(1);
           const sonuc = this.savunma.coz(false, uzak, Math.atan2(dx, dz), this.bakis, PENCE_HASAR, 'Albarstı (bakır tırnak)', PENCE_MENZIL);
@@ -506,7 +531,7 @@ export class Albarsti implements Hedef {
             kl.saldiriT -= dt;
             const kd = Math.hypot(oyuncu.x - kl.konum.x, oyuncu.z - kl.konum.z);
             if (kl.saldiriT <= 0 && kd < 3 && !this.uyariKilik) {
-              if (caputta) { this.caputUyarisi(); kl.saldiriT = 1; continue; }
+              if (ocakta) { this.ocakUyarisi(); kl.saldiriT = 1; continue; }
               kl.uyariT = 0;
               this.uyariKilik = kl;
               cinSesi();
@@ -593,10 +618,10 @@ export class Albarsti implements Hedef {
   private git(hx: number, hz: number, hiz: number, dt: number): void {
     const k = this.konum;
     let x = hx, z = hz;
-    // Kızıl çaputtan uzak dur.
-    for (const c of CAPUTLAR) {
+    // Ocaktan uzak dur.
+    for (const c of OCAKLAR) {
       const d = Math.hypot(x - c.x, z - c.z);
-      if (d < CAPUT_R) { x = c.x + ((x - c.x) / (d || 1)) * CAPUT_R; z = c.z + ((z - c.z) / (d || 1)) * CAPUT_R; }
+      if (d < OCAK_R) { x = c.x + ((x - c.x) / (d || 1)) * OCAK_R; z = c.z + ((z - c.z) / (d || 1)) * OCAK_R; }
     }
     const ddx = x - k.x;
     const ddz = z - k.z;

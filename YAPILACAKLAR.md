@@ -23,7 +23,6 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - [ ] Kurtlar (7.5a), gözcüler ve gizlenme (7.5b), kalkanlı (7.5c), okçu ve tüfekçi (7.5d)
 
 ## ❓ Kullanıcıdan beklenenler
-- Albarstı'daki çaputlu ardıç: kültür danışmanı "demir kazık + ocak közü" öneriyor (denetim raporu)
 - Bekleyen karar B: iş modeli (öneri: Perde I ücretsiz, tam oyun tek seferlik ücret)
 - Meshy: şimdilik bir şey gerekmiyor. Adım 8.1'de Meshy API anahtarı güvenli formla istenecek (sohbete yazılmaz) ve kredi durumu sorulacak.
 
@@ -40,6 +39,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - Yayından önce Kırgız bir danışmana gösterme (1.5)
 
 ## ✅ Son yapılanlar (eskiler YOL-HARITASI'nda)
+- 2026-12-13 Albarstı sığınağı: demir kazık + ocak közü (#62)
 - 2026-12-13 Denetim ve 17 düzeltme (#61)
 - 2026-12-13 7.8 Zorluk (#60)
 - 2026-12-13 7.7b Almambet (#59)
