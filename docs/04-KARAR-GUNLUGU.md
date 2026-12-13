@@ -73,6 +73,7 @@
 | 68 | 2026-12-13 | **Almambet görünüşü:** açık baş, altın aydar görünür; küçük yuvarlak altın kenarlı kalkan; kırmızı ağırlıklı (kuşak, yaka); sade bozkır kılığı, belirli bir halkın kıyafeti yok, kuşak kardeşliği simgeler. | Kullanıcı seçimi; kültür, iskelet-animasyon, teknik görüşleri: [8.4](teknik/8.4-almambet-plani.md). |
 | 69 | 2026-12-13 | **Önizleme kuralı (yönetmen kuralı, #66 yetkisiyle):** kredi harcanmadan önce her hareket klibinin önizlemesi (GIF) kare kare incelenir; adı tek başına yeterli değildir. Gerekçe: "Call Gesture" adı çağrı gibi görünüyordu ama hareket telefonla konuşmaydı (3 kredi boşa). | [Kural E.7](05-KESIN-KURALLAR.md); [8.4](teknik/8.4-almambet-plani.md). |
 | 70 | 2026-12-13 | **Basit silah ve eşyalar kodla:** kılıç, kalkan gibi basit biçimler Meshy yerine Three.js ile yapılır (0 kredi); karmaşık biçimler (aybalta gibi) Meshy'de kalır. Denetim kuralı (E.7) aynen geçerli. | Teknik sanatçı görüşü, kredi tasarrufu; [8.4](teknik/8.4-almambet-plani.md). |
+| 71 | 2026-12-13 | **Yağmacı görünüşü:** süssüz demir yarım küre miğfer, yüzün altı bez peçeyle örtülü (yüz görünmez), deri omuzluk, düz/hafif kavisli kılıç; pas-turuncu + kömür renk. Halk izi yok (B.2); destanda tarif yok, oyun kurgusu (doğrulanmadı). | Kullanıcı seçimi; kültür görüşü. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
