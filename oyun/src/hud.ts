@@ -1,19 +1,25 @@
 import type { Savunma } from './savunma';
+import type { Savas } from './savas';
 
 // Adım 7.4a (Karar #48): üstte küçük can çubuğu ve kımız tulumu (4.6: "Can, Kut, kımız: üstte, küçük").
 // Tuluma dokununca bir yudum içilir (5. tuş yok).
+// 7.7a (Karar #58): canın altında Kut göstergesi; dolunca parlar, dokununca Kırk Çilten gelir.
 export class Hud {
   private canDolgu: HTMLDivElement;
   private tulum: HTMLButtonElement;
   private sayi: HTMLSpanElement;
   private sonCan = -1;
   private sonKimiz = -1;
+  private kut: HTMLButtonElement;
+  private kutDolgu: HTMLDivElement;
+  private sonKut = -1;
 
-  constructor(private savunma: Savunma) {
+  constructor(private savunma: Savunma, private savas: Savas, cagir: () => boolean) {
     const kutu = document.createElement('div');
     kutu.id = 'hud';
     kutu.innerHTML = `
-      <div class="can"><div class="can-dolgu"></div></div>
+      <div class="cubuklar"><div class="can"><div class="can-dolgu"></div></div>
+      <button class="kut" aria-label="Kut: dolunca Kırk Çilten'i çağır"><div class="kut-cubuk"><div class="kut-dolgu"></div></div></button></div>
       <button class="tulum" aria-label="Kımız iç"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
         <path d="M9 2h6v3l2 2c2 2 3 4 3 7 0 4-3 8-8 8s-8-4-8-8c0-3 1-5 3-7l2-2z" fill="#e8dcc2" stroke="#6b4a2e" stroke-width="1.5"/>
         <path d="M6 14h12" stroke="#a8322a" stroke-width="2"/></svg><span class="sayi">3</span></button>`;
@@ -21,6 +27,14 @@ export class Hud {
     this.canDolgu = kutu.querySelector('.can-dolgu') as HTMLDivElement;
     this.tulum = kutu.querySelector('.tulum') as HTMLButtonElement;
     this.sayi = kutu.querySelector('.sayi') as HTMLSpanElement;
+    this.kut = kutu.querySelector('.kut') as HTMLButtonElement;
+    this.kutDolgu = kutu.querySelector('.kut-dolgu') as HTMLDivElement;
+    this.kut.addEventListener('click', () => {
+      if (!cagir()) {
+        this.kut.classList.add('red');
+        setTimeout(() => this.kut.classList.remove('red'), 300);
+      }
+    });
     kutu.addEventListener('pointerdown', (e) => e.stopPropagation()); // oyuna geçmesin
     this.tulum.addEventListener('click', () => {
       if (!this.savunma.kimizIc()) {
@@ -36,6 +50,12 @@ export class Hud {
       this.sonCan = c;
       this.canDolgu.style.width = `${(c / this.savunma.canEn) * 100}%`;
       this.canDolgu.classList.toggle('az', c <= this.savunma.canEn * 0.3);
+    }
+    const k = Math.floor(this.savas.kut);
+    if (k !== this.sonKut) {
+      this.sonKut = k;
+      this.kutDolgu.style.width = `${(k / this.savas.kutEn) * 100}%`;
+      this.kut.classList.toggle('dolu', k >= this.savas.kutEn);
     }
     if (this.savunma.kimiz !== this.sonKimiz) {
       this.sonKimiz = this.savunma.kimiz;

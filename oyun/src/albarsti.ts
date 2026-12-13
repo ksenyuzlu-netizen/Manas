@@ -38,6 +38,7 @@ function aciFark(a: number, b: number): number {
 
 /** Kılık: keçi, sarı köpek ya da çam ağacı. Biri gerçek (vurulunca Albarstı'nın canı gider). */
 class Kilik implements Hedef {
+  readonly patron = true; // 7.7a: Kırk Çilten patrona saldırmaz
   readonly grup = new THREE.Group();
   readonly tutamak: THREE.Mesh;
   readonly ad: string;
@@ -138,6 +139,7 @@ class Kilik implements Hedef {
 
 export class Albarsti implements Hedef {
   readonly ad = 'Albarstı';
+  readonly patron = true; // 7.7a: Kırk Çilten patrona saldırmaz
   readonly grup = new THREE.Group();
   readonly tutamak: THREE.Mesh;
   private ic = new THREE.Group();

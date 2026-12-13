@@ -174,7 +174,10 @@ export class Savunma {
   }
 
   /** 7.5c: kalkana çarpan vuruşta Manas geri seker. */
+  /** 7.7a: Çilten ısırığı kalkana gelirse Manas sekmesin. */
+  sekYok = false;
   sek(yon: THREE.Vector3, guc: number): void {
+    if (this.sekYok) return;
     this.bekleyenItme = yon.clone().setY(0).normalize().multiplyScalar(guc);
   }
 
@@ -307,6 +310,7 @@ export class Savunma {
 
     if (sonuc === 'savuşturdun') {
       this.yaziGoster('Savuşturdun!', '#ffffff');
+      this.savas.kutEkle(20);
       savusturmaSesi();
       this.savas.etki(0.12, 0.35);
     } else if (sonuc === 'korundun') {
@@ -343,6 +347,7 @@ export class Savunma {
       vurusSesi(2);
       this.savas.etki(0.08, 0.6);
       this.bekleyenItme = itmeYon.multiplyScalar(5); // ~0,5 m
+      this.savas.kutEkle(4);
       this.can = Math.max(0, this.can - hasar);
       this.canHedef = Math.min(this.canHedef, this.can);
       if (this.can <= 0) this.olunce();

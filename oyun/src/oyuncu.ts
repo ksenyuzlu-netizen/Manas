@@ -12,6 +12,7 @@ import { Uzakci } from './uzakci';
 import { Malgun } from './malgun';
 import { Kocacas } from './kocacas';
 import { Albarsti } from './albarsti';
+import { KirkCilten } from './cilten';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -88,6 +89,7 @@ export class Oyuncu {
   readonly malgun: Malgun;
   readonly kocacas: Kocacas;
   readonly albarsti: Albarsti;
+  readonly cilten: KirkCilten;
   /** 7.5b: uzun otta kendiliğinden eğilir (4.1); gözcüler daha zor görür. */
   gizli = false;
   private gizliYazi: HTMLDivElement;
@@ -114,6 +116,7 @@ export class Oyuncu {
     this.govde.position.set(0, 0, 3);
     this.savas = new Savas(sahne, carpismalar, kamera);
     this.savunma = new Savunma(sahne, carpismalar, this.savas, kamera);
+    this.cilten = new KirkCilten(sahne, this.savas, this.savunma);
     this.govde.rotation.order = 'YXZ'; // yuvarlanmada öne takla
     // 7.4a: ilk düşman, yaya at yağmacısı. Başlangıçta sağda, ~11 m ötede.
     // 7.4b: üçlü grup; aynı anda en çok 2'si saldırır (4.3).
@@ -178,11 +181,18 @@ export class Oyuncu {
     this.ilkKare = true;
   }
 
+  /** 7.7a: Kut göstergesine dokununca. Kut dolu değilse ya da düşmüşse false. */
+  kirkCilten(): boolean {
+    if (this.olumSure > 0) return false;
+    return this.cilten.cagir(this.govde.position);
+  }
+
   /** Düşünce ya da panelden: başlangıca dön, can ve tulum dolu, düşmanlar başta. */
   yenidenBasla(): void {
     this.olumSure = 0;
     this.karartma.style.opacity = '0';
     this.savunma.yenile();
+    this.cilten.bitir();
     // 4.4: patron dövüşünde düşülürse o aşamanın başından devam (arena girişinde).
     if (this.malgun.asama >= 2 && this.malgun.canli) {
       this.konumKoy({ x: -30, z: 16, yon: 0 });
@@ -258,6 +268,7 @@ export class Oyuncu {
     this.malgun.guncelle(dt, this.govde.position);
     this.kocacas.guncelle(dt, this.govde.position, sersem ? null : k.basiliMi('guc'));
     this.albarsti.guncelle(dt, this.govde.position, this.yon, sersem ? null : k.basiliMi('guc'));
+    this.cilten.guncelle(dt, this.govde.position);
     {
       const p = this.govde.position;
       this.gizli = this.otlar.some((o) => p.x > o.x1 && p.x < o.x2 && p.z > o.z1 && p.z < o.z2);

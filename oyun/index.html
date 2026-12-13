@@ -53,6 +53,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud .can{width:160px;height:10px;background:#1c1714aa;border:1px solid #efe4cc88;border-radius:5px;overflow:hidden}
 #hud .can-dolgu{height:100%;width:100%;background:#d0453a;transition:width .15s}
 #hud .can-dolgu.az{background:#ff6a3c}
+#hud .cubuklar{display:flex;flex-direction:column;gap:0}
+#hud .kut{width:160px;height:24px;padding:0;margin:0;border:0;background:none;display:flex;align-items:center;touch-action:manipulation}
+#hud .kut-cubuk{width:100%;height:7px;background:#1c1714aa;border:1px solid #efe4cc66;border-radius:4px;overflow:hidden}
+#hud .kut-dolgu{height:100%;width:0;background:#c9a24a;transition:width .2s}
+#hud .kut.dolu .kut-cubuk{border-color:#dfeaff;box-shadow:0 0 8px 2px #bfd8ffcc;animation:kutNabiz 1s ease-in-out infinite}
+#hud .kut.dolu .kut-dolgu{background:#e8f0ff}
+#hud .kut.red .kut-cubuk{border-color:#ff7a6b}
+@keyframes kutNabiz{50%{box-shadow:0 0 14px 4px #bfd8ff}}
 #hud .tulum{position:relative;width:44px;height:44px;border-radius:50%;border:2px solid #efe4cc99;background:#1c1714aa;display:flex;align-items:center;justify-content:center;padding:0;touch-action:manipulation}
 #hud .tulum .sayi{position:absolute;right:-4px;bottom:-4px;min-width:18px;height:18px;border-radius:9px;background:#efe4cc;color:#1c1714;font:700 12px system-ui;line-height:18px;text-align:center}
 #hud .tulum.bos{opacity:.45}

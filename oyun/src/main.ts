@@ -60,14 +60,15 @@ gosterge.bolumEkle(ayarBolumu([
   { ad: 'Kocacaş arenasına git', eylem: () => oyuncu.konumKoy({ x: 25, z: 18, yon: 0 }) },
   { ad: 'Kocacaş\'ı yeniden getir', eylem: () => oyuncu.kocacas.sifirla() },
   { ad: 'Kocacaş: aşama 3\'e geç', eylem: () => oyuncu.kocacas.asamayaGec(3) },
+  { ad: 'Kut\'u doldur', eylem: () => { oyuncu.savas.kut = oyuncu.savas.kutEn; } },
   { ad: 'Albarstı geçidine git', eylem: () => oyuncu.konumKoy({ x: -5, z: 44, yon: 0 }) },
   { ad: 'Albarstı\'yı yeniden getir', eylem: () => oyuncu.albarsti.sifirla() },
   { ad: 'Albarstı: aşama 2\'ye geç', eylem: () => oyuncu.albarsti.asamayaGec(2) },
   { ad: 'Gözcüleri yeniden getir', eylem: () => { for (const g of oyuncu.gozculer) g.sifirla(); } },
   { ad: 'Canı doldur', eylem: () => oyuncu.savunma.yenile() },
 ]));
-const hud = new Hud(oyuncu.savunma);
-gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), `Gizlenme: ${oyuncu.gizli ? 'otta, eğik' : 'açıkta'}`, ...oyuncu.gozculer.map((g) => g.durumSatiri()), ...oyuncu.kalkanlilar.map((k) => k.durumSatiri()), ...oyuncu.uzakcilar.map((u) => u.durumSatiri()), oyuncu.malgun.durumSatiri(), oyuncu.kocacas.durumSatiri(), oyuncu.albarsti.durumSatiri(), ayarSatiri()];
+const hud = new Hud(oyuncu.savunma, oyuncu.savas, () => oyuncu.kirkCilten());
+gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), `Gizlenme: ${oyuncu.gizli ? 'otta, eğik' : 'açıkta'}`, ...oyuncu.gozculer.map((g) => g.durumSatiri()), ...oyuncu.kalkanlilar.map((k) => k.durumSatiri()), ...oyuncu.uzakcilar.map((u) => u.durumSatiri()), oyuncu.malgun.durumSatiri(), oyuncu.kocacas.durumSatiri(), oyuncu.albarsti.durumSatiri(), oyuncu.cilten.durum(), ayarSatiri()];
 sesHazirla();
 const saat = new THREE.Clock();
 

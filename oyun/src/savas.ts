@@ -53,6 +53,8 @@ export interface Hedef {
   readonly canli: boolean;
   /** 7.6c: görünmezken hedef alınmaz (Albarstı). */
   readonly gorunmez?: boolean;
+  /** 7.7a: patron dövüşü bir bulmacadır; Kırk Çilten patrona saldırmaz. */
+  readonly patron?: boolean;
   /** Dengesi bitmiş, sendeliyor: Vuruş'a dokununca bitirici (4.1). */
   readonly bitirilebilir: boolean;
   /** agir: basılı tutulan ağır vuruş (7.5c: kalkanı ağır vuruş kırar). 'kalkan' dönerse vuruş kalkana geldi, hasar yok. */
@@ -155,6 +157,10 @@ export class Savas {
   private izGrup = new THREE.Group();
   private izSure = 0;
   private sarjHalka: THREE.Mesh;
+  /** 7.7a (Karar #58): Kut göstergesi 0..100. Vuruş +6, savuşturma +20, darbe +4; kendiliğinden boşalmaz. */
+  kut = 0;
+  readonly kutEn = 100;
+  kutEkle(n: number): void { this.kut = Math.min(this.kutEn, this.kut + n); }
 
   constructor(sahne: THREE.Scene, carpismalar: Carpisma[], private kamera: THREE.Camera) {
     // Deneme kuklaları: başlangıçtan ileride, biri tam önde, ikisi yanlarda.
@@ -427,6 +433,7 @@ export class Savas {
     }
     if (!vurdu) { this.sonVurus = `${ad} (boşa)`; return; }
     this.isabet++;
+    this.kutEkle(6);
     this.sonVurus = ad;
     this.donma = s.son ? ayar.donmaSon : s.tur === 'agir' ? ayar.donmaAgir : ayar.donmaHafif;
     this.travma = Math.min(1, this.travma + [0, 0.3, 0.5, 0.65][guc]);

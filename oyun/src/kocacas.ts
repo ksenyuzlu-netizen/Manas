@@ -46,6 +46,7 @@ function aciFark(a: number, b: number): number {
 
 export class Kocacas implements Hedef {
   readonly ad = 'Kocacaş';
+  readonly patron = true; // 7.7a: Kırk Çilten patrona saldırmaz
   readonly grup = new THREE.Group();
   readonly tutamak: THREE.Mesh;
   private ic = new THREE.Group();
