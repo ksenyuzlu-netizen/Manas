@@ -5,6 +5,7 @@ import type { Yagmaci } from './dusman';
 import { uyariOklari } from './uyariOklari';
 import { ilkKez } from './hud';
 import { seslenmeSesi, ruzgarSesi, vurusSesi } from './ses';
+import { AlmambetModel } from './almambetModel';
 
 // Adım 7.7b (Karar #59): yoldaş Almambet, Manas'ın kan kardeşi (3.5, #12).
 // Kesin kurallar (#30): ölmez, son vuruşu çalmaz, Manas'tan güçlü değildir.
@@ -42,6 +43,7 @@ export class Almambet {
   private kar: THREE.Points;
   private karHiz: Float32Array;
   private sonDonuk: Set<object> = new Set();
+  private model: AlmambetModel;
   /** Patron dövüşünde: geride bekler. */
   geride = false;
 
@@ -61,6 +63,7 @@ export class Almambet {
     this.grup.add(govde, kusak, bas, this.kol);
     this.grup.position.set(-2, 0, 1.5);
     sahne.add(this.grup);
+    this.model = new AlmambetModel(this.grup); // 8.4: yüklenince yer tutucu gizlenir
 
     const buzMat = new THREE.MeshStandardMaterial({ color: 0xcfe6ff, emissive: 0x6fa8ff, emissiveIntensity: 0.4, transparent: true, opacity: 0.45, roughness: 0.2, depthWrite: false });
     const buzGeo = new THREE.CylinderGeometry(0.55, 0.65, 1.9, 6);
@@ -134,6 +137,7 @@ export class Almambet {
     this.dondurKalan = DONDUR_SURE;
     this.dondurBekle = DONDUR_BEKLE;
     this.soyle('Almambet yada taşını kaldırdı: kar fırtınası!');
+    this.model.tas();
     ruzgarSesi();
     this.savas.etki(0.08, 0.4);
     // Kar fırtınası: Manas'ın çevresine kar dökülür.
@@ -188,6 +192,7 @@ export class Almambet {
       this.seslenBekle = SESLEN_ARA;
       this.soyle(`Almambet: «${yon}!»`);
       seslenmeSesi();
+      this.model.seslen();
     }
 
     // Hedef seçimi: Manas'ın hedef almadığı, ona yakın bir yağmacı.
@@ -250,14 +255,24 @@ export class Almambet {
     let kolHedef = -0.3;
     if (this.hedef && this.vurusBekle <= 0 && this.hedef.konum.distanceTo(p) < 2.0 && !this.donuk(this.hedef)) {
       this.vurusBekle = VURUS_ARA;
-      const can = (this.hedef as unknown as { can?: number }).can;
-      const hasar = typeof can === 'number' ? Math.max(0, Math.min(VURUS_HASAR, can - 1)) : 0;
-      this.hedef.vurul(new THREE.Vector2(this.hedef.konum.x - p.x, this.hedef.konum.z - p.z).normalize(), 1, hasar, VURUS_DENGE);
-      vurusSesi(1);
+      const h = this.hedef;
+      // 8.4: hasar, kılıcın çarptığı karede (hareketin darbe anı) verilir.
+      const vur = (): void => {
+        if (!h.canli) return;
+        const can = (h as unknown as { can?: number }).can;
+        const hasar = typeof can === 'number' ? Math.max(0, Math.min(VURUS_HASAR, can - 1)) : 0;
+        h.vurul(new THREE.Vector2(h.konum.x - this.grup.position.x, h.konum.z - this.grup.position.z).normalize(), 1, hasar, VURUS_DENGE);
+        vurusSesi(1);
+      };
+      if (this.model.hazir) this.model.saldir(vur);
+      else vur();
     }
     if (this.vurusBekle > VURUS_ARA - 0.25) kolHedef = 1.3;
     this.kol.rotation.x += (kolHedef - this.kol.rotation.x) * Math.min(1, 14 * dt);
-    const boy = gizli && !this.hedef ? 0.62 : 1;
-    this.grup.scale.y += (boy - this.grup.scale.y) * Math.min(1, 10 * dt);
+    if (this.model.hazir) this.model.guncelle(dt, !!this.hedef, gizli && !this.hedef);
+    else {
+      const boy = gizli && !this.hedef ? 0.62 : 1;
+      this.grup.scale.y += (boy - this.grup.scale.y) * Math.min(1, 10 * dt);
+    }
   }
 }

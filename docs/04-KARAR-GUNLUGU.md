@@ -72,6 +72,7 @@
 | 67 | 2026-12-13 | **Denetim ölçeği (yönetmen kuralı, #66 yetkisiyle):** engelleyici kusur = oyundaki en yakın kamerada (~1,9 m) görünen; yalnız makro çekimde görünen = küçük (belgelenir, oyunu bekletmez). Gerekçe: aybalta üç denetimde 0,35-0,55 m makro kusurlarla takıldı; oyunda bu uzaklık hiç yok. | [Kural E.7](05-KESIN-KURALLAR.md); oyuncu.ts kamera uzaklıkları. |
 | 68 | 2026-12-13 | **Almambet görünüşü:** açık baş, altın aydar görünür; küçük yuvarlak altın kenarlı kalkan; kırmızı ağırlıklı (kuşak, yaka); sade bozkır kılığı, belirli bir halkın kıyafeti yok, kuşak kardeşliği simgeler. | Kullanıcı seçimi; kültür, iskelet-animasyon, teknik görüşleri: [8.4](teknik/8.4-almambet-plani.md). |
 | 69 | 2026-12-13 | **Önizleme kuralı (yönetmen kuralı, #66 yetkisiyle):** kredi harcanmadan önce her hareket klibinin önizlemesi (GIF) kare kare incelenir; adı tek başına yeterli değildir. Gerekçe: "Call Gesture" adı çağrı gibi görünüyordu ama hareket telefonla konuşmaydı (3 kredi boşa). | [Kural E.7](05-KESIN-KURALLAR.md); [8.4](teknik/8.4-almambet-plani.md). |
+| 70 | 2026-12-13 | **Basit silah ve eşyalar kodla:** kılıç, kalkan gibi basit biçimler Meshy yerine Three.js ile yapılır (0 kredi); karmaşık biçimler (aybalta gibi) Meshy'de kalır. Denetim kuralı (E.7) aynen geçerli. | Teknik sanatçı görüşü, kredi tasarrufu; [8.4](teknik/8.4-almambet-plani.md). |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
