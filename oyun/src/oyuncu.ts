@@ -14,6 +14,7 @@ import { Kocacas } from './kocacas';
 import { Albarsti } from './albarsti';
 import { KirkCilten } from './cilten';
 import { ManasModel } from './manasModel';
+import type { OtAlani } from './sahne';
 import { Almambet } from './almambet';
 import { zorluk } from './zorluk';
 
@@ -98,6 +99,8 @@ export class Oyuncu {
   readonly almambet: Almambet;
   /** 7.5b: uzun otta kendiliğinden eğilir (4.1); gözcüler daha zor görür. */
   gizli = false;
+  /** 8.3: uzun otta çömelir, kısa çimde yüz üstü uzanır. */
+  gizlenme: 'yok' | 'comel' | 'yuzustu' = 'yok';
   private gizliYazi: HTMLDivElement;
   private olumSure = 0; // >0: düştü, karartma sürüyor
   private karartma: HTMLDivElement;
@@ -108,7 +111,7 @@ export class Oyuncu {
     sahne: THREE.Scene,
     private engeller: THREE.Object3D[],
     private carpismalar: Carpisma[],
-    private otlar: { x1: number; x2: number; z1: number; z2: number }[] = [],
+    private otlar: OtAlani[] = [],
   ) {
     this.halka = new THREE.Mesh(
       new THREE.RingGeometry(0.6, 0.75, 48),
@@ -292,13 +295,16 @@ export class Oyuncu {
     this.cilten.guncelle(dt, this.govde.position);
     {
       const p = this.govde.position;
-      this.gizli = this.otlar.some((o) => p.x > o.x1 && p.x < o.x2 && p.z > o.z1 && p.z < o.z2);
+      const ot = this.otlar.find((o) => p.x > o.x1 && p.x < o.x2 && p.z > o.z1 && p.z < o.z2);
+      // Saldırı, kaçınma ya da dövüşte ayağa kalkar.
+      this.gizlenme = !ot || sv.saldiriyor || this.kacinSure > 0 || sersem ? 'yok' : ot.uzun ? 'comel' : 'yuzustu';
+      this.gizli = this.gizlenme !== 'yok';
       const kosuyor = this.hiz.length() > ayar.yurume + 0.15;
       const iz = { konum: p, gorunurluk: this.gizli ? (kosuyor ? 0.5 : this.hiz.length() > 0.2 ? 0.1 : 0.05) : 1, kosuyor, can: this.savunma.can };
       for (const g of this.gozculer) g.guncelle(dt, iz);
       this.gizliYazi.style.display = this.gizli ? 'block' : 'none';
       // Eğilme: gövde alçalır (ot ~1 m).
-      const hedefBoy = this.gizli && this.kacinSure <= 0 ? 0.62 : 1;
+      const hedefBoy = this.model.hazir ? 1 : this.gizli && this.kacinSure <= 0 ? 0.62 : 1; // modelde gerçek çömelme hareketi var
       this.govde.scale.y += (hedefBoy - this.govde.scale.y) * Math.min(1, 10 * dt);
     }
     const itme = this.savunma.itmeAl();
@@ -323,7 +329,9 @@ export class Oyuncu {
       this.govde.rotation.x = this.yuvarlaniyor ? (this.model.hazir ? 0 : p * Math.PI * 2) : Math.sin(p * Math.PI) * 0.25; // modelde takla hareketin içinde
       if (this.kacinSure <= 0) { this.govde.rotation.x = 0; this.hiz.set(0, 0, 0); }
     } else {
-      this.hizGuncelle(dt, sersem ? 0 : m * sv.hareketCarpan * (this.koruyor ? 0.4 : 1), istekYon); // korunurken yavaş, sersemken durur
+      // 8.3: çömelince en çok yürür, yüz üstü yavaş sürünür (~0,7 m/sn).
+      const gizM = this.gizlenme === 'yuzustu' ? Math.min(m, ayar.kosmaEsik) * 0.23 : this.gizlenme === 'comel' ? Math.min(m, ayar.kosmaEsik * 0.99) : m;
+      this.hizGuncelle(dt, sersem ? 0 : gizM * sv.hareketCarpan * (this.koruyor ? 0.4 : 1), istekYon); // korunurken yavaş, sersemken durur
       this.govde.position.addScaledVector(this.hiz, dt);
       if (sv.ileriHiz > 0) this.govde.position.add(new THREE.Vector3(Math.sin(this.yon), 0, Math.cos(this.yon)).multiplyScalar(sv.ileriHiz * dt));
     }
@@ -382,6 +390,9 @@ export class Oyuncu {
       yuvarlanma: kaciyor && this.yuvarlaniyor ? 1 - Math.max(0, this.kacinSure) / this.kacinToplam : null,
       sarj: this.savas.sarjda,
       saldiri: this.savas.saldiriDurumu,
+      gizlenme: this.gizlenme,
+      savustur: this.halkaSure > 0 ? 1 - this.halkaSure / 0.3 : null,
+      koruyor: this.koruyor,
     });
   }
 
@@ -472,7 +483,7 @@ export class Oyuncu {
     const gecis = ayar.kamGecis / 2.5;
     // 4.7 / #32: patronda kamera daha geri ve yüksek bakar (dev ekrana sığsın; kilit göğüste).
     const patron = this.malgun.savasta(p);
-    const hedefUzak = patron ? Math.max(ayar.kamDovus, PATRON_UZAK) : this.dovus ? ayar.kamDovus : this.gizli ? ayar.kamUzak * 0.75 : ayar.kamUzak;
+    const hedefUzak = patron ? Math.max(ayar.kamDovus, PATRON_UZAK) : this.dovus ? ayar.kamDovus : this.gizlenme === 'comel' ? ayar.kamUzak * 0.75 : ayar.kamUzak; // yüz üstünde kamera yakınlaşmaz (yer görünsün)
     this.uzak = yay(this.uzak, hedefUzak, this.uzakHiz, gecis, dt); // 4.7: gizlenirken yakın
     this.omuz = yay(this.omuz, this.dovus || patron ? 0 : OMUZ, this.omuzHiz, gecis, dt);
 

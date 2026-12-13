@@ -226,8 +226,9 @@ export class Almambet {
       const geri = patronda ? 7 : TAKIP_UZAK;
       // Denetim: kamerayla Manas arasına girmesin; yanında, biraz önde dursun (patronda geride).
       // Kullanıcı denemesi: Manas otta gizlenince Almambet de eğilip hemen arkasında yürür.
-      const ileri = patronda ? -geri * 0.7 : gizli ? -1.2 : 0.4;
-      const yan = patronda ? 1.4 : gizli ? 0.6 : 2.4;
+      const ileri = patronda ? -geri * 0.7 : gizli ? -0.6 : 0.4;
+      const yan = patronda ? 1.4 : gizli ? 1.6 : 2.4;
+      // 8.3: gizlenirken yanda eğilir; tam arkada durunca kamerayı kapatıyordu.
       hx = oyuncu.x + Math.sin(oyuncuYon) * ileri - Math.cos(oyuncuYon) * yan;
       hz = oyuncu.z + Math.cos(oyuncuYon) * ileri + Math.sin(oyuncuYon) * yan;
       dur = 0.6;

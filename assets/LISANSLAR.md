@@ -12,7 +12,7 @@ Kural D.1: oyuna giren her dosyanın (model, doku, ses, yazı tipi, yapay zekâ 
 | docs/gorsel/konsept/manas-on-v3.png | Manas konsept, ön, oran ve gerçekçi stil (referans) | Meshy text-to-image, nano-banana-pro, 9 kredi | Meshy Pro: ticari hak | 2026-12-13 | 7,5 baş oranı |
 | docs/gorsel/konsept/manas-yan-v3.png, manas-arka-v3.png | Manas konsept, yan ve arka (referans) | Meshy image-to-image (v3 referans), nano-banana-pro, 2×9 kredi | Meshy Pro: ticari hak | 2026-12-13 | yan-v3 hatalı (ayaklar ters), kullanılmaz |
 | docs/gorsel/konsept/manas-yan-v4.png | Manas konsept, yan, düzeltilmiş (referans) | Meshy image-to-image, nano-banana-pro, 9 kredi | Meshy Pro: ticari hak | 2026-12-13 | |
-| oyun/public/modeller/manas.glb | Manas 3D modeli + iskelet (24 kemik) + 8 hareket | Meshy multi-image-to-3d (ön v3, yan v4, arka v3) 30 kr; rigging 5 kr (yürüme, koşu dahil); hareket kütüphanesi 0, 97, 237, 158, 178, 189 = 18 kr; gltf-transform ile 1,29M → 20,6k üçgen, doku 1024, meshopt | Meshy Pro: ticari hak | 2026-12-13 | Ham dosya (40 MB) depoya girmez |
+| oyun/public/modeller/manas.glb | Manas 3D modeli + iskelet (24 kemik) + 15 hareket | Meshy multi-image-to-3d (ön v3, yan v4, arka v3) 30 kr; rigging 5 kr (yürüme, koşu dahil); hareket kütüphanesi 0, 97, 237, 158, 178, 189 = 18 kr; 524, 258, 549, 147 = 12 kr; 219, 238, 221 = 9 kr; gltf-transform ile 1,29M → 20,6k üçgen, doku 1024, meshopt | Meshy Pro: ticari hak | 2026-12-13 | Ham dosya (40 MB) depoya girmez |
 
 Meshy: Pro plan (kullanıcı bildirdi, 2026-12-13); ücretli plan çıktısı, tam ticari hak (D.2, #9).
 

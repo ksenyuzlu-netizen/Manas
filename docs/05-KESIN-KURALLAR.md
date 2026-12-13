@@ -38,7 +38,8 @@ Bir kural değişecekse yalnız kullanıcı değiştirir ve karar günlüğüne 
 2. Saldırı dili: beyaz = savuşturulur, kırmızı = kaçılır; her saldırı önceden okunur (#35, #47).
 3. Ekranda en çok 6 düşman, aynı anda en çok 2 saldıran (#28).
 4. Güç parayla satılmaz; rastgele ganimet yok (#33).
-5. "Bitti" = iPhone'da denendi, bütçeyi aşmıyor, belgeler ve karar günlüğü güncel.
+6. **Hareket çeşitliliği (kullanıcı kuralı, 2026-12-13):** zincir vuruşların her adımı ayrı bir harekettir ve bir öncekinin devamı gibi akar (ilk vuruş → ikinci vuruş → bitirici; aynı klip tekrar edilmez). Her karakterin (Manas, yoldaşlar, düşmanlar, patronlar) hareket seti kendine özgüdür; başka karakterin klibi paylaşılmaz.
+7. "Bitti" = iPhone'da denendi, bütçeyi aşmıyor, belgeler ve karar günlüğü güncel.
 
 ## Kaynaklar
 - [Kırgız Devlet Sembolleri Kanunu, 2004 No. 91 (WIPO Lex)](https://www.wipo.int/wipolex/ru/legislation/details/11550) · [24.kg: bayrak kurallarına aykırılığa ceza tasarısı](https://24.kg/vlast/275334_vkyirgyizstane_vvedut_shtrafyi_zaispolzovanie_porvannogo_iobestsvetivshego_flaga/)

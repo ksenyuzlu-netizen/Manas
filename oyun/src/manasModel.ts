@@ -18,21 +18,31 @@ export interface ManasDurum {
   darbe: boolean; // bu kare darbe aldı
   yuvarlanma: number | null; // 0–1 ilerleme
   sarj: boolean;
-  saldiri: { tur: 'hafif' | 'agir'; t: number; vurus: number; sure: number } | null;
+  saldiri: { tur: 'hafif' | 'agir'; adim: number; bitir: boolean; t: number; vurus: number; sure: number } | null;
+  gizlenme: 'yok' | 'comel' | 'yuzustu';
+  savustur: number | null; // 0–1, Savuştur'a basıldıktan sonra
+  koruyor: boolean;
 }
 
-type Ad = 'bekle' | 'yuru' | 'kos' | 'kesme' | 'balta' | 'yuvarlan' | 'darbe' | 'olum';
+// Kural E.6: zincirin her adımı ayrı ve birbirine akan bir hareket (sağdan sola kesme → ters elle
+// geri savuruş → dönerek bitiriş); ağır vuruş ve sendeleyeni bitirme de kendine özgü.
+type Ad = 'bekle' | 'yuru' | 'kos' | 'kesme' | 'kesme2' | 'donus' | 'balta' | 'bitir' | 'yuvarlan' | 'darbe' | 'olum'
+  | 'comel' | 'comelYuru' | 'surun' | 'savustur';
 const KLIP: Record<Ad, string> = {
-  bekle: 'Idle', yuru: 'Walking', kos: 'Running', kesme: 'Left_Slash', balta: 'Charged_Axe_Chop',
+  bekle: 'Idle', yuru: 'Walking', kos: 'Running', kesme: 'Left_Slash', kesme2: 'Right_Hand_Sword_Slash',
+  donus: 'Axe_Spin_Attack', balta: 'Charged_Axe_Chop', bitir: 'Charged_Upward_Slash',
   yuvarlan: 'Roll_Dodge', darbe: 'Hit_Reaction', olum: 'dying_backwards',
+  comel: 'CrouchLookAroundBow', comelYuru: 'Cautious_Crouch_Walk_Forward', surun: 'Crawl_Backward', savustur: 'Sword_Parry',
 };
+const DONGU: Ad[] = ['bekle', 'yuru', 'kos', 'comel', 'comelYuru'];
+const VURUSLAR = ['kesme', 'kesme2', 'donus', 'balta', 'bitir', 'savustur'] as const;
 
 export class ManasModel {
   hazir = false;
   private mixer: THREE.AnimationMixer | null = null;
   private eylem = new Map<Ad, THREE.AnimationAction>();
   private bolum = new Map<Ad, Bolum>();
-  private dogalHiz = { yuru: 1.4, kos: 4 }; // m/sn; yüklenince klipten ölçülür
+  private dogalHiz = { yuru: 1.4, kos: 4, comelYuru: 1, surun: 0.5 }; // m/sn; yüklenince klipten ölçülür
   private darbeT = -1; // sn, darbe tepkisi sürüyor
   private olumT = 0;
 
@@ -59,15 +69,15 @@ export class ManasModel {
     for (const [ad, adi] of Object.entries(KLIP) as [Ad, string][]) {
       const k = g.animations.find((a) => a.name === adi);
       if (!k) continue;
-      if (ad === 'yuru' || ad === 'kos') this.dogalHiz[ad] = this.kokHizi(k) * olcek || this.dogalHiz[ad];
+      if (ad === 'yuru' || ad === 'kos' || ad === 'comelYuru' || ad === 'surun') this.dogalHiz[ad] = this.kokHizi(k) * olcek || this.dogalHiz[ad];
       this.kokSabitle(k);
       const e = this.mixer.clipAction(k);
       e.play();
       e.weight = 0;
-      if (ad !== 'bekle' && ad !== 'yuru' && ad !== 'kos') e.timeScale = 0; // zamanı biz veririz
+      if (!DONGU.includes(ad)) e.timeScale = 0; // zamanı biz veririz
       this.eylem.set(ad, e);
     }
-    for (const ad of ['kesme', 'balta'] as const) { const e = this.eylem.get(ad); if (e) this.bolum.set(ad, this.bolumBul(m, e)); }
+    for (const ad of VURUSLAR) { const e = this.eylem.get(ad); if (e) this.bolum.set(ad, this.bolumBul(m, e)); }
     // Yuvarlanma ve darbe: klipten ölçüldü (8.2 notu): takla 0,2–1,8 sn; irkilme ilk 1 sn.
     const yv = this.eylem.get('yuvarlan'), db = this.eylem.get('darbe');
     if (yv) this.bolum.set('yuvarlan', { bas: 0.2, vurus: 1, son: Math.min(1.8, yv.getClip().duration) });
@@ -157,7 +167,8 @@ export class ManasModel {
       if (b && e) e.time = b.bas + (b.son - b.bas) * d.yuvarlanma;
       etkin.yuvarlan = 1;
     } else if (d.saldiri) {
-      const ad: Ad = d.saldiri.tur === 'agir' ? 'balta' : 'kesme';
+      const s = d.saldiri;
+      const ad: Ad = s.bitir ? 'bitir' : s.tur === 'agir' ? 'balta' : s.adim === 2 ? 'kesme2' : s.adim === 3 ? 'donus' : 'kesme';
       this.esle(ad, d.saldiri.t, d.saldiri.vurus, d.saldiri.sure);
       etkin[ad] = 1;
     } else if (d.sarj) {
@@ -165,6 +176,12 @@ export class ManasModel {
       const b = this.bolum.get('balta'), e = this.eylem.get('balta');
       if (b && e) e.time = b.bas + (b.vurus - b.bas) * 0.8;
       etkin.balta = 1;
+    } else if (d.savustur !== null || d.koruyor) {
+      // Savuştur: aybalta hızla kalkar (pencere 0,25 sn); basılı tutunca korunma duruşunda kalır.
+      const b = this.bolum.get('savustur'), e = this.eylem.get('savustur');
+      const p = d.savustur !== null ? Math.min(1, d.savustur * 1.6) : 1;
+      if (b && e) e.time = b.bas + (b.vurus - b.bas) * p;
+      etkin.savustur = 1;
     } else if (this.darbeT >= 0 || d.sersem) {
       const b = this.bolum.get('darbe'), e = this.eylem.get('darbe');
       if (this.darbeT >= 0) this.darbeT += dt;
@@ -175,7 +192,22 @@ export class ManasModel {
     } else {
       // Yürüme–koşu karışımı: klip hızı gerçek hıza uyar (ayak kaymasın).
       const yur = this.eylem.get('yuru'), kos = this.eylem.get('kos');
-      if (d.hiz < 0.2) etkin.bekle = 1;
+      const sur = this.eylem.get('surun');
+      if (d.gizlenme === 'yuzustu' && sur) {
+        // Yüz üstü: geri sürünme klibi tersine oynatılınca ileri sürünür; dururken yerde bekler.
+        etkin.surun = 1;
+        sur.timeScale = 0;
+        const adim = d.hiz < 0.1 ? 0 : -THREE.MathUtils.clamp(d.hiz / this.dogalHiz.surun, 0.4, 2) * dt;
+        const sure = sur.getClip().duration;
+        sur.time = (((sur.time + adim) % sure) + sure) % sure;
+      } else if (d.gizlenme === 'comel') {
+        if (d.hiz < 0.2) etkin.comel = 1;
+        else {
+          etkin.comelYuru = 1;
+          const cy = this.eylem.get('comelYuru');
+          if (cy) cy.timeScale = THREE.MathUtils.clamp(d.hiz / this.dogalHiz.comelYuru, 0.5, 2);
+        }
+      } else if (d.hiz < 0.2) etkin.bekle = 1;
       else {
         const k = THREE.MathUtils.clamp((d.hiz - this.dogalHiz.yuru) / Math.max(0.1, this.dogalHiz.kos - this.dogalHiz.yuru), 0, 1);
         etkin.yuru = 1 - k;

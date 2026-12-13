@@ -21,7 +21,8 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - [ ] Albarstı (7.6c): panel → "Albarstı geçidine git"; Güç = Akşumkar
 - [ ] Kut ve Kırk Çilten (7.7a): dövüşüp Kut'u doldur, parlayınca çubuğa dokun
 - [ ] Almambet (7.7b): bir yağmacıyı oyalıyor mu; Güç = hava taşı; ekran dışı saldırıda bağırıyor mu
-- [ ] Manas'ın yeni modeli: koşu, vuruş, yuvarlanma, darbe, ölüm hareketleri doğal mı?
+- [ ] Manas'ın yeni modeli: koşu, vuruş zinciri (3 farklı hareket), yuvarlanma, darbe, ölüm doğal mı?
+- [ ] Uzun otta çömelme, kısa çimde (uzun otun kuzeyinde) yüz üstü sürünme
 - [ ] Takılma düzeltmesi: savaşlarda takılıyor mu? Takılırsa hemen panel → "Raporu kopyala" → bana yapıştır
 - [ ] Kurtlar (7.5a), gözcüler ve gizlenme (7.5b), kalkanlı (7.5c), okçu ve tüfekçi (7.5d)
 

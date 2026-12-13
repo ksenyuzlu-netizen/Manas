@@ -16,14 +16,16 @@ export type Carpisma =
   | { tur: 'daire'; x: number; z: number; r: number }
   | { tur: 'kutu'; x1: number; x2: number; z1: number; z2: number };
 
+export interface OtAlani { x1: number; x2: number; z1: number; z2: number; uzun: boolean }
+
 export interface Sahne {
   scene: THREE.Scene;
   manas: THREE.Group;
   /** Kameranın içinden geçmemesi gereken nesneler (Adım 7.1). */
   engeller: THREE.Object3D[];
   carpismalar: Carpisma[];
-  /** 7.5b: uzun ot alanları; içinde oyuncu kendiliğinden eğilir (4.1). */
-  otlar: { x1: number; x2: number; z1: number; z2: number }[];
+  /** 7.5b: ot alanları (uzun: çömelir; kısa: yüz üstü uzanır, 8.3); içinde oyuncu kendiliğinden eğilir (4.1). */
+  otlar: OtAlani[];
   /** Güneş gölgesi oyuncuyu izler (geniş alanda gölge kalitesi düşmesin). */
   gunes: THREE.DirectionalLight;
 }
@@ -118,12 +120,12 @@ export function sahneKur(): Sahne {
     scene.add(m);
   }
 
-  // Adım 7.5b: uzun ot tarlası (gizlenme denemesi). Tek çizim çağrısı: örneklenmiş ince koniler.
-  const otlar = [{ x1: 9, x2: 15, z1: -6, z2: 2 }];
+  // Adım 7.5b: uzun ot tarlası; 8.3: yanında kısa çim (yüz üstü sürünülür). Alan başına tek çizim çağrısı.
+  const otlar: OtAlani[] = [{ x1: 9, x2: 15, z1: -6, z2: 2, uzun: true }, { x1: 11.2, x2: 15, z1: 2.5, z2: 8, uzun: false }];
   const otGeo = new THREE.ConeGeometry(0.05, 1, 3);
   otGeo.translate(0, 0.5, 0);
   for (const o of otlar) {
-    const adet = Math.round((o.x2 - o.x1) * (o.z2 - o.z1) * 45);
+    const adet = Math.round((o.x2 - o.x1) * (o.z2 - o.z1) * (o.uzun ? 45 : 70));
     const ot = new THREE.InstancedMesh(otGeo, new THREE.MeshStandardMaterial({ color: 0x9aa052, roughness: 1 }), adet);
     const m = new THREE.Object3D();
     const renk = new THREE.Color();
@@ -132,7 +134,7 @@ export function sahneKur(): Sahne {
     for (let i = 0; i < adet; i++) {
       m.position.set(o.x1 + rnd() * (o.x2 - o.x1), 0, o.z1 + rnd() * (o.z2 - o.z1));
       m.rotation.set((rnd() - 0.5) * 0.4, rnd() * Math.PI, (rnd() - 0.5) * 0.4);
-      m.scale.set(1, 0.85 + rnd() * 0.45, 1);
+      m.scale.set(o.uzun ? 1 : 1.3, (0.85 + rnd() * 0.45) * (o.uzun ? 1 : 0.32), o.uzun ? 1 : 1.3);
       m.updateMatrix();
       ot.setMatrixAt(i, m.matrix);
       ot.setColorAt(i, renk.setHSL(0.17 + rnd() * 0.05, 0.35, 0.38 + rnd() * 0.12));
