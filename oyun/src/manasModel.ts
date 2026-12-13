@@ -7,6 +7,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 const BOY = 1.85; // m (5.3: ~7,5 baş)
+const BALTA_BOY = 0.95; // m, aybalta (8.3)
+const TUTUS = 0.12; // sapın alttan bu oranında tutulur
+/** Elin kemik eksenine göre aybalta yönü (açılışta denenerek bulundu). */
+const BALTA_DONUS = new THREE.Euler(-Math.PI / 2, Math.PI / 2, 0); // sap başparmak yönünde, ağız ileri
 
 /** Klipte elin en hızlı olduğu an (çarpma) ve hareketin başladığı/bittiği anlar. */
 interface Bolum { bas: number; vurus: number; son: number }
@@ -83,6 +87,32 @@ export class ManasModel {
     if (yv) this.bolum.set('yuvarlan', { bas: 0.2, vurus: 1, son: Math.min(1.8, yv.getClip().duration) });
     if (db) this.bolum.set('darbe', { bas: 0, vurus: 0.3, son: Math.min(1, db.getClip().duration) });
     this.hazir = this.eylem.has('bekle');
+    this.aybaltaYukle(m);
+  }
+
+  /** Aybalta (Meshy) sağ ele bağlanır; sap kemiğin ekseninde, tutuş sapın altında. */
+  aybalta: THREE.Object3D | null = null;
+  private aybaltaYukle(m: THREE.Object3D): void {
+    const el = m.getObjectByName('RightHand');
+    if (!el) return;
+    const y = new GLTFLoader();
+    y.setMeshoptDecoder(MeshoptDecoder);
+    y.load(`${import.meta.env.BASE_URL}modeller/aybalta.glb`, (g) => {
+      const b = g.scene;
+      b.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      // Dosyada sap +Y boyunca, ağız tepede; sap boyu 0,95 m'ye ölçeklenir (dünya ölçüsü, kemik ölçeğinden bağımsız).
+      const kutu = new THREE.Box3().setFromObject(b);
+      const boy = kutu.max.y - kutu.min.y;
+      const kap = new THREE.Group();
+      kap.add(b);
+      b.position.set(-(kutu.min.x + kutu.max.x) / 2, -kutu.min.y - boy * TUTUS, -(kutu.min.z + kutu.max.z) / 2);
+      const dunyaOlcek = new THREE.Vector3();
+      el.getWorldScale(dunyaOlcek);
+      kap.scale.setScalar(BALTA_BOY / boy / Math.max(1e-6, dunyaOlcek.x));
+      kap.rotation.set(BALTA_DONUS.x, BALTA_DONUS.y, BALTA_DONUS.z);
+      el.add(kap);
+      this.aybalta = kap;
+    });
   }
 
   /** Klipteki kalça ilerlemesi (kök hareketi) / süre. */
