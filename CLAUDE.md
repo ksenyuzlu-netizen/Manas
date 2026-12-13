@@ -9,7 +9,8 @@ Kodu Claude yazar: `oyun/` (Three.js + TypeScript + Vite), her push GitHub Pages
 3. `docs/05-KESIN-KURALLAR.md`: çiğnenemez kurallar (her öneride kontrol)
 4. `docs/06-EKIP.md`: ekip rolleri ve kimin neye baktığı
 
-## Çalışma düzeni (Karar #54)
+## Çalışma düzeni (Karar #54, #65)
+- **İş denklemi (#65, Kural A.6):** uzman sor → uzman karar → yap → uzman denetim → uzman onayı → oyuna koy → dene → kullanıcıya sun. Uzmansız iş yok; onaysız şey kullanıcıya sunulmaz.
 - Her adım: araştır → ekip görüşü (ilgili roller tek satır) → kısa öneri → kullanıcı onayı → yap → dene → belge + karar → push.
 - Teknik ayrıntıları ekip karar verir ve tek satırla bildirir. Zevk, hikâye, kültür ve yön kullanıcıya sorulur.
 - Kaynaksız öneri yok. Doğrulanamayan bilgi "doğrulanmadı" diye işaretlenir.

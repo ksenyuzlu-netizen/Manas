@@ -67,6 +67,7 @@
 | 62 | 2026-12-13 | Albarstı arenasında kızıl çaputlu ardıç kaldırıldı (kutsal ağaç geleneği, B.5); yerine demir kazıklı ocak közü: Albarstı demirden ve ateşten çekinir (genel Türk inancı ✅, Kırgız'a özgü ❓). Oyunda işleyiş aynı. | Kullanıcı ("Demir kazık ve ocak közü koy") | docs/teknik/7.6c-albarsti.md |
 | 63 | 2026-12-13 | **Manas görünüşü (model için):** sade savaşçı başlığı (ak kalpak değil; kalpak Manasçı'nın), kısa sakal, beyaz Akolpok (altın yaka, bakır kol, el dikişi) altında yaka ve etekte görünen ak Akkübe zırh. Silah aybalta, ayrı model. 3D yapım ekibi kuruldu. | 3D yapım ekibi raporu ([8.2](teknik/8.2-manas-model-plani.md)), K L.52478–52509, 3.2, 3.5. Kullanıcı seçti. |
 | 64 | 2026-12-13 | **Aşama 8 yetkisi:** kullanıcı yapım işini ekibe bıraktı ("bana sormana gerek yok, detaylara dikkat edin, boşa kredi harcatmayın"). Ekip ayrıntıyı karara bağlar, yaptıktan sonra kısa rapor verir; kredi yalnız kontrol sonrası, tek seferde. Manas modeli 8 hareketle oyuna girdi. | Kullanıcı isteği; [8.2](teknik/8.2-manas-model-plani.md). |
+| 65 | 2026-12-13 | **İş denklemi:** uzman sor → uzman karar → yap → uzman denetim → uzman onayı → oyuna koy → dene → kullanıcıya sun. Uzmana danışılmadan iş yapılmaz; onaylanmayan şey kullanıcıya sunulmaz. | Kullanıcı isteği (aybalta tutuşu uzmansız ayarlanınca); [Kural A.6](05-KESIN-KURALLAR.md). |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
