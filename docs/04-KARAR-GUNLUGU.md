@@ -65,6 +65,7 @@
 | 60 | 2026-12-13 | 7.8 Zorluk: Hikâye/Dengeli/Zorlu; ilk açılışta sorulur (A), sonra değiştirilebilir. Gelen hasar ×0,5/1/1,4, verilen ×1,5/1/1, aynı anda saldıran 1/2/3 (denetimde Zorlu 2'ye indi, #61), uyarı 0,95/0,7/0,6 sn, savuşturma 0,35/0,25/0,2 sn, şüphe ×0,6/1/1,4. | Kullanıcı ("Olur": ekip önerisi A) | docs/teknik/7.8-zorluk.md |
 | 61 | 2026-12-13 | Aşama 7 öncesi denetim (6 ekip). Kararlar: Zorlu'da da en çok 2 saldıran (E.3); boşa savuşturmadan sonra 0,4 sn bekleme; okçu ve tüfekçi saldırı hakkına dahil; çaput için kültür danışmanı araştırdı (#62). Ekip 17 teknik düzeltmeyi yaptı. | Kullanıcı (dört soruya önerilen seçenek) | docs/denetim/2026-12-13-asama7-denetim.md |
 | 62 | 2026-12-13 | Albarstı arenasında kızıl çaputlu ardıç kaldırıldı (kutsal ağaç geleneği, B.5); yerine demir kazıklı ocak közü: Albarstı demirden ve ateşten çekinir (genel Türk inancı ✅, Kırgız'a özgü ❓). Oyunda işleyiş aynı. | Kullanıcı ("Demir kazık ve ocak közü koy") | docs/teknik/7.6c-albarsti.md |
+| 63 | 2026-12-13 | **Manas görünüşü (model için):** sade savaşçı başlığı (ak kalpak değil; kalpak Manasçı'nın), kısa sakal, beyaz Akolpok (altın yaka, bakır kol, el dikişi) altında yaka ve etekte görünen ak Akkübe zırh. Silah aybalta, ayrı model. 3D yapım ekibi kuruldu. | 3D yapım ekibi raporu ([8.2](teknik/8.2-manas-model-plani.md)), K L.52478–52509, 3.2, 3.5. Kullanıcı seçti. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
