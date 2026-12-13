@@ -143,7 +143,7 @@ export class Almambet {
     this.kar.visible = true;
   }
 
-  guncelle(dt: number, oyuncu: THREE.Vector3, oyuncuYon: number, yagmacilar: Yagmaci[], dusmanlar: Hedef[], gucBasili: number | null, patronda: boolean): void {
+  guncelle(dt: number, oyuncu: THREE.Vector3, oyuncuYon: number, yagmacilar: Yagmaci[], dusmanlar: Hedef[], gucBasili: number | null, patronda: boolean, gizli = false): void {
     this.geride = patronda;
     this.vurusBekle -= dt;
     this.seslenBekle -= dt;
@@ -225,8 +225,9 @@ export class Almambet {
       // Manas'ın sol arkasında (patron dövüşünde daha geride).
       const geri = patronda ? 7 : TAKIP_UZAK;
       // Denetim: kamerayla Manas arasına girmesin; yanında, biraz önde dursun (patronda geride).
-      const ileri = patronda ? -geri * 0.7 : 0.4;
-      const yan = patronda ? 1.4 : 2.4;
+      // Kullanıcı denemesi: Manas otta gizlenince Almambet de eğilip hemen arkasında yürür.
+      const ileri = patronda ? -geri * 0.7 : gizli ? -1.2 : 0.4;
+      const yan = patronda ? 1.4 : gizli ? 0.6 : 2.4;
       hx = oyuncu.x + Math.sin(oyuncuYon) * ileri - Math.cos(oyuncuYon) * yan;
       hz = oyuncu.z + Math.cos(oyuncuYon) * ileri + Math.sin(oyuncuYon) * yan;
       dur = 0.6;
@@ -255,5 +256,7 @@ export class Almambet {
     }
     if (this.vurusBekle > VURUS_ARA - 0.25) kolHedef = 1.3;
     this.kol.rotation.x += (kolHedef - this.kol.rotation.x) * Math.min(1, 14 * dt);
+    const boy = gizli && !this.hedef ? 0.62 : 1;
+    this.grup.scale.y += (boy - this.grup.scale.y) * Math.min(1, 10 * dt);
   }
 }

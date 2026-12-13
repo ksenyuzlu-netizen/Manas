@@ -68,6 +68,7 @@ export class Malgun implements Hedef {
   private kirmizi = false;
   private ikinciVurma = false;
   private seri = 0;
+  private ipucu = 0;
   private bekleSure = 1;
   private sonGecis = 0; // geçişten sonra hangi aşamaya
   private hucumYon = 0;
@@ -306,7 +307,7 @@ export class Malgun implements Hedef {
         if (this.korumalar.every((y) => !y.canli) && uzak <= UYANMA_MENZIL && oyuncuCanli) {
           this.asama = 2;
           this.asamaBasiCan = CAN;
-          this.gecisBaslat(2, 'Malgun uyandı! Silah işlemez, gözünü bekle');
+          this.gecisBaslat(2, 'Malgun uyandı! Süpürmeyi savuştur, gözüne vur');
         }
         break;
       case 'gecis': {
@@ -362,6 +363,11 @@ export class Malgun implements Hedef {
             sonuc = this.savunma.coz(false, uzak, oyuncuYon, this.bakis, SUPURME_HASAR, 'Malgun (süpürme)', SUPURME_MENZIL);
           }
           this.durumaGec('saldir');
+          // Kullanıcı denemesi: gözüne nasıl vurulacağı anlaşılmadı. Süpürme savuşturulamazsa ilk 3 kez yol göster.
+          if (!this.kirmizi && sonuc !== 'savuşturdun' && this.ipucu < 3) {
+            this.ipucu++;
+            setTimeout(() => this.savunma.metin('Beyaz parıltıda Savuştur\'a bas: gözü açılır', '#f2c85b'), 900);
+          }
           if (sonuc === 'savuşturdun') {
             // Gürz geri teper, dev diz çöker: tek göz erişilir (K L.61800).
             this.itme.set(-dx / uzak, 0, -dz / uzak).multiplyScalar(1.2);

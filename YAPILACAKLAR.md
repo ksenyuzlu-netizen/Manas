@@ -39,6 +39,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - Yayından önce Kırgız bir danışmana gösterme (1.5)
 
 ## ✅ Son yapılanlar (eskiler YOL-HARITASI'nda)
+- 2026-12-13 iPhone notları: zorluk ekranı dokunma hatası, Almambet otta eğilir, Malgun göz ipucu
 - 2026-12-13 Albarstı sığınağı: demir kazık + ocak közü (#62)
 - 2026-12-13 Denetim ve 17 düzeltme (#61)
 - 2026-12-13 7.8 Zorluk (#60)

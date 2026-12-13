@@ -276,7 +276,7 @@ export class Oyuncu {
     this.savunma.guncelle(dt, this.govde.position, k.basiliMi('savustur'));
     // 7.7b: Almambet; hava taşıyla donanlar bu karede güncellenmez (3 sn).
     const patronda = this.malgun.savasta(this.govde.position) || this.kocacas.savasta(this.govde.position) || this.albarsti.savasta(this.govde.position);
-    this.almambet.guncelle(dt, this.govde.position, this.yon, this.yagmacilar, this.dusmanlar(), sersem || patronda ? null : k.basiliMi('guc'), patronda);
+    this.almambet.guncelle(dt, this.govde.position, this.yon, this.yagmacilar, this.dusmanlar(), sersem || patronda ? null : k.basiliMi('guc'), patronda, this.gizli);
     const ab = this.almambet;
     for (const y of this.yagmacilar) if (!ab.donuk(y)) y.guncelle(dt, this.govde.position);
     for (const k of this.suru.kurtlar) if (!ab.donuk(k)) k.guncelle(dt, this.govde.position, this.yon);
