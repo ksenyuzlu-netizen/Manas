@@ -70,6 +70,7 @@
 | 65 | 2026-12-13 | **İş denklemi:** uzman sor → uzman karar → yap → uzman denetim → uzman onayı → oyuna koy → dene → kullanıcıya sun. Uzmana danışılmadan iş yapılmaz; onaylanmayan şey kullanıcıya sunulmaz. | Kullanıcı isteği (aybalta tutuşu uzmansız ayarlanınca); [Kural A.6](05-KESIN-KURALLAR.md). |
 | 66 | 2026-12-13 | **Kural koyma yetkisi:** kullanıcı yönetmene (Claude) kural koyma yetkisi verdi ("senin profesyonelliğine ihtiyacım var"). Yeni kural gerekçeyle buraya yazılır, kullanıcıya bildirilir; kullanıcı kaldırabilir. | Kullanıcı isteği; [Kural A.7](05-KESIN-KURALLAR.md). |
 | 67 | 2026-12-13 | **Denetim ölçeği (yönetmen kuralı, #66 yetkisiyle):** engelleyici kusur = oyundaki en yakın kamerada (~1,9 m) görünen; yalnız makro çekimde görünen = küçük (belgelenir, oyunu bekletmez). Gerekçe: aybalta üç denetimde 0,35-0,55 m makro kusurlarla takıldı; oyunda bu uzaklık hiç yok. | [Kural E.7](05-KESIN-KURALLAR.md); oyuncu.ts kamera uzaklıkları. |
+| 68 | 2026-12-13 | **Almambet görünüşü:** açık baş, altın aydar görünür; küçük yuvarlak altın kenarlı kalkan; kırmızı ağırlıklı (kuşak, yaka); sade bozkır kılığı, belirli bir halkın kıyafeti yok, kuşak kardeşliği simgeler. | Kullanıcı seçimi; kültür, iskelet-animasyon, teknik görüşleri: [8.4](teknik/8.4-almambet-plani.md). |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
