@@ -8,9 +8,29 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 const BOY = 1.85; // m (5.3: ~7,5 baş)
 const BALTA_BOY = 0.95; // m, aybalta (8.3)
-const TUTUS = 0.12; // sapın alttan bu oranında tutulur
-/** Elin kemik eksenine göre aybalta yönü (açılışta denenerek bulundu). */
-const BALTA_DONUS = new THREE.Euler(-Math.PI / 2, Math.PI / 2, 0); // sap başparmak yönünde, ağız ileri
+const TUTUS = 0.2; // sapın alttan bu oranında tutulur (uzman: %20-25)
+/**
+ * Yumruk (8.3, Kural E.7). Modelde parmak kemiği yok, el açık duruyor. Açılışta parmaklar
+ * (RightHand kemik uzayında, eklem çizgisi Y>EKLEM) avuç yönüne (-X) YUMRUK_R yarıçaplı yayla bükülür;
+ * sap bu yayın merkezinden, kemiğin Z ekseni boyunca geçer. Ölçüler bu modelin elinden (birim ~1 cm):
+ * el boyu 0..20, parmaklar 13..20, başparmak -X'te ve +Z yanında. Yakın çekimle denetlendi.
+ */
+const EKLEM = 11.5, YUMRUK_R = 2.6, AVUC_YON = -1, PARMAK_X = 1.4, SAP_Z = -2.5, YUMRUK_MAX = 4.7;
+/** Parmaklar birbirine yaklaşır (aralık %25 daralır, orta Z). */
+const PARMAK_Z = -3.5, SIKIS = 0.25;
+/** Avuç yanındaki köşeler yay merkezinin öbür yanına geçip ters dönmesin: en az bu yarıçapta kalır (sapın ~1,5 içinde, görünmez). */
+const RR_EN_AZ = 0.5;
+/** Başparmak (X < BAS_X) kökü (BAS_X, BAS_Y) çevresinde sapa doğru BAS_ACI rad döner. */
+const BAS_X = -4, BAS_Y = 6, BAS_ACI = 1.0, BAS_UST = 13.2; // başparmak ucu Y ≤ 13
+/** Bilek eğimi (rad): el kemiği X ekseninde ~20° döner (el, yumruk ve balta birlikte); vuruş anında baş sarkmasın. */
+export const BILEK = -0.35;
+/** Hafif 1 (Left_Slash) vuruşunda ek bilek eğimi (toplam ~31°, bilek sınırı içinde); sap göğse yaklaşmasın. */
+export const BILEK_KESME = -0.2;
+/** Hafif 2 (Right_Hand_Sword_Slash) için ek eğim; vuruş sonrası sapın alt ucu çeneden uzak dursun. */
+export const BILEK_KESME2 = -0.3;
+/** Hafif 2'de balta elde başa doğru kayar (kemik birimi ~cm): sapın alt ucu 19 cm'den ~8 cm'ye iner, çeneye gelmez. */
+export const KAYMA_KESME2 = 11;
+const X_EKSENI = new THREE.Vector3(1, 0, 0);
 
 /** Klipte elin en hızlı olduğu an (çarpma) ve hareketin başladığı/bittiği anlar. */
 interface Bolum { bas: number; vurus: number; son: number }
@@ -82,6 +102,9 @@ export class ManasModel {
       this.eylem.set(ad, e);
     }
     for (const ad of VURUSLAR) { const e = this.eylem.get(ad); if (e) this.bolum.set(ad, this.bolumBul(m, e)); }
+    // Left_Slash'ın takip hareketi (~0,9 sn sonrası) kolu başın üstüne sarar, sap başa çok yaklaşır: dönüş 0,13 sn'de kesilir (denetim, 8.3).
+    const ks = this.bolum.get('kesme');
+    if (ks) ks.son = Math.min(ks.son, ks.vurus + 0.13);
     // Yuvarlanma ve darbe: klipten ölçüldü (8.2 notu): takla 0,2–1,8 sn; irkilme ilk 1 sn.
     const yv = this.eylem.get('yuvarlan'), db = this.eylem.get('darbe');
     if (yv) this.bolum.set('yuvarlan', { bas: 0.2, vurus: 1, son: Math.min(1.8, yv.getClip().duration) });
@@ -92,6 +115,9 @@ export class ManasModel {
 
   /** Aybalta (Meshy) sağ ele bağlanır; sap kemiğin ekseninde, tutuş sapın altında. */
   aybalta: THREE.Object3D | null = null;
+  private bilekEk = 0;
+  private kayma = 0;
+  private sagEl: THREE.Object3D | null = null;
   private aybaltaYukle(m: THREE.Object3D): void {
     const el = m.getObjectByName('RightHand');
     if (!el) return;
@@ -100,18 +126,11 @@ export class ManasModel {
     y.load(`${import.meta.env.BASE_URL}modeller/aybalta.glb`, (g) => {
       const b = g.scene;
       b.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-      // Dosyada sap +Y boyunca, ağız tepede; sap boyu 0,95 m'ye ölçeklenir (dünya ölçüsü, kemik ölçeğinden bağımsız).
-      const kutu = new THREE.Box3().setFromObject(b);
-      const boy = kutu.max.y - kutu.min.y;
-      const kap = new THREE.Group();
-      kap.add(b);
-      b.position.set(-(kutu.min.x + kutu.max.x) / 2, -kutu.min.y - boy * TUTUS, -(kutu.min.z + kutu.max.z) / 2);
-      const dunyaOlcek = new THREE.Vector3();
-      el.getWorldScale(dunyaOlcek);
-      kap.scale.setScalar(BALTA_BOY / boy / Math.max(1e-6, dunyaOlcek.x));
-      kap.rotation.set(BALTA_DONUS.x, BALTA_DONUS.y, BALTA_DONUS.z);
+      yumrukYap(m, el);
+      const kap = aybaltaHazirla(b, el);
       el.add(kap);
       this.aybalta = kap;
+      this.sagEl = el;
     });
   }
 
@@ -187,9 +206,18 @@ export class ManasModel {
       etkin.olum = 1;
       this.agirlik(etkin, dt * 2);
       this.mixer.update(0);
+      if (this.sagEl) bilekBuk(this.sagEl, BILEK);
       return;
     }
     this.olumT = 0;
+
+    // Hafif 1 ve 2 sırasında bilek biraz daha bükülür; yumuşak geçiş.
+    const s0 = d.yuvarlanma === null ? d.saldiri : null;
+    const hafif = !!s0 && !s0.bitir && s0.tur === 'hafif';
+    const hedefEk = !hafif ? 0 : s0!.adim === 2 ? BILEK_KESME2 : s0!.adim === 3 ? 0 : BILEK_KESME;
+    this.bilekEk += (hedefEk - this.bilekEk) * Math.min(1, dt * 12);
+    this.kayma += ((hafif && s0!.adim === 2 ? KAYMA_KESME2 : 0) - this.kayma) * Math.min(1, dt * 12);
+    if (this.aybalta) this.aybalta.position.z = SAP_Z + this.kayma;
 
     if (d.yuvarlanma !== null) {
       const b = this.bolum.get('yuvarlan');
@@ -249,5 +277,99 @@ export class ManasModel {
     }
     this.agirlik(etkin, dt);
     this.mixer.update(dt);
+    if (this.sagEl) bilekBuk(this.sagEl, BILEK + this.bilekEk);
   }
+}
+
+/** Aybaltayı kemiğe göre yerleştirir: sap yumruğun içinden, ağız eklemlerin yönünde. Kemiğe eklemez. */
+export function aybaltaHazirla(b: THREE.Object3D, el: THREE.Object3D): THREE.Group {
+  // Dosyada sap +Y boyunca, ağız tepede ve -X yönünde. Sap ekseni kutu ortası değil, sapın (alt %45) köşe ortası.
+  const kutu = new THREE.Box3().setFromObject(b);
+  const boy = kutu.max.y - kutu.min.y;
+  const sv = new THREE.Vector3();
+  let sx = 0, sz = 0, sn = 0;
+  b.updateMatrixWorld(true);
+  b.traverse((o) => {
+    if (!(o as THREE.Mesh).isMesh) return;
+    const pa = (o as THREE.Mesh).geometry.attributes.position;
+    for (let i = 0; i < pa.count; i++) {
+      sv.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld);
+      if (sv.y < kutu.min.y + boy * 0.45) { sx += sv.x; sz += sv.z; sn++; }
+    }
+  });
+  if (sn === 0) { sn = 1; sx = (kutu.min.x + kutu.max.x) / 2; sz = (kutu.min.z + kutu.max.z) / 2; }
+  const kap = new THREE.Group();
+  kap.add(b);
+  b.position.set(-sx / sn, -kutu.min.y - boy * TUTUS, -sz / sn);
+  const dunyaOlcek = new THREE.Vector3();
+  el.getWorldScale(dunyaOlcek);
+  kap.scale.setScalar(BALTA_BOY / boy / Math.max(1e-6, dunyaOlcek.x));
+  kap.position.set(PARMAK_X + AVUC_YON * YUMRUK_R, EKLEM, SAP_Z);
+  // Balta +Y (sap, başa doğru) → kemik +Z (başparmak yanı); balta -X (ağız) → kemik +Y (eklemlerin baktığı yön).
+  kap.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+    new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)));
+  return kap;
+}
+
+/** Bileği kemiğin X ekseni çevresinde büker (mixer.update sonrası her karede); el, yumruk ve balta birlikte döner. */
+const bilekQ = new THREE.Quaternion();
+export function bilekBuk(el: THREE.Object3D, aci: number): void {
+  el.quaternion.multiply(bilekQ.setFromAxisAngle(X_EKSENI, aci));
+}
+
+/** Sağ elin parmaklarını sapı saracak biçimde büker (kemik uzayında, bir kez, açılışta). */
+export function yumrukYap(m: THREE.Object3D, el: THREE.Object3D): void {
+  m.traverse((o) => {
+    const sm = o as THREE.SkinnedMesh;
+    if (!sm.isSkinnedMesh) return;
+    const bi = sm.skeleton.bones.indexOf(el as THREE.Bone);
+    if (bi < 0) return;
+    const M = sm.skeleton.boneInverses[bi].clone().multiply(sm.bindMatrix);
+    const Mi = M.clone().invert();
+    const N = new THREE.Matrix3().getNormalMatrix(M), Ni = new THREE.Matrix3().getNormalMatrix(Mi);
+    const g = sm.geometry, pos = g.attributes.position, nor = g.attributes.normal;
+    const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    const v = new THREE.Vector3(), n = new THREE.Vector3();
+    const R = YUMRUK_R, S = AVUC_YON;
+    for (let i = 0; i < pos.count; i++) {
+      let w = 0;
+      for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === bi) w = sw.getComponent(i, k);
+      if (w < 0.5) continue;
+      v.fromBufferAttribute(pos, i).applyMatrix4(M);
+      if (v.x < BAS_X && v.y < BAS_UST) {
+        // Başparmak: kökten uzaklaştıkça (ve bilekten yukarıda) artan dönüş; sınırda yırtılma olmasın diye yumuşak.
+        const a = -BAS_ACI * Math.min(1, (BAS_X - v.x) / 1.5) * Math.min(1, Math.max(0, (v.y - 3) / 2));
+        const c = Math.cos(a), s = Math.sin(a), dx = v.x - BAS_X, dy = v.y - BAS_Y;
+        v.x = BAS_X + dx * c - dy * s;
+        v.y = BAS_Y + dx * s + dy * c;
+        v.applyMatrix4(Mi);
+        pos.setXYZ(i, v.x, v.y, v.z);
+        if (nor) {
+          n.fromBufferAttribute(nor, i).applyMatrix3(N);
+          const ax = n.x * c - n.y * s, ay = n.x * s + n.y * c;
+          n.x = ax; n.y = ay;
+          n.applyMatrix3(Ni).normalize();
+          nor.setXYZ(i, n.x, n.y, n.z);
+        }
+        continue;
+      }
+      if (v.y <= EKLEM) continue;
+      v.z = PARMAK_Z + (v.z - PARMAK_Z) * (1 - SIKIS * Math.min(1, (v.y - EKLEM) / 4));
+      const u = v.y - EKLEM, f = Math.min(u / R, YUMRUK_MAX), rr = Math.max(RR_EN_AZ, R - S * (v.x - PARMAK_X)), ek = Math.max(0, u - YUMRUK_MAX * R);
+      v.y = EKLEM + rr * Math.sin(f) + ek * Math.cos(f);
+      v.x = PARMAK_X + S * (R - rr * Math.cos(f) + ek * Math.sin(f));
+      v.applyMatrix4(Mi);
+      pos.setXYZ(i, v.x, v.y, v.z);
+      if (nor) {
+        n.fromBufferAttribute(nor, i).applyMatrix3(N);
+        const ny = n.y, nx = S * n.x;
+        n.y = ny * Math.cos(f) + nx * Math.sin(f);
+        n.x = S * (-ny * Math.sin(f) + nx * Math.cos(f));
+        n.applyMatrix3(Ni).normalize();
+        nor.setXYZ(i, n.x, n.y, n.z);
+      }
+    }
+    pos.needsUpdate = true;
+    if (nor) nor.needsUpdate = true;
+  });
 }
