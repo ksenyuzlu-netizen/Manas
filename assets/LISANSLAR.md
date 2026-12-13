@@ -10,6 +10,7 @@ Kural D.1: oyuna giren her dosyanın (model, doku, ses, yazı tipi, yapay zekâ 
 | docs/gorsel/konsept/manas-on-v1.png | Manas konsept, ön (yalnız referans, oyuna girmez) | Meshy text-to-image, nano-banana-pro, 9 kredi | Meshy Pro: ticari hak | 2026-12-13 | Komut: docs/teknik/8.2 |
 | docs/gorsel/konsept/manas-on-v2.png | Manas konsept, ön, düzeltilmiş (referans) | Meshy text-to-image, nano-banana-pro, 9 kredi | Meshy Pro: ticari hak | 2026-12-13 | Hilal benzeri desen ve parlayan göz düzeltildi |
 | docs/gorsel/konsept/manas-on-v3.png | Manas konsept, ön, oran ve gerçekçi stil (referans) | Meshy text-to-image, nano-banana-pro, 9 kredi | Meshy Pro: ticari hak | 2026-12-13 | 7,5 baş oranı |
+| docs/gorsel/konsept/manas-yan-v3.png, manas-arka-v3.png | Manas konsept, yan ve arka (referans) | Meshy image-to-image (v3 referans), nano-banana-pro, 2×9 kredi | Meshy Pro: ticari hak | 2026-12-13 | |
 
 Meshy: Pro plan (kullanıcı bildirdi, 2026-12-13); ücretli plan çıktısı, tam ticari hak (D.2, #9).
 
