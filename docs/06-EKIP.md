@@ -70,6 +70,7 @@ Kullanıcı oynamadan önce 6 ekip aynı anda oyunu kendi tarayıcısında oynar
 4. **Teknik:** kod incelemesi; mantık hatası, sızıntı, performans
 5. **Arayüz ve erişilebilirlik:** dokunma alanları, güvenli alan, küçük ekran, metinler, öğretici
 6. **Kural bekçisi:** kesin kurallar, kaynaksız söz, belge tutarlılığı, açık işler
+Bütün dokunma denemeleri **dokunmatik taklitle** yapılır (`hasTouch`, `isMobile`, `tap`): 2026-12-13'te zorluk ekranı fareyle çalışıp telefonda çalışmadı, ekip kaçırdı. Yeni bir arayüz katmanı eklenince `kontrol.ts` içindeki dokunma istisnası listesine de eklenir.
 Kota için ekip daha ekonomik modellerle çalışır; toplantıyı ve raporu yapımcı (Claude) yönetir.
 
 ## Ayrı ajanlar (yalnız gerektiğinde)

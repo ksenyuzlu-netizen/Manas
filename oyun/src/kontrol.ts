@@ -197,7 +197,8 @@ export class Kontrol {
       'touchstart',
       (e) => {
         const hedef = e.target as Element | null;
-        if (hedef?.closest('#panel, #yeni, #bilgi, #hud')) return;
+        // Arayüz katmanları (dokunma = tıklama) burada listelenir; yeni bir ekran eklenince buraya da eklenmeli.
+        if (hedef?.closest('#panel, #yeni, #bilgi, #hud, #zorluk-sec')) return;
         const t = e.touches[e.touches.length - 1];
         if (t && t.clientX > KENAR_PAYI && t.clientX < window.innerWidth - KENAR_PAYI) e.preventDefault();
       },

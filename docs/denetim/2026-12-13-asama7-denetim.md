@@ -86,3 +86,5 @@ Altı denetim ekibi oyunu kendi tarayıcılarında oynadı, kodu ve belgeleri in
 - Kaynak: Moldosultanova Avcı ve Borubayeva 2019, https://dergipark.org.tr/tr/download/article-file/829862 (s. 1805–1811).
 
 **Karar #62:** Kullanıcı A'yı seçti. Çaputlu ardıçlar kaldırıldı, yerlerine demir kazıklı ocak közü kondu. Albarstı yanlarında saldırmıyor (denendi).
+
+**Kaçan hata (kullanıcı buldu):** Zorluk seçim ekranı iPhone'da dokunmayla seçilmiyordu. Oyunun dokunma yöneticisi dokunuşu engelliyordu (`kontrol.ts` istisna listesinde yoktu). Denetim fareyle tıklayarak yapıldığı için görülmedi. Düzeltildi; bundan sonra dokunmatik taklit zorunlu (CLAUDE.md, 06-EKIP).

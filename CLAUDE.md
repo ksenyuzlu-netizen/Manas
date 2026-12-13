@@ -26,4 +26,4 @@ Kodu Claude yazar: `oyun/` (Three.js + TypeScript + Vite), her push GitHub Pages
 
 ## Deneme
 - `cd oyun && npx tsc --noEmit && npm run build`
-- Tarayıcı denemesi: Playwright, `--use-gl=swiftshader`, 874×402 (yatay iPhone). Geliştirmede `window.oyun` açık, üretimde yok.
+- Tarayıcı denemesi: Playwright, `--use-gl=swiftshader`, 874×402 (yatay iPhone). Dokunulan her şey **dokunmatik taklitle** denenir (`hasTouch: true, isMobile: true`, `tap`); fare tıklaması iPhone'daki hatayı göstermez. Geliştirmede `window.oyun` açık, üretimde yok.
