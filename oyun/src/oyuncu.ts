@@ -13,6 +13,7 @@ import { Malgun } from './malgun';
 import { Kocacas } from './kocacas';
 import { Albarsti } from './albarsti';
 import { KirkCilten } from './cilten';
+import { Almambet } from './almambet';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -90,6 +91,7 @@ export class Oyuncu {
   readonly kocacas: Kocacas;
   readonly albarsti: Albarsti;
   readonly cilten: KirkCilten;
+  readonly almambet: Almambet;
   /** 7.5b: uzun otta kendiliğinden eğilir (4.1); gözcüler daha zor görür. */
   gizli = false;
   private gizliYazi: HTMLDivElement;
@@ -117,6 +119,7 @@ export class Oyuncu {
     this.savas = new Savas(sahne, carpismalar, kamera);
     this.savunma = new Savunma(sahne, carpismalar, this.savas, kamera);
     this.cilten = new KirkCilten(sahne, this.savas, this.savunma);
+    this.almambet = new Almambet(sahne, this.savas, this.savunma);
     this.govde.rotation.order = 'YXZ'; // yuvarlanmada öne takla
     // 7.4a: ilk düşman, yaya at yağmacısı. Başlangıçta sağda, ~11 m ötede.
     // 7.4b: üçlü grup; aynı anda en çok 2'si saldırır (4.3).
@@ -193,6 +196,7 @@ export class Oyuncu {
     this.karartma.style.opacity = '0';
     this.savunma.yenile();
     this.cilten.bitir();
+    this.almambet.sifirla();
     // 4.4: patron dövüşünde düşülürse o aşamanın başından devam (arena girişinde).
     if (this.malgun.asama >= 2 && this.malgun.canli) {
       this.konumKoy({ x: -30, z: 16, yon: 0 });
@@ -261,10 +265,14 @@ export class Oyuncu {
 
     // 7.3–7.4a: saldıranlar; darbe alınırsa geri itilir.
     this.savunma.guncelle(dt, this.govde.position, k.basiliMi('savustur'));
-    for (const y of this.yagmacilar) y.guncelle(dt, this.govde.position);
-    for (const k of this.suru.kurtlar) k.guncelle(dt, this.govde.position, this.yon);
-    for (const k of this.kalkanlilar) k.guncelle(dt, this.govde.position);
-    for (const u of this.uzakcilar) u.guncelle(dt, this.govde.position);
+    // 7.7b: Almambet; hava taşıyla donanlar bu karede güncellenmez (3 sn).
+    const patronda = this.malgun.savasta(this.govde.position) || this.kocacas.savasta(this.govde.position) || this.albarsti.savasta(this.govde.position);
+    this.almambet.guncelle(dt, this.govde.position, this.yon, this.yagmacilar, this.savas.hedefler.filter((h) => !this.savas.kuklalar.includes(h as never)), sersem || patronda ? null : k.basiliMi('guc'), patronda);
+    const ab = this.almambet;
+    for (const y of this.yagmacilar) if (!ab.donuk(y)) y.guncelle(dt, this.govde.position);
+    for (const k of this.suru.kurtlar) if (!ab.donuk(k)) k.guncelle(dt, this.govde.position, this.yon);
+    for (const k of this.kalkanlilar) if (!ab.donuk(k)) k.guncelle(dt, this.govde.position);
+    for (const u of this.uzakcilar) if (!ab.donuk(u)) u.guncelle(dt, this.govde.position);
     this.malgun.guncelle(dt, this.govde.position);
     this.kocacas.guncelle(dt, this.govde.position, sersem ? null : k.basiliMi('guc'));
     this.albarsti.guncelle(dt, this.govde.position, this.yon, sersem ? null : k.basiliMi('guc'));

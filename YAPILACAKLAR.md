@@ -3,12 +3,11 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Adım 7.7: Kut + Kırk Çilten ✅ (7.7a). Sırada 7.7b Almambet (kılıç, "Arkanda!", hava taşı).
+- Adım 7.7 ✅: Kut + Kırk Çilten, Almambet. Sırada 7.8 İlk zorluk ayarı (araştırma ve öneri).
 
 ## ⏭️ Sırada
-1. 7.7b Almambet: yanında dövüşür, ölmez, son vuruşu çalmaz; "Arkanda!"; Güç = hava taşı
-2. 7.8 İlk zorluk ayarı
-3. 🔒 Aşama 7 onay kapısı: iPhone denemesi (aşağıdaki liste)
+1. 7.8 İlk zorluk ayarı
+2. 🔒 Aşama 7 onay kapısı: iPhone denemesi (aşağıdaki liste)
 
 ## 📱 iPhone'da denenecekler (Aşama 7 kapısı)
 - [ ] Hedefleme ve sesler (7.2)
@@ -20,6 +19,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - [ ] Kocacaş (7.6b): panel → "Kocacaş arenasına git"; sonda Güç'e basılı tut
 - [ ] Albarstı (7.6c): panel → "Albarstı geçidine git"; Güç = Akşumkar
 - [ ] Kut ve Kırk Çilten (7.7a): dövüşüp Kut'u doldur, parlayınca çubuğa dokun
+- [ ] Almambet (7.7b): bir yağmacıyı oyalıyor mu; Güç = hava taşı; ekran dışı saldırıda bağırıyor mu
 - [ ] Kurtlar (7.5a), gözcüler ve gizlenme (7.5b), kalkanlı (7.5c), okçu ve tüfekçi (7.5d)
 
 ## ❓ Kullanıcıdan beklenenler
@@ -33,10 +33,12 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - Yağmacı ve kurtlar gizlenmeyi dikkate almıyor
 - Gerçek sesler (Aşama 12), titreşim (App Store sürümü)
 - Hukuk kontrolü: Manas Kanunu, kahraman adları usulü (14.3)
+- Almambet kurt ve kalkanlıyı da oyalasın mı; hikâyede ne zaman katılır (Aşama 9)
 - Kırk Çilten'in kurt kılığı: tam metinde doğrulanacak (K12)
 - Yayından önce Kırgız bir danışmana gösterme (1.5)
 
 ## ✅ Son yapılanlar (eskiler YOL-HARITASI'nda)
+- 2026-12-13 7.7b Almambet (#59)
 - 2026-12-13 7.7a Kut ve Kırk Çilten (#58)
 - 2026-12-13 7.6c Albarstı (#57)
 - 2026-12-13 7.6b Kocacaş (#56)

@@ -89,6 +89,9 @@ export class Yagmaci implements Hedef {
   private t = 0;
   private bekleSure = 0.6;
   private bakis = 0;
+  /** 7.7b: Almambet bu yağmacıyı oyalıyor (konumu); oyuncuya saldırmaz, onunla dövüşür. */
+  oyalayan: THREE.Vector3 | null = null;
+  private oyalaKol = 0;
   private sonVurulma = -Infinity; // sn
   private parlama = 0;
   private itme = new THREE.Vector3();
@@ -174,10 +177,13 @@ export class Yagmaci implements Hedef {
 
   get konum(): THREE.Vector3 { return this.grup.position; }
   get canli(): boolean { return this.durum !== 'olu'; }
+  /** 7.7b: Almambet okur. */
+  get durumu(): string { return this.durum; }
   get bitirilebilir(): boolean { return this.durum === 'sendele'; }
 
   /** Başa döndür (panel düğmesi, oyuncu ölünce). */
   sifirla(): void {
+    this.oyalayan = null;
     this.can = ayar.yagmaciCan;
     this.denge = ayar.yagmaciDenge;
     this.durum = 'bos';
@@ -266,7 +272,25 @@ export class Yagmaci implements Hedef {
     }
     const yuz = (hiz: number) => { this.bakis += aciFark(oyuncuYon, this.bakis) * Math.min(1, hiz * dt); };
 
-    switch (this.durum) {
+    // 7.7b: Almambet oyalıyorsa sırasını bırakır, onunla karşılıklı dövüşür (Manas'a saldırmaz).
+    const oyalaniyor = !!this.oyalayan && (this.durum === 'yaklas' || this.durum === 'dolas' || this.durum === 'bekle');
+    if (oyalaniyor && this.oyalayan) {
+      if (this.durum !== 'dolas') this.durumaGec('dolas'); // hak geri verilir
+      const a = this.oyalayan;
+      const ax = a.x - k.x;
+      const az = a.z - k.z;
+      const au = Math.hypot(ax, az);
+      this.bakis += aciFark(Math.atan2(ax, az), this.bakis) * Math.min(1, 10 * dt);
+      if (au > 1.7) {
+        const adim = Math.min(au - 1.7, KOSMA * dt);
+        this.tasi(k.x + (ax / au) * adim, k.z + (az / au) * adim);
+      }
+      this.oyalaKol += dt;
+      this.kolHedef(this.oyalaKol % 1.8 < 0.25 ? -1.2 : 0.5, dt); // ara sıra Almambet'e savurur
+      this.t = 0; // dolaşma süresi oyalanırken işlemez
+    }
+
+    if (!oyalaniyor) switch (this.durum) {
       case 'bos':
         this.kolHedef(0.15, dt);
         if (uzak <= FARK_ETME && this.savunma.can > 0) this.durumaGec('farkEtti');

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // 4.7 (Karar #32): ekran dışından gelen saldırı için kenarda ok. Renk ve şekil savuşturma kuralıyla aynı
 // (Karar #35): beyaz ok + yuvarlak = savuşturulabilir; kırmızı ok + sivri yıldız = kaç.
-// Almambet'in "Arkanda!" uyarısı yoldaşla birlikte gelecek (7.7).
+// 7.7b: ekran dışından gelen saldırı uyarısını Almambet okur ve "Arkanda!/Solunda!/Sağında!" diye bağırır.
 
 /** beyaz/kırmızı: saldırı uyarısı (Karar #35); şüpheli/alarm: gözcü (7.5b, Karar #50). */
 export type UyariTuru = boolean | 'supheli' | 'alarm';
@@ -20,6 +20,8 @@ export class UyariOklari {
   private havuz: HTMLDivElement[] = [];
   private kutu: HTMLDivElement;
   private gecici = new THREE.Vector3();
+  /** 7.7b: son karede ekran dışından gelen saldırı uyarısının yönü (Almambet okur). */
+  ekranDisi: 'Arkanda' | 'Solunda' | 'Sağında' | null = null;
 
   constructor() {
     this.kutu = document.createElement('div');
@@ -37,6 +39,7 @@ export class UyariOklari {
     const w = window.innerWidth;
     const h = window.innerHeight;
     let i = 0;
+    this.ekranDisi = null;
     for (const b of this.bildirimler) {
       const p = this.gecici.set(b.konum.x, b.konum.y + 1.2, b.konum.z);
       const kam = p.clone().applyMatrix4(kamera.matrixWorldInverse); // kamera uzayı: önü -z
@@ -61,6 +64,7 @@ export class UyariOklari {
         else x = w - TUS_GEN; // alt kenardaysa sola
       }
       const aci = Math.atan2(-dy, dx); // ekranda (y aşağı)
+      if (typeof b.tur === 'boolean' && this.ekranDisi !== 'Arkanda') this.ekranDisi = !onde ? 'Arkanda' : kam.x < 0 ? 'Solunda' : 'Sağında';
       const ok = this.ok(i++);
       ok.style.display = 'block';
       ok.style.transform = `translate(${x - 22}px,${y - 22}px) scale(${0.9 + 0.35 * b.ilerleme})`;

@@ -238,3 +238,19 @@ export function tufekSesi(): void {
   k.start(t, Math.random() * 0.4, 0.45);
   ton(ctx, 'sine', 90, 40, 0.35, 0.5);
 }
+
+/** 7.7b: Almambet'in "Arkanda!" seslenişi (yer tutucu: iki kısa, yükselen ton; gerçek ses Aşama 12). */
+export function seslenmeSesi(): void {
+  const c = hazir();
+  if (!c) return;
+  ton(c, 'triangle', 440, 520, 0.22, 0.14);
+  ton(c, 'triangle', 590, 660, 0.22, 0.16, 0.15);
+}
+
+/** 7.7b: hava taşı: rüzgâr uğultusu (yer tutucu). */
+export function ruzgarSesi(): void {
+  const c = hazir();
+  if (!c) return;
+  ton(c, 'sine', 180, 120, 0.25, 1.2);
+  ton(c, 'sine', 1400, 900, 0.06, 1.0, 0.1);
+}

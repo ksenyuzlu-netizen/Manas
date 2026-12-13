@@ -61,6 +61,7 @@
 | 56 | 2026-12-13 | 7.6b Kocacaş: sur boyu, 5 saklanma noktası; aşama 1 bul (kırmızı nişan çizgisi, barut dumanı, siper kurşunu tutar), aşama 2 kovala (kaçar, terk ettiği siper yıkılır), aşama 3 köşe (dipçik beyaz, kurşunla devirme). Son atış A: Güç'e basılı tut → Akkelte. Ortak patron çubuğu. | Kullanıcı ("Süper": ekip önerisi A) | docs/teknik/7.6b-kocacas.md |
 | 57 | 2026-12-13 | 7.6c Albarstı: insan dışı kar ruhu (A). Güç bu dövüşte Akşumkar (görünmezi ve gerçek kılığı gösterir). Aşama 1 görünmez, arkadan bakır tırnak; aşama 2 keçi/sarı köpek/çam kılığı, sahteye vurunca arkadan saldırı; aşama 3 bütün kılıklar; kızıl çaputlu ardıç yanında saldırmaz; son: saçı kesilir, bağlanır. Görünmez hedef seçilmez. | Kullanıcı ("Tamam": ekip önerisi A) | docs/teknik/7.6c-albarsti.md |
 | 58 | 2026-12-13 | 7.7a Kut ve Kırk Çilten: Kut göstergesi canın altında (vuruş +6, savuşturma +20, darbe +4, boşalmaz); dolunca dokununca Kırk Çilten 8 sn gelir. Görünüş A: ışıltılı boz kurtlar (6 ruh). Öldürmezler, sendeleyeni Manas'a bırakırlar, patrona saldırmazlar. | Kullanıcı ("Öneri iyi") | docs/teknik/7.7a-kut-kirk-cilten.md |
+| 59 | 2026-12-13 | 7.7b Almambet: bir yağmacıyı oyalar (o yağmacı Manas'a saldırmaz); ölmez, öldürmez, Manas'tan zayıf. Ekran dışı saldırıda "Arkanda!/Solunda!/Sağında!". Güç = hava taşı: 10 m'de 3 sn donma, 20 sn bekleme. Patron dövüşünde karışmaz. Ona destanda olmayan söz söyletilmez. | Kullanıcı ("Olur") | docs/teknik/7.7b-almambet.md |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
