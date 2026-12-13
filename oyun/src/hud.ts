@@ -4,6 +4,13 @@ import type { Savas } from './savas';
 // Adım 7.4a (Karar #48): üstte küçük can çubuğu ve kımız tulumu (4.6: "Can, Kut, kımız: üstte, küçük").
 // Tuluma dokununca bir yudum içilir (5. tuş yok).
 // 7.7a (Karar #58): canın altında Kut göstergesi; dolunca parlar, dokununca Kırk Çilten gelir.
+/** Denetim: öğretici ipuçları yalnız ilk kez gösterilir (tarayıcıda saklanır). */
+export function ilkKez(ad: string, f: () => void): void {
+  const a = `kokcal.ipucu.${ad}`;
+  try { if (localStorage.getItem(a)) return; localStorage.setItem(a, '1'); } catch { /* özel mod: her oturumda bir kez */ }
+  f();
+}
+
 export class Hud {
   private canDolgu: HTMLDivElement;
   private tulum: HTMLButtonElement;
@@ -31,6 +38,7 @@ export class Hud {
     this.kutDolgu = kutu.querySelector('.kut-dolgu') as HTMLDivElement;
     this.kut.addEventListener('click', () => {
       if (!cagir()) {
+        if (this.savas.kut < this.savas.kutEn) this.savunma.metin(`Kut dolmadı (%${Math.floor(this.savas.kut)})`, '#d9d2c3');
         this.kut.classList.add('red');
         setTimeout(() => this.kut.classList.remove('red'), 300);
       }
@@ -38,6 +46,7 @@ export class Hud {
     kutu.addEventListener('pointerdown', (e) => e.stopPropagation()); // oyuna geçmesin
     this.tulum.addEventListener('click', () => {
       if (!this.savunma.kimizIc()) {
+        this.savunma.metin(this.savunma.kimiz <= 0 ? 'Kımız bitti' : 'Canın dolu', '#d9d2c3'); // denetim: nedenini söyle
         this.tulum.classList.add('red');
         setTimeout(() => this.tulum.classList.remove('red'), 300);
       }
@@ -56,6 +65,7 @@ export class Hud {
       this.sonKut = k;
       this.kutDolgu.style.width = `${(k / this.savas.kutEn) * 100}%`;
       this.kut.classList.toggle('dolu', k >= this.savas.kutEn);
+      if (k >= this.savas.kutEn) ilkKez('kut', () => this.savunma.metin('Kut doldu! Çubuğa dokun: Kırk Çilten gelir', '#dfeaff'));
     }
     if (this.savunma.kimiz !== this.sonKimiz) {
       this.sonKimiz = this.savunma.kimiz;

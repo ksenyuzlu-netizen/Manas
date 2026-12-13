@@ -8,7 +8,7 @@ export class PatronCubugu {
   constructor(cizgiler: number[] = [66, 33]) {
     this.kutu = document.createElement('div');
     Object.assign(this.kutu.style, {
-      position: 'fixed', top: '44px', left: '50%', transform: 'translateX(-50%)', width: '46vw', zIndex: '2',
+      position: 'fixed', top: 'calc(env(safe-area-inset-top) + 44px)', left: '50%', transform: 'translateX(-50%)', width: '46vw', zIndex: '2',
       pointerEvents: 'none', display: 'none', font: '700 13px system-ui,sans-serif', color: '#efe4cc', textAlign: 'center',
       textShadow: '0 1px 2px #000',
     });

@@ -48,13 +48,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .uyari-ok[data-tur=supheli] .uyari-ok-isaret{color:#f2c85b}
 .uyari-ok[data-tur=alarm] .uyari-ok-ok::after{border-left-color:#ff8a1a}
 .uyari-ok[data-tur=alarm] .uyari-ok-isaret{color:#ff8a1a;font-size:26px}
-#gizli{position:fixed;left:max(12px,env(safe-area-inset-left));top:62px;padding:3px 10px;border-radius:10px;background:#0008;color:#d8e6a8;font:600 13px system-ui,sans-serif;pointer-events:none;display:none;z-index:2}
-#hud{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px;z-index:2}
+#gizli{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 62px);padding:3px 10px;border-radius:10px;background:#0008;color:#d8e6a8;font:600 13px system-ui,sans-serif;pointer-events:none;display:none;z-index:2}
+#hud{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;align-items:center;gap:16px;z-index:2}
 #hud .can{width:160px;height:10px;background:#1c1714aa;border:1px solid #efe4cc88;border-radius:5px;overflow:hidden}
 #hud .can-dolgu{height:100%;width:100%;background:#d0453a;transition:width .15s}
 #hud .can-dolgu.az{background:#ff6a3c}
 #hud .cubuklar{display:flex;flex-direction:column;gap:0}
-#hud .kut{width:160px;height:24px;padding:0;margin:0;border:0;background:none;display:flex;align-items:center;touch-action:manipulation}
+#hud .kut{width:160px;height:44px;margin-top:-10px;padding:0;margin:0;border:0;background:none;display:flex;align-items:center;touch-action:manipulation}
 #hud .kut-cubuk{width:100%;height:7px;background:#1c1714aa;border:1px solid #efe4cc66;border-radius:4px;overflow:hidden}
 #hud .kut-dolgu{height:100%;width:0;background:#c9a24a;transition:width .2s}
 #hud .kut.dolu .kut-cubuk{border-color:#dfeaff;box-shadow:0 0 8px 2px #bfd8ffcc;animation:kutNabiz 1s ease-in-out infinite}
@@ -76,7 +76,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #zorluk-sec p{margin:4px 0 0;font-size:12px;opacity:.7;text-align:center}
 #uyari{z-index:3;position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:#1c1714;font-size:18px}
 @media (orientation:portrait){#uyari{display:flex}}
-#ipucu{pointer-events:none;position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));background:#0009;padding:6px 10px;border-radius:8px;max-width:60ch}
+#ipucu{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 76px);background:#000b;padding:5px 10px;border-radius:8px;max-width:44vw;font-size:12px;text-align:center;transition:opacity .6s}
 </style>
 </head>
 <body>

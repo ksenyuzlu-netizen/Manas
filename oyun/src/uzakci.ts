@@ -3,7 +3,7 @@ import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
 import type { Hedef, Savas } from './savas';
 import type { Savunma } from './savunma';
-import { Cubuk, type Yagmaci } from './dusman';
+import { Cubuk, type Yagmaci, type SaldiriHakki } from './dusman';
 import { yildiz } from './kurt';
 import { gorusKesilir } from './gozcu';
 import { cinSesi, derinSes, yaySesi, tufekSesi } from './ses';
@@ -91,6 +91,7 @@ export class Uzakci implements Hedef {
     private savunma: Savunma,
     private kamera: THREE.Camera,
     private yagmacilar: Yagmaci[],
+    private hak: SaldiriHakki, // denetim kararı: menzilliler de 'en çok 2 saldıran' sınırına dahil
   ) {
     // Yer tutucu: hafif giysili, keçe külah. Okçu yeşilimsi, tüfekçi koyu gri (uzaktan ayırt edilsin, 3.3).
     const giysi = new THREE.MeshStandardMaterial({ color: tur === 'okcu' ? 0x4c5a3a : 0x3e3e42, roughness: 0.9 });
@@ -187,6 +188,7 @@ export class Uzakci implements Hedef {
   get bitirilebilir(): boolean { return this.durum === 'sendele'; }
 
   sifirla(): void {
+    this.hak.birak(this);
     this.can = CAN;
     this.denge = DENGE;
     this.durum = 'bos';
@@ -241,6 +243,7 @@ export class Uzakci implements Hedef {
   }
 
   private durumaGec(d: Durum): void {
+    if (d !== 'ger' && d !== 'nisan') this.hak.birak(this); // hak yalnız uyarı süresince tutulur
     if (d === 'sendele') this.savunma.metin('Sendeledi! Vuruş\'a dokun', '#f2c85b');
     this.durum = d;
     this.t = 0;
@@ -289,7 +292,7 @@ export class Uzakci implements Hedef {
         yuz(8);
         mesafeKoru();
         if (this.savunma.can <= 0) break;
-        if (this.t >= this.bekleSure && goruyor && uzak <= FARK_ETME + 4) this.durumaGec(this.tur === 'okcu' ? 'ger' : 'nisan');
+        if (this.t >= this.bekleSure && goruyor && uzak <= FARK_ETME + 4 && this.hak.iste(this)) this.durumaGec(this.tur === 'okcu' ? 'ger' : 'nisan');
         break;
       case 'ger': {
         // Okçu yayını gerer: beyaz uyarı.

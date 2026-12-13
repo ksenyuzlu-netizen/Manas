@@ -20,6 +20,8 @@ const tamEkran =
   window.matchMedia('(display-mode: standalone)').matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 ipucu.hidden = tamEkran;
+// Denetim: ipucu tuşları ve uyarıları örtmesin; birkaç saniye sonra kaybolur.
+if (!tamEkran) setTimeout(() => { ipucu.style.opacity = '0'; setTimeout(() => (ipucu.hidden = true), 700); }, 7000);
 
 const renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));

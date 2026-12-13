@@ -186,6 +186,9 @@ export class Malgun implements Hedef {
 
   private yerineKoy(): void {
     this.dusus = 0;
+    this.ikinciVurma = false;
+    this.seri = 0;
+    this.hucumVurdu = false;
     this.itme.set(0, 0, 0);
     this.ic.rotation.set(0, 0, 0);
     this.ic.position.set(0, 0, 0);

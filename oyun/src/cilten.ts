@@ -57,6 +57,7 @@ export class KirkCilten {
   private halka: THREE.Mesh;
   private kalan = 0;
   private halkaSure = 0;
+  private sayim = new Map<Hedef, number>();
 
   constructor(sahne: THREE.Scene, private savas: Savas, private savunma: Savunma) {
     this.mat = new THREE.MeshStandardMaterial({ color: 0xc9d1d8, emissive: 0x9fc4ff, emissiveIntensity: 0.9, transparent: true, opacity: 0.85, roughness: 1 });
@@ -134,7 +135,8 @@ export class KirkCilten {
     this.isik.position.set(oyuncu.x, 2.5, oyuncu.z);
     if (this.kalan <= 0) { this.bitir(); this.savunma.metin('Çiltenler çekildi', '#9fb8d8'); return; }
 
-    const sayim = new Map<Hedef, number>();
+    const sayim = this.sayim;
+    sayim.clear();
     for (const r of this.ruhlar) if (r.hedef) sayim.set(r.hedef, (sayim.get(r.hedef) ?? 0) + 1);
     for (const r of this.ruhlar) {
       if (r.hedef && !this.uygun(r.hedef, oyuncu)) { sayim.set(r.hedef, (sayim.get(r.hedef) ?? 1) - 1); r.hedef = null; }
@@ -172,7 +174,7 @@ export class KirkCilten {
         const adim = Math.min(u, HIZ * dt);
         r.grup.position.x += (dx / u) * adim;
         r.grup.position.z += (dz / u) * adim;
-        hiz = adim / dt;
+        hiz = dt > 1e-5 ? adim / dt : 0;
       }
       const bak = r.hedef ? Math.atan2(r.hedef.konum.x - r.grup.position.x, r.hedef.konum.z - r.grup.position.z) : Math.atan2(dx, dz);
       r.grup.rotation.y = bak;
@@ -184,8 +186,7 @@ export class KirkCilten {
         const hasar = typeof can === 'number' ? Math.max(0, Math.min(ISIRIK_HASAR, can - 1)) : 0;
         const yon = new THREE.Vector2(r.hedef.konum.x - r.grup.position.x, r.hedef.konum.z - r.grup.position.z).normalize();
         this.savunma.sekYok = true;
-        r.hedef.vurul(yon, 1, hasar, ISIRIK_DENGE);
-        this.savunma.sekYok = false;
+        try { r.hedef.vurul(yon, 1, hasar, ISIRIK_DENGE); } finally { this.savunma.sekYok = false; }
         r.grup.position.y = 0.25; // sıçrayış
       } else {
         r.grup.position.y = Math.max(0, r.grup.position.y - dt * 1.5);

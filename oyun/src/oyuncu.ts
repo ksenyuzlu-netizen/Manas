@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Kontrol, Tus } from './kontrol';
 import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
-import { Savas } from './savas';
+import { Savas, type Hedef } from './savas';
 import { Savunma } from './savunma';
 import { Yagmaci, SaldiriHakki } from './dusman';
 import { Kurt, Suru } from './kurt';
@@ -145,8 +145,8 @@ export class Oyuncu {
     this.kalkanlilar.push(new Kalkanli('kalkanlı mızrakçı', { x: 3, z: -9 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
     // 7.5d: okçu ve tüfekçi, önlerinde bir yağmacı. Yurdun arkasında (−x, −z).
     this.yagmacilar.push(new Yagmaci('yağmacı (okçuların önünde)', { x: -9, z: -12 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
-    this.uzakcilar.push(new Uzakci('okçu', 'okcu', { x: -10, z: -17 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.yagmacilar));
-    this.uzakcilar.push(new Uzakci('tüfekçi', 'tufekci', { x: -13.5, z: -14 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.yagmacilar));
+    this.uzakcilar.push(new Uzakci('okçu', 'okcu', { x: -10, z: -17 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.yagmacilar, this.hak));
+    this.uzakcilar.push(new Uzakci('tüfekçi', 'tufekci', { x: -13.5, z: -14 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.yagmacilar, this.hak));
     // 7.6a: Malgun arenası (sağ önde, ~35 m). Önce 3 koruma (destandaki kırk gözcünün yerine), dev arkada bekler.
     for (const [i, ev] of ([[-27, 21], [-30, 20.5], [-33, 21]] as const).entries()) {
       const y = new Yagmaci(`Malgun'un koruması ${i + 1}`, { x: ev[0], z: ev[1] }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.malgunKorumalari);
@@ -169,7 +169,7 @@ export class Oyuncu {
     });
     this.karartma.textContent = 'Manas yere düştü…';
     document.body.appendChild(this.karartma);
-    this.savunma.olunce = () => { this.olumSure = 2; };
+    this.savunma.olunce = () => { if (this.olumSure <= 0) this.olumSure = 2; }; // denetim: düşerken süre uzamasın
   }
 
   /** Kayıt için: kapsülün yeri ve yönü. */
@@ -192,6 +192,15 @@ export class Oyuncu {
     return this.cilten.cagir(this.govde.position);
   }
 
+  /** Almambet'in hava taşı için: kuklalar dışındaki hedefler (her karede yeni dizi kurmasın). */
+  private dusmanListe: Hedef[] = [];
+  private dusmanlar(): Hedef[] {
+    const l = this.dusmanListe;
+    l.length = 0;
+    for (const h of this.savas.hedefler) if (!(this.savas.kuklalar as Hedef[]).includes(h)) l.push(h);
+    return l;
+  }
+
   /** Düşünce ya da panelden: başlangıca dön, can ve tulum dolu, düşmanlar başta. */
   yenidenBasla(): void {
     this.olumSure = 0;
@@ -200,25 +209,22 @@ export class Oyuncu {
     this.cilten.bitir();
     this.almambet.sifirla();
     // 4.4: patron dövüşünde düşülürse o aşamanın başından devam (arena girişinde).
-    if (this.malgun.asama >= 2 && this.malgun.canli) {
-      this.konumKoy({ x: -30, z: 16, yon: 0 });
-      this.malgun.asamadanDevam();
-      for (const y of this.yagmacilar) if (!this.malgunKorumalari.includes(y)) y.sifirla();
-    } else if (this.kocacas.asama >= 2 && this.kocacas.canli) {
-      this.konumKoy({ x: 25, z: 18, yon: 0 });
-      this.kocacas.asamadanDevam();
-      for (const y of this.yagmacilar) y.sifirla();
-    } else if (this.albarsti.asama >= 2 && this.albarsti.canli) {
-      this.konumKoy({ x: -5, z: 44, yon: 0 });
-      this.albarsti.asamadanDevam();
-      for (const y of this.yagmacilar) y.sifirla();
-    } else {
-      this.konumKoy({ x: 0, z: 3, yon: 0 });
-      this.malgun.sifirla();
-      this.kocacas.sifirla();
-      this.albarsti.sifirla();
-      for (const y of this.yagmacilar) y.sifirla();
-    }
+    // Denetim: yalnız düşülen yerdeki patron sürer; yenilen patron dirilmez; yarım kalan başka patron baştan kurulur.
+    const p = this.govde.position;
+    const patronlar = [
+      { b: this.malgun, giris: { x: -30, z: 16, yon: 0 } },
+      { b: this.kocacas, giris: { x: 25, z: 18, yon: 0 } },
+      { b: this.albarsti, giris: { x: -5, z: 44, yon: 0 } },
+    ];
+    const burada = patronlar.find(({ b }) => b.asama >= 2 && b.canli && (b.savasta(p) || b.konum.distanceTo(p) < 30));
+    for (const { b } of patronlar) if (b !== burada?.b && b.canli) b.sifirla();
+    if (burada) {
+      this.konumKoy(burada.giris);
+      burada.b.asamadanDevam();
+    } else this.konumKoy({ x: 0, z: 3, yon: 0 });
+    // Malgun'un korumaları: Malgun yenildiyse ya da dövüşü sürüyorsa ölü kalır.
+    const korumaDiril = this.malgun.canli && burada?.b !== this.malgun;
+    for (const y of this.yagmacilar) if (korumaDiril || !this.malgunKorumalari.includes(y)) y.sifirla();
     this.suru.sifirla();
     for (const g of this.gozculer) g.sifirla();
     for (const k of this.kalkanlilar) k.sifirla();
@@ -249,7 +255,8 @@ export class Oyuncu {
 
     const basilan = k.basilanlar();
     const birakilan = k.birakilanlar();
-    const sersem = this.savunma.sersemSure > 0; // korunması kırıldı: hiçbir şey yapamaz (Karar #52)
+    // Korunması kırıldı (Karar #52) ya da düştü (denetim): hiçbir şey yapamaz.
+    const sersem = this.savunma.sersemSure > 0 || this.olumSure > 0 || this.savunma.can <= 0;
     for (const [tus, an] of basilan) {
       if (tus === 'vurus' || sersem) continue; // vuruş bırakınca çıkar (7.2)
       this.tusTepkisi(tus, istekYon, an);
@@ -269,7 +276,7 @@ export class Oyuncu {
     this.savunma.guncelle(dt, this.govde.position, k.basiliMi('savustur'));
     // 7.7b: Almambet; hava taşıyla donanlar bu karede güncellenmez (3 sn).
     const patronda = this.malgun.savasta(this.govde.position) || this.kocacas.savasta(this.govde.position) || this.albarsti.savasta(this.govde.position);
-    this.almambet.guncelle(dt, this.govde.position, this.yon, this.yagmacilar, this.savas.hedefler.filter((h) => !this.savas.kuklalar.includes(h as never)), sersem || patronda ? null : k.basiliMi('guc'), patronda);
+    this.almambet.guncelle(dt, this.govde.position, this.yon, this.yagmacilar, this.dusmanlar(), sersem || patronda ? null : k.basiliMi('guc'), patronda);
     const ab = this.almambet;
     for (const y of this.yagmacilar) if (!ab.donuk(y)) y.guncelle(dt, this.govde.position);
     for (const k of this.suru.kurtlar) if (!ab.donuk(k)) k.guncelle(dt, this.govde.position, this.yon);

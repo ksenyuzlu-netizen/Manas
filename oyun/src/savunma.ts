@@ -10,6 +10,7 @@ import { cinSesi, derinSes, savusturmaSesi, korunmaSesi, vurusSesi, kalkanKirild
 // (darbeden hemen önce dokun = savuştur, basılı tut = aybaltayla korun), saldıran deneme kuklasına karşı.
 // Uyarılar Karar #35: beyaz yuvarlak + "çın" = savuşturulabilir; kırmızı sivri yıldız + derin ses = kaçılmalı.
 
+const BOSA_SAVUSTURMA_BEKLE = 400; // ms
 const MENZIL_FARK = 6; // m: oyuncu bu kadar yakınsa kukla saldırıya hazırlanır
 const VURUS_MENZIL = 2.6; // m
 const YAKLAS = { hiz: 1.6, mesafe: 1.9, evdenEnCok: 4 }; // bekerken oyuncuya sekerek yaklaşır
@@ -125,7 +126,7 @@ export class Savunma {
     this.yazi = document.createElement('div');
     Object.assign(this.yazi.style, {
       position: 'fixed', left: '50%', top: '28%', transform: 'translate(-50%,-50%)', pointerEvents: 'none',
-      font: '700 26px system-ui,sans-serif', color: '#fff', textShadow: '0 2px 6px #000', opacity: '0', zIndex: '1',
+      font: '700 26px system-ui,sans-serif', color: '#fff', textShadow: '0 0 3px #000, 0 2px 6px #000', opacity: '0', zIndex: '1',
     });
     this.kizil = document.createElement('div');
     Object.assign(this.kizil.style, {
@@ -153,8 +154,12 @@ export class Savunma {
     return { tur: 'adim', sure: 0.22, mesafe: 2 };
   }
 
+  /** Denetim kararı: boşa savuşturmadan sonra 0,4 sn yeniden basılamaz (seri basış cezasız olmasın). */
+  private sonSavusturBasarili = true;
   savusturBasti(an: number): void {
+    if (!this.sonSavusturBasarili && an - this.sonSavustur < ayar.savusturPencere * 1000 + BOSA_SAVUSTURMA_BEKLE) return;
     this.sonSavustur = an;
+    this.sonSavusturBasarili = false;
   }
 
   /** Kımız iç: canın üçte biri, yarım saniyede dolar. Can doluysa ya da tulum boşsa içilmez. */
@@ -311,6 +316,7 @@ export class Savunma {
 
     if (sonuc === 'savuşturdun') {
       this.yaziGoster('Savuşturdun!', '#ffffff');
+      this.sonSavusturBasarili = true;
       this.savas.kutEkle(20);
       savusturmaSesi();
       this.savas.etki(0.12, 0.35);

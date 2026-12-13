@@ -340,7 +340,7 @@ export class Albarsti implements Hedef {
     this.t = 0;
     if (d === 'gizli') this.gizliSure = 1.8 + Math.random() * 1.6;
     if (d === 'uyari') cinSesi();
-    if (d === 'sersem') this.savunma.metin('Sersemledi! Vur', '#f2c85b');
+    if (d === 'sersem') this.savunma.metin('Sersemledi! Vuruş\'a dokun', '#f2c85b');
   }
 
   private kiliklaraGec(): void {

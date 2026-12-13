@@ -3,7 +3,7 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Aşama 7'nin bütün adımları bitti (7.8 zorluk ✅). Sırada 🔒 Aşama 7 onay kapısı: senin iPhone denemen.
+- Aşama 7'nin bütün adımları bitti; 6 ekip denetledi, 17 düzeltme yapıldı (#61). Sırada 🔒 Aşama 7 onay kapısı: senin iPhone denemen.
 
 ## ⏭️ Sırada
 1. 🔒 Aşama 7 onay kapısı: iPhone denemesi (aşağıdaki liste)
@@ -23,10 +23,12 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - [ ] Kurtlar (7.5a), gözcüler ve gizlenme (7.5b), kalkanlı (7.5c), okçu ve tüfekçi (7.5d)
 
 ## ❓ Kullanıcıdan beklenenler
+- Albarstı'daki çaputlu ardıç: kültür danışmanı "demir kazık + ocak közü" öneriyor (denetim raporu)
 - Bekleyen karar B: iş modeli (öneri: Perde I ücretsiz, tam oyun tek seferlik ücret)
 - Meshy: şimdilik bir şey gerekmiyor. Adım 8.1'de Meshy API anahtarı güvenli formla istenecek (sohbete yazılmaz) ve kredi durumu sorulacak.
 
 ## 📝 Sonraya notlar
+- Başlangıçtaki 7.1 deneme duvarları gerçek seviyeyle kalkacak; Albarstı arena sınırı, sis/derinlik (Aşama 8+)
 - Kızıl tilki patronu (at sistemi gelince)
 - Malgun'un katırla saldırısı
 - Yol bulma (düşmanlar duvara takılabiliyor)
@@ -38,6 +40,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - Yayından önce Kırgız bir danışmana gösterme (1.5)
 
 ## ✅ Son yapılanlar (eskiler YOL-HARITASI'nda)
+- 2026-12-13 Denetim ve 17 düzeltme (#61)
 - 2026-12-13 7.8 Zorluk (#60)
 - 2026-12-13 7.7b Almambet (#59)
 - 2026-12-13 7.7a Kut ve Kırk Çilten (#58)

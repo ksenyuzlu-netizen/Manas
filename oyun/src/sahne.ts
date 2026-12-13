@@ -78,7 +78,7 @@ export function sahneKur(): Sahne {
     carpismalar.push({ tur: 'kutu', x1: x - en / 2, x2: x + en / 2, z1: z - boy / 2, z2: z + boy / 2 });
   };
   duvarKur(6, -2, 0.6, 8); // uzun duvar: yanında yürü, kamerayı duvara sürt
-  duvarKur(3.3, 2.3, 6, 0.6); // köşe oluşturur
+  duvarKur(4.3, 2.3, 4, 0.6); // köşe oluşturur (denetim: başlangıçta ekranı kapatmasın diye kısaltıldı)
   duvarKur(-0.95, -14, 0.6, 8); // dar geçit (içi 1,3 m)
   duvarKur(0.95, -14, 0.6, 8);
   duvarKur(0, -18.3, 2.5, 0.6, 3.6); // geçidin sonu: çıkmaz

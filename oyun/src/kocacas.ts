@@ -207,18 +207,28 @@ export class Kocacas implements Hedef {
     this.asama = 1;
     this.can = this.asamaBasiCan = CAN;
     for (const n of this.noktalar) this.siperKur(n);
+    this.duzelt();
     this.noktayaKoy(Math.floor(Math.random() * 4));
     this.durumaGec('bekliyor');
     this.grup.visible = true;
+  }
+
+  /** Denetim: ölüp yeniden kurulunca yatık ve içinden geçilir kalmasın. */
+  private duzelt(): void {
+    this.ic.rotation.set(0, 0, 0);
+    this.ic.position.set(0, 0, 0);
+    this.carp.r = 0.35;
   }
 
   /** Oyuncu düşünce (4.4): aşamanın başındaki canla; yıkılan siperler yıkık kalır. */
   asamadanDevam(): void {
     if (this.asama < 2 || !this.canli) { this.sifirla(); return; }
     this.can = this.asamaBasiCan;
+    this.duzelt();
     const acik = this.noktalar.map((_, i) => i).filter((i) => !this.noktalar[i].yikik);
-    this.noktayaKoy(acik[Math.floor(Math.random() * acik.length)] ?? 0);
+    this.noktayaKoy(acik[Math.floor(Math.random() * acik.length)] ?? (this.asama >= 3 ? 4 : 0));
     this.durumaGec(this.asama >= 3 ? 'yakin' : 'gizli');
+    this.bekleSure = 2.5; // denetim: yeniden doğan oyuncuya hemen ateş etmesin
   }
 
   /** Deneme için (panel). */
@@ -444,7 +454,7 @@ export class Kocacas implements Hedef {
           savurusSesi(1);
           const sonuc = this.savunma.coz(false, uzak, oyuncuYon, this.bakis, DIPCIK_HASAR, 'Kocacaş (dipçik)', DIPCIK_MENZIL);
           this.silahKol.rotation.y = 0;
-          if (sonuc === 'savuşturdun') { this.durumaGec('sendele'); this.savunma.metin('Sendeledi! Vur', '#f2c85b'); }
+          if (sonuc === 'savuşturdun') { this.durumaGec('sendele'); this.savunma.metin('Sendeledi! Vuruş\'a dokun', '#f2c85b'); }
           else this.durumaGec('yakin');
         }
         break;

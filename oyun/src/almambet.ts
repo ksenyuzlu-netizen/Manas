@@ -3,13 +3,14 @@ import type { Savas, Hedef } from './savas';
 import type { Savunma } from './savunma';
 import type { Yagmaci } from './dusman';
 import { uyariOklari } from './uyariOklari';
+import { ilkKez } from './hud';
 import { seslenmeSesi, ruzgarSesi, vurusSesi } from './ses';
 
 // Adım 7.7b (Karar #59): yoldaş Almambet, Manas'ın kan kardeşi (3.5, #12).
 // Kesin kurallar (#30): ölmez, son vuruşu çalmaz, Manas'tan güçlü değildir.
 // - Bir yağmacıyı oyalar: o yağmacı Manas'a saldırmaz, Almambet'le dövüşür.
 // - "Arkanda!/Solunda!/Sağında!": ekranda görünmeyen saldırıda bağırır (4.7 kenar okuna ek).
-// - Hava taşı (Güç): yakındaki düşmanlar 3 sn kar fırtınasında donar, 20 sn bekler.
+// - Yada taşı (Güç; kodda 'hava taşı'): yakındaki düşmanlar 3 sn kar fırtınasında donar, 20 sn bekler.
 //   Destanda yada taşı havayı değiştirir, yaz ortasında kış getirir ✅; "dondurma" oyun uyarlaması 🎮.
 // Patron dövüşlerinde karışmaz (Güç o dövüşün gücüdür), geride bekler.
 
@@ -81,8 +82,9 @@ export class Almambet {
 
     this.yazi = document.createElement('div');
     Object.assign(this.yazi.style, {
-      position: 'fixed', left: '50%', top: '22%', transform: 'translateX(-50%)', zIndex: '3', pointerEvents: 'none',
-      font: '700 20px system-ui', color: '#ffe9b0', textShadow: '0 2px 6px #000c', opacity: '0', transition: 'opacity .15s',
+      // Denetim: altyazı gibi altta ortada; savaş yazısıyla çakışmasın.
+      position: 'fixed', left: '50%', bottom: 'calc(env(safe-area-inset-bottom) + 14px)', transform: 'translateX(-50%)', zIndex: '3', pointerEvents: 'none',
+      font: '700 18px system-ui', color: '#ffe9b0', textShadow: '0 0 3px #000, 0 2px 6px #000', background: '#0007', padding: '3px 12px', borderRadius: '8px', whiteSpace: 'nowrap', opacity: '0', transition: 'opacity .15s',
     });
     document.body.appendChild(this.yazi);
   }
@@ -126,7 +128,7 @@ export class Almambet {
 
   /** Güç basılınca: hava taşı. Döndürdüğü düşmanlar 3 sn donar. */
   private havaTasi(oyuncu: THREE.Vector3, dusmanlar: Hedef[]): void {
-    if (this.dondurBekle > 0) { this.savunma.metin(`Hava taşı: ${Math.ceil(this.dondurBekle)} sn`, '#9fb8d8'); return; }
+    if (this.dondurBekle > 0) { this.savunma.metin(`Yada taşı dinleniyor (${Math.ceil(this.dondurBekle)} sn)`, '#9fb8d8'); return; }
     this.sonDonuk.clear();
     for (const d of dusmanlar) if (d.canli && !d.patron && d.konum.distanceTo(oyuncu) < DONDUR_R) this.sonDonuk.add(d);
     this.dondurKalan = DONDUR_SURE;
@@ -191,7 +193,8 @@ export class Almambet {
     // Hedef seçimi: Manas'ın hedef almadığı, ona yakın bir yağmacı.
     if (patronda || this.savunma.can <= 0) this.hedefBirak();
     else {
-      if (this.hedef && !this.hedefUygun(this.hedef, oyuncu)) this.hedefBirak();
+      // Denetim: yağmacı sıfırlanınca oyalayan boşalır; Almambet de bırakır.
+      if (this.hedef && (this.hedef.oyalayan !== this.grup.position || !this.hedefUygun(this.hedef, oyuncu))) this.hedefBirak();
       if (!this.hedef) {
         let en: Yagmaci | null = null;
         let enU = Infinity;
@@ -201,7 +204,11 @@ export class Almambet {
           const u = y.konum.distanceTo(this.grup.position);
           if (u < enU) { enU = u; en = y; }
         }
-        if (en) { this.hedef = en; en.oyalayan = this.grup.position; }
+        if (en) {
+          this.hedef = en;
+          en.oyalayan = this.grup.position;
+          ilkKez('almambet', () => this.savunma.metin('Almambet bir düşmanı üstüne çekti · Güç: yada taşı', '#ffe9b0'));
+        }
       }
     }
 
@@ -217,8 +224,11 @@ export class Almambet {
     } else {
       // Manas'ın sol arkasında (patron dövüşünde daha geride).
       const geri = patronda ? 7 : TAKIP_UZAK;
-      hx = oyuncu.x - Math.sin(oyuncuYon) * geri * 0.7 - Math.cos(oyuncuYon) * 1.4;
-      hz = oyuncu.z - Math.cos(oyuncuYon) * geri * 0.7 + Math.sin(oyuncuYon) * 1.4;
+      // Denetim: kamerayla Manas arasına girmesin; yanında, biraz önde dursun (patronda geride).
+      const ileri = patronda ? -geri * 0.7 : 0.4;
+      const yan = patronda ? 1.4 : 2.4;
+      hx = oyuncu.x + Math.sin(oyuncuYon) * ileri - Math.cos(oyuncuYon) * yan;
+      hz = oyuncu.z + Math.cos(oyuncuYon) * ileri + Math.sin(oyuncuYon) * yan;
       dur = 0.6;
     }
     const dx = hx - p.x;
@@ -238,8 +248,8 @@ export class Almambet {
     let kolHedef = -0.3;
     if (this.hedef && this.vurusBekle <= 0 && this.hedef.konum.distanceTo(p) < 2.0 && !this.donuk(this.hedef)) {
       this.vurusBekle = VURUS_ARA;
-      const can = (this.hedef as unknown as { can: number }).can;
-      const hasar = Math.max(0, Math.min(VURUS_HASAR, can - 1));
+      const can = (this.hedef as unknown as { can?: number }).can;
+      const hasar = typeof can === 'number' ? Math.max(0, Math.min(VURUS_HASAR, can - 1)) : 0;
       this.hedef.vurul(new THREE.Vector2(this.hedef.konum.x - p.x, this.hedef.konum.z - p.z).normalize(), 1, hasar, VURUS_DENGE);
       vurusSesi(1);
     }

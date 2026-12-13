@@ -11,8 +11,8 @@ const TUR_ADI = (t: UyariTuru): string => (t === true ? 'kirmizi' : t === false 
 const ISARET: Record<string, string> = { beyaz: '●', kirmizi: '✶', supheli: '?', alarm: '!' };
 
 const KENAR = 46; // px: okun ekran kenarından uzaklığı
-const TUS_GEN = 220; // px: sağ alttaki tuş alanı
-const TUS_YUK = 200;
+const TUS_GEN = 240; // px: sağ alttaki tuş alanı (denetim: Güç ve Kaçın'a binmesin)
+const TUS_YUK = 240;
 const GORUNUR_PAY = 0.85; // NDC: bu kadar içerideyse ekranda sayılır, ok çıkmaz
 
 export class UyariOklari {
@@ -20,6 +20,8 @@ export class UyariOklari {
   private havuz: HTMLDivElement[] = [];
   private kutu: HTMLDivElement;
   private gecici = new THREE.Vector3();
+  private gecici2 = new THREE.Vector3();
+  private gecici3 = new THREE.Vector3();
   /** 7.7b: son karede ekran dışından gelen saldırı uyarısının yönü (Almambet okur). */
   ekranDisi: 'Arkanda' | 'Solunda' | 'Sağında' | null = null;
 
@@ -42,8 +44,8 @@ export class UyariOklari {
     this.ekranDisi = null;
     for (const b of this.bildirimler) {
       const p = this.gecici.set(b.konum.x, b.konum.y + 1.2, b.konum.z);
-      const kam = p.clone().applyMatrix4(kamera.matrixWorldInverse); // kamera uzayı: önü -z
-      const ndc = p.clone().project(kamera);
+      const kam = this.gecici2.copy(p).applyMatrix4(kamera.matrixWorldInverse); // kamera uzayı: önü -z
+      const ndc = this.gecici3.copy(p).project(kamera);
       const onde = kam.z < 0;
       if (onde && Math.abs(ndc.x) < GORUNUR_PAY && Math.abs(ndc.y) < GORUNUR_PAY) continue; // ekranda: ok gerekmez
       // Yön: kamera uzayındaki yatay/dikey; arkadaysa aşağı doğru (geride) eğilir.

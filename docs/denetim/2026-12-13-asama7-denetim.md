@@ -56,3 +56,31 @@ Altı denetim ekibi oyunu kendi tarayıcılarında oynadı, kodu ve belgeleri in
 - Üç patron baştan sona bitirildi; aşamadan devam çalışıyor.
 - Tuş boyutları 56–80 px. Zorluk ekranı anlaşılır.
 - Kod metinlerinde gerçek kişi, devlet sembolü ya da alay yok.
+
+## Sonuç (aynı gün)
+**Kullanıcı kararları:**
+- Zorlu 2'ye indi.
+- Kültür danışmanı araştırdı.
+- Boşa savuşturmaya 0,4 sn bekleme eklendi.
+- Okçu ve tüfekçi saldırı hakkına dahil edildi. Kukla deneme aracı olduğu için dışarıda kaldı.
+
+**Yapılan düzeltmeler:** A listesinin hepsi, iki istisnayla:
+- **4. madde:** donan düşman hakkını tutmaya devam ediyor. Ekip kararı: kural sınırı aşılmasın diye bilerek böyle; hava taşının ödülü sayıldı.
+- **15. madde:** "buyruğuna girdi" sözünün kaynağı bulundu (D1, D2), değişmedi.
+
+**Kamera:** başlangıçtaki deneme duvarı kısaltıldı. Kamera çarpışması zaten kalın ışınla çalışıyor.
+
+**Tarayıcı denemesi:**
+- Yenilen patronlar dirilmiyor.
+- Başka yerde ölünce yarım patrona ışınlanma yok.
+- Ölüyken vuruş yok.
+- Seri savuştur engelleniyor.
+- Menzilliyle birlikte en çok 2 saldıran.
+- Sayfa hatası yok.
+
+**Kültür danışmanı (çaput):**
+- Çaput ile Albastı'dan korunma arasında bağ kaynaklarda bulunamadı. Çaput, dilek ve kutsal ağaç geleneği; düşman kovucu yapmak B.5 ile çelişir.
+- Belgeli ve dinî olmayan seçenek: **demir** ve **ocak ateşi**. Bunlar genel Türk inancında var; Kırgızlara özgü olduğu doğrulanmadı ❓.
+- Kırgızlara özgü belgeli olanlar: kartal (Akşumkar zaten var) ve kurt.
+- Öneri A: çaputlu ardıç yerine "karda çakılı demir kazık ve dibinde ocak közü".
+- Kaynak: Moldosultanova Avcı ve Borubayeva 2019, https://dergipark.org.tr/tr/download/article-file/829862 (s. 1805–1811).

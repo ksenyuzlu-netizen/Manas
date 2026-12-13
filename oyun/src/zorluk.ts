@@ -4,6 +4,7 @@ import type { Zorluk } from './kayit';
 // Adım 7.8 (Karar #60): üç zorluk (#27): Hikâye · Dengeli · Zorlu; oyun sırasında değiştirilebilir.
 // Değişen (4.3): sana gelen ve senin verdiğin hasar, aynı anda saldıran sayısı, uyarı süresi,
 // savuşturma penceresi, şüphelenme hızı. Uyarı her seviyede var (#35).
+// Aynı anda en çok 2 saldıran kesin kuralı (E.3, #28) her seviyede geçerli: Zorlu da 2 (denetim kararı).
 // İlk açılışta sorulur (A); seçim tarayıcıda saklanır.
 
 export interface ZorlukDegeri {
@@ -20,7 +21,7 @@ export interface ZorlukDegeri {
 export const ZORLUKLAR: Record<Zorluk, ZorlukDegeri> = {
   hikaye: { ad: 'Hikâye', aciklama: 'Destanı yaşamak için. Düşmanlar daha az vurur, uyarılar daha uzun.', hasarAl: 0.5, hasarVer: 1.5, saldiran: 1, uyariSure: 0.95, savusturPencere: 0.35, supheHiz: 0.6 },
   dengeli: { ad: 'Dengeli', aciklama: 'Önerilen. Savaş da hikâye de dengeli.', hasarAl: 1, hasarVer: 1, saldiran: 2, uyariSure: 0.7, savusturPencere: 0.25, supheHiz: 1 },
-  zorlu: { ad: 'Zorlu', aciklama: 'Usta savaşçılar için. Düşmanlar sert vurur, uyarılar kısa.', hasarAl: 1.4, hasarVer: 1, saldiran: 3, uyariSure: 0.6, savusturPencere: 0.2, supheHiz: 1.4 },
+  zorlu: { ad: 'Zorlu', aciklama: 'Usta savaşçılar için. Düşmanlar sert vurur, uyarılar kısa.', hasarAl: 1.4, hasarVer: 1, saldiran: 2, uyariSure: 0.6, savusturPencere: 0.2, supheHiz: 1.4 },
 };
 
 const ANAHTAR = 'kokcal.zorluk';

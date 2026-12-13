@@ -20,7 +20,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1–6 ✅ onaylandı. Şu an: **Aşama 7: Boş ekranda aksiyon**, Adım 7.5 (diğer düşmanlar): kurtlar ✅, gözcüler ✅, kalkanlı mızrakçı ✅, okçu/tüfekçi ✅. Adım 7.6 (Boss'lar): Malgun ✅, Kocacaş ✅, Albarstı ✅; kızıl tilki at sistemiyle. Adım 7.7: Kut ve Kırk Çilten ✅, Almambet ✅. Adım 7.8 zorluk ✅. Sırada 🔒 Aşama 7 onay kapısı (iPhone denemesi).
+Aşama 1–6 ✅ onaylandı. Şu an: **Aşama 7: Boş ekranda aksiyon**; bütün adımlar bitti (7.1–7.8), denetim yapıldı (#61). Sırada 🔒 Aşama 7 onay kapısı: kullanıcının iPhone denemesi.
 
 ---
 
@@ -117,7 +117,7 @@ Aşama 1–6 ✅ onaylandı. Şu an: **Aşama 7: Boş ekranda aksiyon**, Adım 7
 | 7.3 | Kaçınma ve savuşturma → Karar #47, [v1](docs/teknik/7.3-kacinma-savusturma.md); kendi tarayıcımda denendi; iPhone denemesi Aşama 7 kapısında | ✅ |
 | 7.4 | İlk düşman türü → Karar #48: [7.4a](docs/teknik/7.4a-ilk-dusman.md) tek yağmacı, can, denge, bitirici, kımız ✅ (kendi tarayıcımda); 7.4b grup ve saldırı hakkı ✅ (kendi tarayıcımda); iPhone denemesi Aşama 7 kapısında | ✅ |
 | 7.5 | Diğer düşmanlar, tek tek | ✅ 7.5a kurtlar (#49), 7.5b gözcüler ve gizlenme (#50), 7.5c kalkanlı mızrakçı (#51), 7.5d okçu/tüfekçi (#53); hepsi kendi tarayıcımda, iPhone Aşama 7 kapısında |
-| 7.6 | Boss'lar, tek tek | 🔄 7.6a Malgun ✅ (#55), 7.6b Kocacaş ✅ (#56), 7.6c Albarstı ✅ (#57), kendi tarayıcımda; kızıl tilki at sistemiyle |
+| 7.6 | Boss'lar, tek tek | ✅ 7.6a Malgun (#55), 7.6b Kocacaş (#56), 7.6c Albarstı (#57), kendi tarayıcımda; kızıl tilki Aşama 7 dışı, at sistemiyle gelecek |
 | 7.7 | Kut gücü ve yoldaş | ✅ 7.7a Kut + Kırk Çilten (#58), 7.7b Almambet (#59), kendi tarayıcımda |
 | 7.8 | İlk zorluk ayarı | ✅ Hikâye/Dengeli/Zorlu, ilk açılışta sorulur (#60), kendi tarayıcımda |
 
