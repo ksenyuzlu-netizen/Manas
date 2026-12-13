@@ -62,6 +62,16 @@ Zevk, hikâye, kültür ve yön kararları; iPhone denemesi; onay kapıları.
 ### Hukuk ve yayın
 - Lisans kaydı, ad ve marka, Manas Kanunu (14.3). Şüphede iş durur, kullanıcıya sorulur.
 
+## Denetim ekibi (aşama kapılarından önce, 2026-12-13'ten beri)
+Kullanıcı oynamadan önce 6 ekip aynı anda oyunu kendi tarayıcısında oynar, kodu ve belgeleri inceler; yalnız raporlar, dosya değiştirmez. Sonra toplantı yapılır, raporlar birleştirilir: **ekibin düzelteceği** · **kullanıcının kararı** · **sonraya**. Rapor `docs/denetim/` altına yazılır.
+1. **Görsel:** bütün bölgelerin ekran görüntüsü; okunabilirlik, çakışma, kamera, uyarıların görünmesi
+2. **Dövüş mekaniği:** her düşman, savunma, Kut, yoldaş, zorluk; açıklar ve takılmalar
+3. **Patron:** her patron baştan sona; aşama, ölüm-devam, sıfırlama
+4. **Teknik:** kod incelemesi; mantık hatası, sızıntı, performans
+5. **Arayüz ve erişilebilirlik:** dokunma alanları, güvenli alan, küçük ekran, metinler, öğretici
+6. **Kural bekçisi:** kesin kurallar, kaynaksız söz, belge tutarlılığı, açık işler
+Kota için ekip daha ekonomik modellerle çalışır; toplantıyı ve raporu yapımcı (Claude) yönetir.
+
 ## Ayrı ajanlar (yalnız gerektiğinde)
 | Ajan | Ne zaman | Model |
 |---|---|---|

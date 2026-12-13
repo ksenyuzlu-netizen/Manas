@@ -44,3 +44,5 @@ Bütün belgeleri okuma. Soruna bak, yalnız o dosyayı (ve gerekirse "Kısa öz
 | Panel, sürüm, deneme düğmeleri | main.ts |
 
 Yeni belge eklenince bu dizine bir satır eklenir.
+
+## Denetim raporları (`docs/denetim/`): 2026-12-13 Aşama 7 kapısı öncesi
