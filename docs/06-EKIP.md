@@ -73,9 +73,19 @@ Kullanıcı oynamadan önce 6 ekip aynı anda oyunu kendi tarayıcısında oynar
 Bütün dokunma denemeleri **dokunmatik taklitle** yapılır (`hasTouch`, `isMobile`, `tap`): 2026-12-13'te zorluk ekranı fareyle çalışıp telefonda çalışmadı, ekip kaçırdı. Yeni bir arayüz katmanı eklenince `kontrol.ts` içindeki dokunma istisnası listesine de eklenir.
 Kota için ekip daha ekonomik modellerle çalışır; toplantıyı ve raporu yapımcı (Claude) yönetir.
 
+## 3D yapım ekibi (Aşama 8, 2026-12-13'ten beri)
+Kullanıcının isteğiyle kuruldu; Claude yapımcı/yönetmen olarak yönetir, raporları birleştirir, kararı kullanıcıya sorar.
+1. **Konsept sanatçısı** (`konsept-sanatcisi`): görsel üretim komutları; stil 5.x, kart 3.2, kaynak 1.4
+2. **Kostüm ve kültür** (`kultur-danismani`): giysi, silah, saç; kaynak ve hassasiyet
+3. **Teknik sanatçı** (`teknik-sanatci`): Meshy ayarları, üçgen/doku bütçesi, glTF sıkıştırma, yükleme, iPhone
+4. **İskelet ve animasyon** (`rig-animasyon`): hareket listesi, süreler (E.2), geçişler
+5. **Kural bekçisi** (`kural-bekcisi`): lisans (D), kopya yok (C.4), sembol (C.2, C.5)
+Meshy'de üretimi yalnız yapımcı yapar, kullanıcı krediyi onayladıktan sonra. Ajanlar dosya değiştirmez, yalnız raporlar.
+
 ## Ayrı ajanlar (yalnız gerektiğinde)
 | Ajan | Ne zaman | Model |
 |---|---|---|
 | `kural-bekcisi` | Onay kapısı, yeni belge ya da büyük değişiklik öncesi | hafif ve ucuz (haiku) |
 | `testci` | Büyük adımın sonunda otomatik deneme | hafif ve ucuz (haiku) |
 | `kultur-danismani` | Destan ya da kültürle ilgili yeni içerik | orta (sonnet) |
+| `konsept-sanatcisi`, `teknik-sanatci`, `rig-animasyon` | Her yeni model/karakter (Aşama 8+) | orta (sonnet) |
