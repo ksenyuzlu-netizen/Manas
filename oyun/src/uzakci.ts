@@ -9,6 +9,7 @@ import { gorusKesilir } from './gozcu';
 import { cinSesi, derinSes, yaySesi, tufekSesi } from './ses';
 import { uyariOklari } from './uyariOklari';
 import { OkcuModel } from './okcuModel';
+import { TufekciModel } from './tufekciModel';
 
 // Adım 7.5d (Karar #53): okçu ve tüfekçi (3.3: Bölüm 4–5; düşman tüfeği destanda ✅ K L.66030).
 // 4.3: mesafe korur; nişan çizgisi; tüfekte kızıl parıltı; yakın mesafede savunmasız.
@@ -62,7 +63,8 @@ export class Uzakci implements Hedef {
   private parlama = 0;
   private itme = new THREE.Vector3();
   private dusus = 0;
-  private model: OkcuModel | null = null;
+  private model: OkcuModel | TufekciModel | null = null;
+  private fitilTasindi = false;
   private oncekiKonum = new THREE.Vector3();
   private atis = 0; // tüfek: atılan; okçu: atılan ok sayısı
 
@@ -140,8 +142,8 @@ export class Uzakci implements Hedef {
     this.duman.visible = false;
     sahne.add(this.duman);
     this.grup.add(this.ic);
-    // 8.4: okçunun Meshy modeli (tüfekçi şimdilik yer tutucuda).
-    if (tur === 'okcu') this.model = new OkcuModel(this.ic, [...this.ic.children]);
+    // 8.4: okçu ve tüfekçinin Meshy modelleri (yağmacı gövdesi, #72).
+    this.model = tur === 'okcu' ? new OkcuModel(this.ic, [...this.ic.children]) : new TufekciModel(this.ic, [...this.ic.children]);
 
     // Nişan çizgisi: yerde, tüfekçiden oyuncuya uzanan ince kızıl şerit (4.3).
     const cg = new THREE.PlaneGeometry(0.06, 1);
@@ -355,7 +357,20 @@ export class Uzakci implements Hedef {
       const dx = k.x - this.oncekiKonum.x, dz = k.z - this.oncekiKonum.z;
       const hiz = dt > 0 ? Math.hypot(dx, dz) / dt : 0;
       const geri = dx * Math.sin(this.bakis) + dz * Math.cos(this.bakis) < 0;
-      this.model.guncelle(dt, this.durum, this.t, { uyariSure: ayar.uyariSure, sarsilSure: SARSILMA, hiz, geri, parlama: this.parlama });
+      if (this.model instanceof TufekciModel) {
+        if (!this.fitilTasindi) {
+          // Fitil parıltısı ve namlu ışığı modelin tüfeğine geçer (yer tutucu kol gizli).
+          this.fitilTasindi = true;
+          this.model.fitilYeri.add(this.fitil);
+          this.fitil.position.set(0, 0, 0);
+          this.model.fitilYeri.scale.setScalar(0.2);
+          this.model.namluYeri.add(this.namluIsigi);
+          this.namluIsigi.position.set(0, 0, 0.05);
+        }
+        this.model.guncelle(dt, this.durum, this.t, { nisanSure: NISAN, doldurSure: ayar.tufekDoldurma, sarsilSure: SARSILMA, hiz, geri, parlama: this.parlama });
+      } else {
+        this.model.guncelle(dt, this.durum, this.t, { uyariSure: ayar.uyariSure, sarsilSure: SARSILMA, hiz, geri, parlama: this.parlama });
+      }
     }
     this.oncekiKonum.copy(this.grup.position);
 
@@ -442,7 +457,7 @@ export class Uzakci implements Hedef {
     this.atis++;
     this.namluIsigi.intensity = 60;
     const namlu = new THREE.Vector3();
-    this.fitil.getWorldPosition(namlu);
+    this.namluIsigi.getWorldPosition(namlu);
     this.duman.position.copy(namlu);
     this.duman.visible = true;
     this.dumanSure = 1.5;

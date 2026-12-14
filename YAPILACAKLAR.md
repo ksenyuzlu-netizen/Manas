@@ -8,7 +8,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 ## ⏭️ Sırada
 1. 🔒 Aşama 7 onay kapısı: iPhone denemesi (aşağıdaki liste; kullanıcı sonra deneyecek)
 2. 8.3 Manas modeli oyunda: 15 hareket, aybalta elinde, çömelme ve sürünme. 
-3. 8.4 Almambet, yağmacı, okçu ve gözcü oyunda (okçu ve gözcü yağmacı gövdesinden, #72; bakiye 457). Sırada: tüfekçi (okçu gövdesi + fitilli tüfek) → kurt → kalkanlı → okçu → gözcü → patronlar
+3. 8.4 Almambet, yağmacı, okçu, gözcü ve tüfekçi oyunda (yağmacı gövdesinden, #72; görsel denetçi #73; bakiye 439). Sırada: kurt → kalkanlı → okçu → gözcü → patronlar
 
 ## 📱 iPhone'da denenecekler (Aşama 7 kapısı)
 - [ ] Zorluk (7.8): ilk açılışta seçim ekranı; panelde değiştirme
