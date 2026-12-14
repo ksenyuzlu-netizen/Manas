@@ -8,6 +8,7 @@ import { ayar } from './ayarlar';
 import { cinSesi, derinSes, tufekSesi, kalkanSesi, kalkanKirildiSesi, savurusSesi } from './ses';
 import { uyariOklari } from './uyariOklari';
 import { PatronCubugu } from './patronCubugu';
+import { KocacasModel } from './kocacasModel';
 
 // Adım 7.6b (Karar #56): Kocacaş, nişancı (3.4, 4.4). Destan (Karalayev, K): Almambet'i ve Akkula'yı vurur
 // (L.86380–86725); Manas yaya ve öfkeli, sur boyunca saklanan nişancıyı arar (L.87000–87110); onu Akkelte ile
@@ -34,6 +35,8 @@ const DIZ_SURE = 8; // sn: Akkelte'yi bu sürede atmazsan kalkar
 const AKKELTE_SURE = 1.0; // sn basılı tut
 const SAVAS_MENZIL = 22; // arena merkezinden
 const MERKEZ = { x: 25, z: 32 };
+/** Kocacaş'ın siperi: diz nişanında tüfek üstünden aşar, gizlide omurga kapanınca baş altında kalır (animasyon kararı, görsel denetim). */
+const SIPER_Y = 0.75;
 
 type Durum = 'bekliyor' | 'gizli' | 'nisan' | 'doldur' | 'kac' | 'yakin' | 'dipcik' | 'sendele' | 'gecis' | 'diz' | 'olu';
 
@@ -65,6 +68,7 @@ export class Kocacas implements Hedef {
   private beyaz: THREE.Group;
   private akkelteHalka: THREE.Mesh;
   private cubuk = new PatronCubugu([]);
+  private model: KocacasModel;
   private noktalar: Nokta[] = [];
   readonly carp: { tur: 'daire'; x: number; z: number; r: number };
 
@@ -117,7 +121,7 @@ export class Kocacas implements Hedef {
     for (const [x, z] of [[17, 27], [25, 26], [33, 27], [21, 32], [29, 32]] as const) kutu(x, z, 2, 0.6, 1.4, kerpic);
     // Kocacaş'ın saklanma noktaları: önlerinde tahta siper (yıkılabilir).
     for (const [x, z] of [[15, 37], [22, 38.5], [29, 38.5], [35, 37], [25, 34.5]] as const) {
-      const [siper, c] = kutu(x, z - 0.9, 1.6, 0.4, 1.3, tahta);
+      const [siper, c] = kutu(x, z - 0.9, 1.6, 0.4, SIPER_Y, tahta);
       this.noktalar.push({ x, z, siper, carp: c, yikik: false, yikilma: 0, ziyaret: false });
     }
 
@@ -147,6 +151,7 @@ export class Kocacas implements Hedef {
     this.silahKol.add(this.fitil);
     this.silahKol.position.set(0.28, 1.35, 0.1);
     this.ic.add(this.silahKol);
+    this.model = new KocacasModel(this.ic, [...this.ic.children]);
     this.grup.add(this.ic);
     this.namluIsigi = new THREE.PointLight(0xffb060, 0, 8);
     this.namluIsigi.position.set(0, 1.4, 1.4);
@@ -251,7 +256,7 @@ export class Kocacas implements Hedef {
     n.yikilma = 0;
     n.siper.visible = true;
     n.siper.rotation.set(0, 0, 0);
-    n.siper.position.y = 0.65;
+    n.siper.position.y = SIPER_Y / 2;
     const c = n.carp as { x1: number; x2: number; z1: number; z2: number };
     c.x1 = n.x - 0.8; c.x2 = n.x + 0.8; c.z1 = n.z - 1.1; c.z2 = n.z - 0.7;
   }
@@ -362,7 +367,7 @@ export class Kocacas implements Hedef {
       if (n.yikilma > 0 && n.yikilma < 1) {
         n.yikilma = Math.min(1, n.yikilma + dt / 0.4);
         n.siper.rotation.x = -Math.PI / 2 * n.yikilma;
-        n.siper.position.y = 0.65 - 0.45 * n.yikilma;
+        n.siper.position.y = SIPER_Y / 2 - (SIPER_Y / 2 - 0.2) * n.yikilma;
       }
     }
 
@@ -491,6 +496,16 @@ export class Kocacas implements Hedef {
     }
     if (this.durum !== 'kac' && this.durum !== 'diz' && this.durum !== 'olu') this.ic.position.y = comel ? -0.55 : 0;
     this.ic.rotation.y = this.bakis;
+    if (this.model.hazir) {
+      // Duruş, kök yüksekliği ve devrilme modelde (klip + kod); yer tutucunun kaydırmaları sıfırlanır.
+      this.ic.position.y = 0;
+      this.ic.rotation.x = 0;
+      if (this.fitil.parent !== this.model.fitilYeri) { this.model.fitilYeri.add(this.fitil); this.fitil.position.set(0, 0, 0); }
+      this.model.guncelle(dt, this.durum, this.t, {
+        nisanSure: this.asama >= 3 ? NISAN_YAKIN : NISAN, doldurSure: this.asama >= 3 ? DOLDUR_YAKIN : DOLDUR,
+        uyari: ayar.uyariSure, asama: this.asama, hiz: this.durum === 'kac' ? KACIS_HIZ : 0, parlama: this.parlama,
+      });
+    }
 
     // Etkiler.
     this.namluIsigi.intensity = Math.max(0, this.namluIsigi.intensity - 400 * dt);

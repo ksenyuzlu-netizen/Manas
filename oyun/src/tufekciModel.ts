@@ -25,9 +25,9 @@ const FITIL_IP = new THREE.MeshStandardMaterial({ color: 0x6a5a40, roughness: 1 
 const HARBI_MAT = new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.7 });
 
 /** Arpacık: dipçik geride (−Z), namlu +Z; kabza (tetik eli) başlangıçta. */
-const NAMLU_BOY = 1.08, DIPCIK_BOY = 0.42;
-interface Tufek { g: THREE.Group; namluAgzi: THREE.Object3D; fitil: THREE.Object3D }
-function tufekYap(): Tufek {
+export const NAMLU_BOY = 1.08, DIPCIK_BOY = 0.42;
+export interface Tufek { g: THREE.Group; namluAgzi: THREE.Object3D; fitil: THREE.Object3D }
+export function tufekYap(): Tufek {
   const g = new THREE.Group();
   const ekle = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rx = 0) => {
     const m = new THREE.Mesh(geo, mat);
