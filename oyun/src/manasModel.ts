@@ -319,7 +319,9 @@ export function bilekBuk(el: THREE.Object3D, aci: number): void {
 
 /** Sağ elin parmaklarını sapı saracak biçimde büker (kemik uzayında, bir kez, açılışta). */
 /** ay: başka bir modelin eli için eklem çizgisi ve başparmak sınırları (8.4 Almambet: başparmak 2 birim uzun). */
-export function yumrukYap(m: THREE.Object3D, el: THREE.Object3D, ay: { eklem?: number; basUst?: number; basY?: number; parmakZ?: number } = {}): void {
+export function yumrukYap(m: THREE.Object3D, el: THREE.Object3D, ay: { eklem?: number; basUst?: number; basY?: number; parmakZ?: number; ayna?: boolean } = {}): void {
+  // ayna: sol el (kemik uzayı x'te aynalı; başparmak +x tarafında).
+  const A = ay.ayna ? -1 : 1;
   const EKLEM_ = ay.eklem ?? EKLEM, BAS_UST_ = ay.basUst ?? BAS_UST, BAS_Y_ = ay.basY ?? BAS_Y, PARMAK_Z_ = ay.parmakZ ?? PARMAK_Z;
   m.traverse((o) => {
     const sm = o as THREE.SkinnedMesh;
@@ -338,18 +340,22 @@ export function yumrukYap(m: THREE.Object3D, el: THREE.Object3D, ay: { eklem?: n
       for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === bi) w = sw.getComponent(i, k);
       if (w < 0.5) continue;
       v.fromBufferAttribute(pos, i).applyMatrix4(M);
+      v.x *= A;
       if (v.x < BAS_X && v.y < BAS_UST_) {
         // Başparmak: kökten uzaklaştıkça (ve bilekten yukarıda) artan dönüş; sınırda yırtılma olmasın diye yumuşak.
         const a = -BAS_ACI * Math.min(1, (BAS_X - v.x) / 1.5) * Math.min(1, Math.max(0, (v.y - 3) / 2));
         const c = Math.cos(a), s = Math.sin(a), dx = v.x - BAS_X, dy = v.y - BAS_Y_;
         v.x = BAS_X + dx * c - dy * s;
         v.y = BAS_Y_ + dx * s + dy * c;
+        v.x *= A;
         v.applyMatrix4(Mi);
         pos.setXYZ(i, v.x, v.y, v.z);
         if (nor) {
           n.fromBufferAttribute(nor, i).applyMatrix3(N);
+          n.x *= A;
           const ax = n.x * c - n.y * s, ay = n.x * s + n.y * c;
           n.x = ax; n.y = ay;
+          n.x *= A;
           n.applyMatrix3(Ni).normalize();
           nor.setXYZ(i, n.x, n.y, n.z);
         }
@@ -360,14 +366,17 @@ export function yumrukYap(m: THREE.Object3D, el: THREE.Object3D, ay: { eklem?: n
       const u = v.y - EKLEM_, f = Math.min(u / R, YUMRUK_MAX), rr = Math.max(RR_EN_AZ, R - S * (v.x - PARMAK_X)), ek = Math.max(0, u - YUMRUK_MAX * R);
       v.y = EKLEM_ + rr * Math.sin(f) + ek * Math.cos(f);
       v.x = PARMAK_X + S * (R - rr * Math.cos(f) + ek * Math.sin(f));
-      v.applyMatrix4(Mi);
+      v.x *= A;
+        v.applyMatrix4(Mi);
       pos.setXYZ(i, v.x, v.y, v.z);
       if (nor) {
         n.fromBufferAttribute(nor, i).applyMatrix3(N);
+          n.x *= A;
         const ny = n.y, nx = S * n.x;
         n.y = ny * Math.cos(f) + nx * Math.sin(f);
         n.x = S * (-ny * Math.sin(f) + nx * Math.cos(f));
-        n.applyMatrix3(Ni).normalize();
+        n.x *= A;
+          n.applyMatrix3(Ni).normalize();
         nor.setXYZ(i, n.x, n.y, n.z);
       }
     }

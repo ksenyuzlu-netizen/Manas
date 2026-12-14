@@ -74,6 +74,7 @@
 | 69 | 2026-12-13 | **Önizleme kuralı (yönetmen kuralı, #66 yetkisiyle):** kredi harcanmadan önce her hareket klibinin önizlemesi (GIF) kare kare incelenir; adı tek başına yeterli değildir. Gerekçe: "Call Gesture" adı çağrı gibi görünüyordu ama hareket telefonla konuşmaydı (3 kredi boşa). | [Kural E.7](05-KESIN-KURALLAR.md); [8.4](teknik/8.4-almambet-plani.md). |
 | 70 | 2026-12-13 | **Basit silah ve eşyalar kodla:** kılıç, kalkan gibi basit biçimler Meshy yerine Three.js ile yapılır (0 kredi); karmaşık biçimler (aybalta gibi) Meshy'de kalır. Denetim kuralı (E.7) aynen geçerli. | Teknik sanatçı görüşü, kredi tasarrufu; [8.4](teknik/8.4-almambet-plani.md). |
 | 71 | 2026-12-13 | **Yağmacı görünüşü:** süssüz demir yarım küre miğfer, yüzün altı bez peçeyle örtülü (yüz görünmez), deri omuzluk, düz/hafif kavisli kılıç; pas-turuncu + kömür renk. Halk izi yok (B.2); destanda tarif yok, oyun kurgusu (doğrulanmadı). | Kullanıcı seçimi; kültür görüşü. |
+| 72 | 2026-12-14 | **Okçu ve gözcü yağmacı gövdesinden:** aynı 3B gövde, yeniden boyanmış doku, kodla teçhizat (#70), her birine kendi hareketleri (E.6). Okçu: koyu zeytin kaftan, kısa kompozit bozkır yayı, sırtta sadak. Gözcü: koyu mavimsi gri kaftan, kürk börk, kısa mızrak, boynuz boru. Yalnız patronlara ayrı model. Destanda boru geçer, gözcüye özgülüğü doğrulanmadı. | Kullanıcı onayı ("dene, olmadı yaparız") ve renk seçimi; kültür ve iskelet-animasyon görüşü; ~120 kredi tasarruf. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |

@@ -8,6 +8,7 @@ import { yildiz } from './kurt';
 import { gorusKesilir } from './gozcu';
 import { cinSesi, derinSes, yaySesi, tufekSesi } from './ses';
 import { uyariOklari } from './uyariOklari';
+import { OkcuModel } from './okcuModel';
 
 // Adım 7.5d (Karar #53): okçu ve tüfekçi (3.3: Bölüm 4–5; düşman tüfeği destanda ✅ K L.66030).
 // 4.3: mesafe korur; nişan çizgisi; tüfekte kızıl parıltı; yakın mesafede savunmasız.
@@ -61,6 +62,8 @@ export class Uzakci implements Hedef {
   private parlama = 0;
   private itme = new THREE.Vector3();
   private dusus = 0;
+  private model: OkcuModel | null = null;
+  private oncekiKonum = new THREE.Vector3();
   private atis = 0; // tüfek: atılan; okçu: atılan ok sayısı
 
   // Okçu
@@ -137,6 +140,8 @@ export class Uzakci implements Hedef {
     this.duman.visible = false;
     sahne.add(this.duman);
     this.grup.add(this.ic);
+    // 8.4: okçunun Meshy modeli (tüfekçi şimdilik yer tutucuda).
+    if (tur === 'okcu') this.model = new OkcuModel(this.ic, [...this.ic.children]);
 
     // Nişan çizgisi: yerde, tüfekçiden oyuncuya uzanan ince kızıl şerit (4.3).
     const cg = new THREE.PlaneGeometry(0.06, 1);
@@ -342,6 +347,17 @@ export class Uzakci implements Hedef {
         break;
     }
     this.ic.rotation.y = this.bakis;
+    if (this.model?.hazir) {
+      // Model kendi hareketiyle sarsılır, düşer; yer tutucu eğilmeleri kapatılır.
+      this.ic.rotation.x = 0;
+      this.ic.position.y = 0;
+      const k = this.grup.position;
+      const dx = k.x - this.oncekiKonum.x, dz = k.z - this.oncekiKonum.z;
+      const hiz = dt > 0 ? Math.hypot(dx, dz) / dt : 0;
+      const geri = dx * Math.sin(this.bakis) + dz * Math.cos(this.bakis) < 0;
+      this.model.guncelle(dt, this.durum, this.t, { uyariSure: ayar.uyariSure, sarsilSure: SARSILMA, hiz, geri, parlama: this.parlama });
+    }
+    this.oncekiKonum.copy(this.grup.position);
 
     this.oklariGuncelle(dt, oyuncu);
     // Namlu ışığı ve duman sönümlenir.

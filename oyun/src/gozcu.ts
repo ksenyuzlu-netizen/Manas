@@ -4,6 +4,7 @@ import { ayar } from './ayarlar';
 import type { Hedef, Savas } from './savas';
 import type { Yagmaci } from './dusman';
 import { boruSesi, supheSesi } from './ses';
+import { GozcuModel } from './gozcuModel';
 import { uyariOklari } from './uyariOklari';
 
 // Adım 7.5b (Karar #50): gözcü ve gizlenme (3.3: Bölüm 3; destanda kapı bekçileri ✅ K L.63436).
@@ -65,6 +66,9 @@ export class Gozcu implements Hedef {
   private dusus = 0;
   private oyuncuArkada = false;
   private oyuncuUzak = Infinity;
+  private model: GozcuModel;
+  private bitirildi = false;
+  private oncekiKonum = new THREE.Vector3();
 
   private isaret: THREE.Sprite;
   private tuval: HTMLCanvasElement;
@@ -107,6 +111,8 @@ export class Gozcu implements Hedef {
     this.kol.position.set(-0.3, 1.5, 0);
     this.ic.add(this.kol);
     this.grup.add(this.ic);
+    // 8.4: gözcünün Meshy modeli (yer tutucu yüklenene kadar görünür).
+    this.model = new GozcuModel(this.ic, [...this.ic.children]);
 
     this.tutamak = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
     this.tutamak.position.y = 1.0;
@@ -141,6 +147,7 @@ export class Gozcu implements Hedef {
   sifirla(): void {
     this.can = CAN;
     this.suphe = 0;
+    this.bitirildi = false;
     this.durum = 'devriye';
     this.t = 0;
     this.dusus = 0;
@@ -186,6 +193,7 @@ export class Gozcu implements Hedef {
   }
 
   bitir(yon: THREE.Vector2): void {
+    this.bitirildi = true;
     this.itme.set(yon.x, 0, yon.y).multiplyScalar(2); // sessiz: az savrulur
     this.ol();
   }
@@ -327,6 +335,14 @@ export class Gozcu implements Hedef {
         break;
     }
     this.ic.rotation.y = this.bakis;
+    if (this.model.hazir) {
+      this.ic.rotation.x = 0;
+      this.ic.position.y = 0;
+      const g = this.grup.position;
+      const hiz = dt > 0 ? Math.hypot(g.x - this.oncekiKonum.x, g.z - this.oncekiKonum.z) / dt : 0;
+      this.model.guncelle(dt, this.durum, this.t, { hiz, boruHazirlik: BORU_HAZIRLIK, bitirildi: this.bitirildi, parlama: this.parlama });
+    }
+    this.oncekiKonum.copy(this.grup.position);
     this.parlama = Math.max(0, this.parlama - dt / 0.12);
     this.govdeMat.emissiveIntensity = this.parlama * 0.6;
     this.isaretCiz();
