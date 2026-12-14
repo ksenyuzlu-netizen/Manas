@@ -19,9 +19,10 @@ const AGAC = new THREE.MeshStandardMaterial({ color: 0x5a3c22, roughness: 0.8 })
 const BOYNUZ = new THREE.MeshStandardMaterial({ color: 0x2c2620, roughness: 0.6 });
 const KIRIS = new THREE.MeshBasicMaterial({ color: 0xd8cfb8 });
 const DERI = new THREE.MeshStandardMaterial({ color: 0x4a3322, roughness: 0.9 });
+const OK_DEMIR = new THREE.MeshStandardMaterial({ color: 0x777b80, metalness: 0.7, roughness: 0.4 });
 const TELEK = new THREE.MeshStandardMaterial({ color: 0xcfc6b0, roughness: 0.9 });
 
-interface Yay { g: THREE.Group; ic: THREE.Group; kiris: [THREE.Mesh, THREE.Mesh]; uc: [THREE.Vector3, THREE.Vector3]; ok: THREE.Mesh }
+interface Yay { g: THREE.Group; ic: THREE.Group; kiris: [THREE.Mesh, THREE.Mesh]; uc: [THREE.Vector3, THREE.Vector3]; ok: THREE.Group }
 
 /** İki nokta arasına birim boylu silindiri yerleştirir. */
 function cizgi(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3): void {
@@ -31,31 +32,48 @@ function cizgi(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3): void {
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
 }
 
-/** Kısa kompozit bozkır yayı: kabzadan iki kol, uçlar geri kıvrık (siyah); kiriş iki parça (gerilince ele uzanır).
+/** Kısa kompozit bozkır yayı: kabzadan okçuya kavisli iki kol, sert uçlar (siyah) öne kıvrık; kiriş iki parça (gerilince ele uzanır).
  *  +Y boyunca, karın +Z (hedefe doğru). */
+const N_YAY = 24, DIZ = 0.72;
 export function yayYap(): Yay {
   const g = new THREE.Group();
   const ic = new THREE.Group();
   const noktalar: THREE.Vector3[] = [];
-  for (let i = 0; i <= 16; i++) {
-    const u = i / 16 * 2 - 1; // -1..1
-    const z = 0.09 * (1 - u * u) - 0.07 * Math.max(0, Math.abs(u) - 0.75) / 0.25;
+  // Kurulu bozkır yayı yandan: kabza en önde (hedef +Z), kollar okçuya doğru kavislenir,
+  // dizden sonra düz sert uçlar (siyah) yeniden öne kıvrılır. Kiriş uçlara bağlı; kabzaya ~10 cm.
+  for (let i = 0; i <= N_YAY; i++) {
+    const u = i / N_YAY * 2 - 1; // -1..1
+    const a = Math.abs(u);
+    const z = a <= DIZ ? 0.06 + 0.14 * (1 - (a / DIZ) ** 2) : 0.06 + 0.045 * (a - DIZ) / (1 - DIZ);
     noktalar.push(new THREE.Vector3(0, u * 0.55, z));
   }
   ic.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(noktalar), 32, 0.014, 6), AGAC));
   const kabza = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 8), BOYNUZ);
-  kabza.position.z = 0.09;
+  kabza.position.z = 0.2;
   ic.add(kabza);
   const tel = new THREE.CylinderGeometry(0.003, 0.003, 1, 4);
   const kiris: [THREE.Mesh, THREE.Mesh] = [new THREE.Mesh(tel, KIRIS), new THREE.Mesh(tel, KIRIS)];
   ic.add(kiris[0], kiris[1]);
-  ic.position.z = -0.09; // kabza yumrukta
+  ic.position.z = -0.2; // kabza yumrukta
   g.add(ic);
-  const uc: [THREE.Vector3, THREE.Vector3] = [noktalar[0].clone(), noktalar[16].clone()];
+  const uc: [THREE.Vector3, THREE.Vector3] = [noktalar[0].clone(), noktalar[N_YAY].clone()];
   const orta = uc[0].clone().add(uc[1]).multiplyScalar(0.5);
   cizgi(kiris[0], uc[0], orta);
   cizgi(kiris[1], orta, uc[1]);
-  const ok = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 4), AGAC);
+  // Kirişteki ok: gez kirişte, demir uç yayın önünde, telekler kirişe yakın (yönü uzaktan okunsun).
+  const ok = new THREE.Group();
+  const govde = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 4), AGAC);
+  govde.name = 'govde';
+  const temren = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.07, 6), OK_DEMIR);
+  temren.name = 'uc';
+  ok.add(govde, temren);
+  for (let i = 0; i < 3; i++) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.09, 0.028), TELEK);
+    t.position.set(0, 0.07, 0);
+    t.rotation.y = (i * Math.PI * 2) / 3;
+    t.translateZ(0.016);
+    ok.add(t);
+  }
   ok.visible = false;
   ic.add(ok);
   return { g, ic, kiris, uc, ok };
@@ -152,6 +170,16 @@ export class OkcuModel {
     cizgi(y.kiris[1], orta, y.uc[1]);
     // Kirişe takılı ok: gezden kabzanın biraz önüne.
     y.ok.visible = cekili;
-    if (cekili) cizgi(y.ok, orta, new THREE.Vector3(0, 0, 0.2));
+    if (cekili) {
+      const on = new THREE.Vector3(0, 0, 0.32);
+      const d = new THREE.Vector3().subVectors(on, orta);
+      const L = d.length();
+      y.ok.position.copy(orta);
+      y.ok.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+      const g = y.ok.getObjectByName('govde')!, u = y.ok.getObjectByName('uc')!;
+      g.scale.set(1, L, 1);
+      g.position.y = L / 2;
+      u.position.y = L + 0.035;
+    }
   }
 }
