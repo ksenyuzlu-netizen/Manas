@@ -6,12 +6,13 @@ import type { Savunma } from './savunma';
 import { Cubuk, type SaldiriHakki } from './dusman';
 import { cinSesi, derinSes, savurusSesi, ulumaSesi } from './ses';
 import { uyariOklari } from './uyariOklari';
+import { KurtModel, KURT_YAN_YUKSEK } from './kurtModel';
 
 // Adım 7.5a (Karar #49): kurt sürüsü (3.3: Bölüm 2, Altay). 4.3: "sürü hâlinde çevreler; hırlar, eğilir;
 // biri önden gelir, diğeri arkadan dolanır; savuşturma onları geri püskürtür."
 // Sürü: 3 kurt + boz önder. Önder ya da kurtların yarısı düşünce kalanlar uluyup kaçar (kıyım yok:
 // kurt Türk/Kırgız geleneğinde saygın bir atadır; gerçek kurt avlarının çoğu da vazgeçmeyle biter).
-// Saldırı hakkı (en çok 2) yağmacılarla ortak. Görünüş yer tutucu bloklar; gerçek model Aşama 8'de.
+// Saldırı hakkı (en çok 2) yağmacılarla ortak. Görünüş: kurtModel.ts (8.4); bloklar yüklenene dek yer tutucu.
 
 const FARK_ETME = 12; // m
 const HIRLAMA = 0.5; // sn: fark edince
@@ -78,6 +79,10 @@ export class Kurt implements Hedef {
   private kuyruk: THREE.Mesh;
   private bacaklar: THREE.Mesh[] = [];
   private govdeMat: THREE.MeshStandardMaterial;
+  private model: KurtModel;
+  private yerTutucu: THREE.Object3D[] = [];
+  private uyariOran = 0;
+  private atilOran = 0;
   readonly carp: { tur: 'daire'; x: number; z: number; r: number };
 
   can = 30;
@@ -125,6 +130,7 @@ export class Kurt implements Hedef {
       m.position.set(x, y, z);
       m.castShadow = true;
       ebeveyn.add(m);
+      this.yerTutucu.push(m);
       return m;
     };
     parca(new THREE.BoxGeometry(0.34, 0.36, 0.95), this.govdeMat, 0, 0.62, 0); // gövde (+z öne)
@@ -140,8 +146,9 @@ export class Kurt implements Hedef {
     for (const x of [-0.08, 0.08]) parca(new THREE.ConeGeometry(0.05, 0.13, 4), koyu, x, 0.17, -0.02, this.bas); // kulaklar
     this.kuyruk = parca(new THREE.BoxGeometry(0.08, 0.08, 0.45), koyu, 0, 0.62, -0.65);
     this.kuyruk.rotation.x = 0.5;
-    if (onder) this.ic.scale.setScalar(1.25);
+    if (onder) this.ic.scale.setScalar(1.3);
     this.grup.add(this.ic);
+    this.model = new KurtModel(this.ic, this.yerTutucu, onder);
 
     this.tutamak = new THREE.Mesh(new THREE.SphereGeometry(0.8, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
     this.tutamak.position.y = 0.6;
@@ -353,6 +360,7 @@ export class Kurt implements Hedef {
         yuz(6);
         const sure = ayar.uyariSure * (this.kirmizi ? 1.15 : UYARI_CARPAN);
         const p = Math.min(1, this.t / sure);
+        this.uyariOran = p;
         this.comel(0.12 + 0.18 * p, dt * 3); // iyice eğilir
         if (p >= 1) {
           // Atılma noktası: oyuncunun şimdiki yeri (kaçınırsa ıskalar).
@@ -366,9 +374,12 @@ export class Kurt implements Hedef {
       case 'atil': {
         const sure = this.kirmizi ? SICRAMA_SURE : ATILMA_SURE;
         const p = Math.min(1, this.t / sure);
+        this.atilOran = p;
         this.tasi(THREE.MathUtils.lerp(this.atilmaBas.x, this.atilmaSon.x, p), THREE.MathUtils.lerp(this.atilmaBas.z, this.atilmaSon.z, p));
-        this.ic.position.y = Math.sin(p * Math.PI) * (this.kirmizi ? 1.0 : 0.35);
-        this.ic.rotation.x = -0.25 * Math.sin(p * Math.PI);
+        // Modelde sıçrama yüksekliği klipten gelir; önderin uzun sıçramasına yay eklenir.
+        const yay = this.model.hazir ? (this.kirmizi ? 0.6 : 0) : this.kirmizi ? 1.0 : 0.35;
+        this.ic.position.y = Math.sin(p * Math.PI) * yay;
+        if (!this.model.hazir) this.ic.rotation.x = -0.25 * Math.sin(p * Math.PI);
         if (p >= 1) {
           this.ic.position.y = 0;
           this.ic.rotation.x = 0;
@@ -394,11 +405,12 @@ export class Kurt implements Hedef {
         break;
       case 'yerde':
         // Yan yatar: vurma (ve bitirme) fırsatı.
-        this.ic.rotation.z = Math.min(1, this.t / 0.2) * 1.35;
-        this.ic.position.y = 0.05;
+        if (!this.model.hazir) {
+          this.ic.rotation.z = Math.min(1, this.t / 0.2) * 1.35;
+          this.ic.position.y = 0.05;
+        } else this.yanYat(THREE.MathUtils.smoothstep(this.t, 0, 0.25));
         if (this.t >= YERDE) {
-          this.ic.rotation.z = 0;
-          this.ic.position.y = 0;
+          if (!this.model.hazir) { this.ic.rotation.z = 0; this.ic.position.y = 0; }
           this.denge = this.azamiDenge;
           this.durumaGec('dolas');
         }
@@ -414,16 +426,28 @@ export class Kurt implements Hedef {
       }
       case 'olu':
         this.dusus = Math.min(1, this.dusus + dt / 0.35);
-        this.ic.rotation.z = 1.5 * this.dusus;
-        this.ic.position.y = 0.05 * this.dusus;
+        if (!this.model.hazir) {
+          this.ic.rotation.z = 1.5 * this.dusus;
+          this.ic.position.y = 0.05 * this.dusus;
+        } else this.yanYat(THREE.MathUtils.smoothstep(this.dusus, 0, 1));
         if (this.t >= OLUM_KAYBOL) this.grup.visible = false;
         break;
     }
     this.ic.rotation.y = this.bakis;
+    // Modelde yan yatıştan kalkış yumuşak (devrilme bitince bir karede dikilmesin).
+    if (this.model.hazir && this.durum !== 'yerde' && this.durum !== 'olu' && this.durum !== 'sarsildi' && this.durum !== 'atil') {
+      const s = Math.min(1, dt * 10);
+      this.ic.rotation.z -= this.ic.rotation.z * s;
+      this.ic.position.y -= this.ic.position.y * s;
+    }
     // Bacaklar ve kuyruk: koşarken sallanır.
     const sal = adimHiz > 0.2 ? Math.sin(sn * (8 + adimHiz)) * Math.min(0.7, adimHiz * 0.12) : 0;
     this.bacaklar.forEach((b, i) => { b.rotation.x = (i === 0 || i === 3 ? 1 : -1) * sal; });
     this.kuyruk.rotation.x = this.durum === 'uyari' ? 0.1 : 0.5 + sal * 0.3;
+    this.model.guncelle(dt, {
+      durum: this.durum, t: this.t, hiz: adimHiz, uyariOran: this.uyariOran, atilOran: this.atilOran,
+      onder: this.onder, parlama: this.parlama,
+    });
 
     if (this.canli) {
       for (const o of this.suru.kurtlar) {
@@ -441,6 +465,12 @@ export class Kurt implements Hedef {
     this.parlama = Math.max(0, this.parlama - dt / 0.12);
     this.govdeMat.emissiveIntensity = this.parlama * 0.6;
     this.isaretler(sn);
+  }
+
+  /** Model: kurt yanına yatar (o: 0 ayakta, 1 yan yatmış). Gövde ekseninde ~85°, yarı genişlik kadar kalkık. */
+  private yanYat(o: number): void {
+    this.ic.rotation.z = 1.48 * o;
+    this.ic.position.y = KURT_YAN_YUKSEK * (this.onder ? 1.3 : 1) * o;
   }
 
   /** Sürüde oyuncunun önüne en yakın duran (oyalayıcı). */

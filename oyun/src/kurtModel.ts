@@ -1,0 +1,167 @@
+// 8.4 Kurt: gerçek model (Meshy, dört ayaklı iskelet). Sürü kurtları ve önder aynı gövdeyi paylaşır;
+// önder 1,3 kat iri ve açık boz dokulu (teknik sanatçı + kültür danışmanı, kullanıcı onayı).
+// Klipler kurda özgüdür (Kural E.6): yürüme, koşu, dövüş bekleyişi, sıçrama başı. Yere düşüş kodla (yan yatış).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { Karistirici, type Kaynak } from './bozkirModel';
+
+const BOY = 1.0; // m: kulak ucuna kadar (omuz ~0,75 m)
+const KLIP: Record<string, string> = {
+  yuru: 'Walking',
+  kos: 'Running',
+  bekle: 'wolf_idle_fight',
+  sicra: 'wolf_jump_start',
+};
+const DONGU = ['yuru', 'kos', 'bekle'];
+const KOS_HIZ = 6.5; // m/sn: Running klibinin oyundaki karşılığı
+const YURU_HIZ = 1.6; // m/sn
+/** Yan yatınca gövdenin yerden kalkması (m, önder ölçeği hariç): gövdenin yarı genişliği. */
+export const KURT_YAN_YUKSEK = 0.13;
+
+let kaynak: Promise<Kaynak> | null = null;
+let onderDoku: THREE.Texture | null = null;
+
+function yukle(): Promise<Kaynak> {
+  kaynak ??= new Promise<Kaynak>((coz, red) => {
+    const y = new GLTFLoader();
+    y.setMeshoptDecoder(MeshoptDecoder);
+    y.load(`${import.meta.env.BASE_URL}modeller/kurt.glb`, (g) => {
+      const m = g.scene;
+      const kutu = new THREE.Box3().setFromObject(m);
+      const o = BOY / Math.max(0.01, kutu.max.y - kutu.min.y);
+      m.scale.setScalar(o);
+      m.position.y = -kutu.min.y * o;
+      m.updateMatrixWorld(true);
+      // Kök kemiği yatayda sabitlenir: kurdu oyun yürütür (dikey sıçrama/yere yatış klipte kalır).
+      const dinlenme = m.getObjectByName('root')?.position;
+      const klipler = new Map<string, THREE.AnimationClip>();
+      for (const [ad, adi] of Object.entries(KLIP)) {
+        const k = g.animations.find((a) => a.name === adi);
+        if (!k) continue;
+        const t = k.tracks.find((t) => t.name === 'root.position');
+        if (t && dinlenme) for (let i = 0; i < t.values.length; i += 3) { t.values[i] = dinlenme.x; t.values[i + 2] = dinlenme.z; }
+        klipler.set(ad, k);
+      }
+      coz({ sahne: m, klipler });
+    }, undefined, red);
+  });
+  return kaynak;
+}
+
+const _a = new THREE.Quaternion(), _b = new THREE.Quaternion(), _c = new THREE.Quaternion();
+const _u = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
+/** Kemiği dünya ekseni çevresinde döndürür (klip pozunun üstüne, o kare için). */
+function dunyadaDondur(b: THREE.Object3D, eksen: THREE.Vector3, aci: number): void {
+  if (!b.parent || Math.abs(aci) < 1e-4) return;
+  _a.setFromAxisAngle(eksen, aci);
+  b.parent.getWorldQuaternion(_b);
+  b.getWorldQuaternion(_c).premultiply(_a);
+  b.quaternion.copy(_b.invert().multiply(_c));
+  b.updateMatrixWorld(true);
+}
+
+export interface KurtDurumu {
+  durum: string;
+  t: number;
+  hiz: number; // m/sn yatay
+  uyariOran: number; // 0..1
+  atilOran: number; // 0..1
+  onder: boolean;
+  parlama: number;
+}
+
+export class KurtModel {
+  hazir = false;
+  private k: Karistirici | null = null;
+  private kuyruk: THREE.Object3D[] = [];
+  private kulak: THREE.Object3D[] = [];
+  private kacisW = 0;
+  private yatW = 0;
+  private yatis: [THREE.Object3D, 'x' | 'z', number][] = [];
+
+  constructor(kap: THREE.Group, yerTutucu: THREE.Object3D[], onder: boolean) {
+    yukle().then((kn) => {
+      this.k = new Karistirici(kn, kap, yerTutucu, DONGU);
+      for (const ad of ['tail1', 'tail2', 'tail_03']) { const b = this.k.m.getObjectByName(ad); if (b) this.kuyruk.push(b); }
+      for (const ad of ['ear.L_01', 'ear.R_01']) { const b = this.k.m.getObjectByName(ad); if (b) this.kulak.push(b); }
+      // Yan yatış (kurt +X yanı üstte kalır, yer modelin −X yönünde): [kemik, model ekseni, derece], ebeveynden çocuğa.
+      const D: [string, 'x' | 'z', number][] = [
+        ['frontUpr.L', 'z', -18], ['rearLeg.L_01', 'z', -18], ['frontUpr.R', 'z', -4], ['rearLeg.R_01', 'z', -4],
+        ['frontLwr.L', 'x', 15], ['frontLwr.R', 'x', 15], ['rearLeg.L_01', 'x', -12], ['rearLeg.R_01', 'x', -12],
+        ['rearLwr.L', 'x', 15], ['rearLwr.R', 'x', 15],
+        ['neck_01', 'z', -12], ['head', 'z', -8], ['tail1', 'z', -25],
+      ];
+      for (const [ad, e, a] of D) { const b = this.k.m.getObjectByName(ad); if (b) this.yatis.push([b, e, THREE.MathUtils.degToRad(a)]); }
+      if (onder) {
+        onderDoku ??= new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}modeller/kurt_onder.jpg`, (d) => {
+          d.flipY = false;
+          d.colorSpace = THREE.SRGBColorSpace;
+          d.needsUpdate = true;
+        });
+        this.k.m.traverse((o) => {
+          const s = o as THREE.Mesh;
+          if (s.isMesh) (s.material as THREE.MeshStandardMaterial).map = onderDoku;
+        });
+      }
+      this.hazir = true;
+    }).catch(() => { /* model yoksa yer tutucu kalır */ });
+  }
+
+  guncelle(dt: number, d: KurtDurumu): void {
+    const k = this.k;
+    if (!k) return;
+    let hedef = 'bekle';
+    let tek: { ad: string; zaman: number; ani?: boolean } | null = null;
+    const agir = d.onder ? 0.85 : 1; // önder ağır başlı
+    switch (d.durum) {
+      case 'yaklas':
+      case 'dolas':
+      case 'kacis':
+        if (d.hiz > 3) { hedef = 'kos'; k.hizAyarla('kos', d.hiz / KOS_HIZ); }
+        else if (d.hiz > 0.3) { hedef = 'yuru'; k.hizAyarla('yuru', Math.max(0.5, d.hiz / YURU_HIZ)); }
+        else k.hizAyarla('bekle', agir);
+        break;
+      case 'uyari':
+        // Dövüş bekleyişi yavaşlar, gerilir (sıçrama klibinin ilk karesi zaten havalanıyor); uyarıyı işaret taşır.
+        k.hizAyarla('bekle', agir * (1 - 0.8 * d.uyariOran));
+        break;
+      case 'atil':
+        tek = { ad: 'sicra', zaman: 0.02 + d.atilOran * (k.sure('sicra') - 0.03), ani: true };
+        break;
+      case 'yerde':
+      case 'olu':
+        // Yan yatış kurt.ts'de gövdeyi döndürerek yapılır; burada iskeletin dinlenme pozu (bacaklar paralel)
+        // ve aşağıdaki yatış düzeltmeleri. Ölüm klibi (wolf_dead) sıçrayıp sırtüstü düşüyor: görsel denetçi RET.
+        hedef = 'yok';
+        break;
+      default:
+        k.hizAyarla('bekle', d.durum === 'bos' ? 0.5 * agir : agir);
+    }
+    k.guncelle(dt, hedef, tek, d.parlama);
+    // Yatış düzeltmesi: üstteki bacaklar yere iner, eklemler hafif bükük, baş ve kuyruk yerde.
+    this.yatW += ((d.durum === 'yerde' || d.durum === 'olu' ? 1 : 0) - this.yatW) * Math.min(1, dt * 8);
+    if (this.yatW > 0.01) {
+      k.m.updateMatrixWorld(true);
+      k.m.getWorldQuaternion(_a);
+      const ex = _u.set(1, 0, 0).applyQuaternion(_a).clone(), ez = _v.set(0, 0, 1).applyQuaternion(_a).clone();
+      for (const [b, e, a] of this.yatis) dunyadaDondur(b, e === 'x' ? ex : ez, a * this.yatW);
+    }
+    // Kaçış: kuyruk aşağı, kulaklar geride (çekilen kurt; Wikipedia "Wolf", Communication).
+    this.kacisW += ((d.durum === 'kacis' ? 1 : 0) - this.kacisW) * Math.min(1, dt * 6);
+    if (this.kacisW > 0.01 && this.kuyruk.length === 3) {
+      k.m.updateMatrixWorld(true);
+      const sag = _u.set(1, 0, 0).applyQuaternion(k.m.getWorldQuaternion(_a)).normalize();
+      const [k1, k2, k3] = this.kuyruk;
+      const yon = k3.getWorldPosition(_v).sub(k1.getWorldPosition(_w)).normalize();
+      const ileri = _w.set(0, 0, 1).applyQuaternion(k.m.getWorldQuaternion(_a));
+      // Kuyruk geriye bakıyor: yükselme açısı = yukarı bileşen / geri bileşen.
+      const yuks = Math.atan2(yon.y, -yon.dot(ileri));
+      const hedefAci = THREE.MathUtils.degToRad(-50);
+      dunyadaDondur(k1, sag, -(yuks - hedefAci) * this.kacisW);
+      dunyadaDondur(k2, sag, THREE.MathUtils.degToRad(-12) * this.kacisW);
+      dunyadaDondur(k3, sag, THREE.MathUtils.degToRad(-12) * this.kacisW);
+      for (const b of this.kulak) dunyadaDondur(b, sag, THREE.MathUtils.degToRad(-40) * this.kacisW);
+    }
+  }
+}
