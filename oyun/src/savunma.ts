@@ -367,6 +367,17 @@ export class Savunma {
   private yaziOpak = 0;
   private kizilOpak = 0;
 
+  /** Patronda yazı ekranın altına iner (devin başı ve gözü üstte kalsın; sinematograf). */
+  yaziAltta(alt: boolean): void {
+    const top = alt ? '88%' : '28%';
+    if (this.yazi.style.top === top) return;
+    this.yazi.style.top = top;
+    this.yazi.style.fontSize = alt ? '20px' : '26px';
+    this.yazi.style.background = alt ? 'rgba(0,0,0,0.35)' : 'none';
+    this.yazi.style.padding = alt ? '2px 10px' : '0';
+    this.yazi.style.borderRadius = alt ? '6px' : '0';
+  }
+
   /** Ekranda kısa yazı (başka modüller için). */
   metin(metin: string, renk: string): void { this.yaziGoster(metin, renk); }
 

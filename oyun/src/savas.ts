@@ -233,8 +233,8 @@ export class Savas {
   }
 
   /** Hedefin oyuncuya göre yönü (radyan); yoksa null. Kamera yönelmesi için. */
-  hedefYonu(konum: THREE.Vector3): number | null {
-    if (!this.hedef) return null;
+  hedefYonu(konum: THREE.Vector3, enCok = Infinity): number | null {
+    if (!this.hedef || this.yatayUzaklik(konum, this.hedef) > enCok) return null;
     return Math.atan2(this.hedef.konum.x - konum.x, this.hedef.konum.z - konum.z);
   }
 

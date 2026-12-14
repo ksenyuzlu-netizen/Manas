@@ -24,7 +24,17 @@ const GOVDE_YARICAP = 0.35;
 const BAS_YUKSEKLIK = 1.4; // kameranın baktığı nokta
 const GERI_DONUS_BEKLE = 2000; // ms, 4.7: elle oynandıktan 2 sn sonra arkaya döner
 const OMUZ = 0.45; // keşifte omuz üstü kayma (m); dövüşte 0
-const PATRON_UZAK = 9.5; // m: Malgun ~4,3 m boyunda
+/**
+ * 8.5 patron kamerası (sinematograf kararı): uzaklık, eğim, odak kayması k×(patron−oyuncu) (yatay, en çok ust m),
+ * patron boyu (başı ekranın üst %20'sinin altında tutulur). Kocacaş uzaktayken (14 m+) fov 62°.
+ */
+const PATRON_KAM = {
+  malgun: { uzak: 8.5, yakinUzak: 8.5, egim: 0.34, k: 0.4, ust: 2.0, boy: 4.3 },
+  kocacas: { uzak: 11, yakinUzak: 11, egim: 0.3, k: 0.6, ust: 4.0, boy: 1.8 },
+  albarsti: { uzak: 7.5, yakinUzak: 6.5, egim: 0.38, k: 0.35, ust: 2.5, boy: 2.5 },
+};
+const PATRON_OMUZ = 0.6;
+const BAS_SINIR = 0.2; // patron başı ekranın üstünden bu oranın altında kalsın (HUD %12 + pay)
 const EGIM = { kesif: 0.22, dovus: 0.42 }; // kamera bakış eğimi (radyan)
 const KAM_PAY = 0.25; // duvarla kamera arasında bırakılan boşluk
 const KAM_EN_YAKIN = 0.8;
@@ -62,6 +72,12 @@ export class Oyuncu {
   private egimHiz = { v: 0 };
   private omuz = OMUZ;
   private omuzHiz = { v: 0 };
+  private odakKay = new THREE.Vector3(); // patronda odağın patrona doğru kayması
+  private dikeyEk = 0; // patron başı üst şeride girerse odak yukarı (m)
+  private uzakEk = 0; // o da yetmezse uzaklık (m)
+  private egimEk = 0; // patron oyuncuyu kapatırsa kamera yukarıdan bakar (rad)
+  private kayCarp = 1; // oyuncunun ayağı ipucu yazısına inerse odak kayması azalır
+  private fovHedef = 0;
   private gercekUzak = 4.5; // çarpışmadan sonra
   private gercekHiz = { v: 0 };
   private carpti = false;
@@ -365,11 +381,14 @@ export class Oyuncu {
 
     if (elleBos) {
       // 4.7: hedef varsa kamera hafifçe hedefe yönelir (oyuncu ile hedef birlikte görünsün).
-      const hedefYon = this.savas.hedefYonu(this.govde.position);
+      const pkY = this.patronKam();
+      // Patron savaşında kamera patrona yönelir; yalnız 4 m içindeki düşman öne geçer (patron ekran dışında kalmasın).
+      const hedefYon = this.savas.hedefYonu(this.govde.position, pkY ? 4 : Infinity) ??
+        (pkY ? Math.atan2(pkY.konum.x - this.govde.position.x, pkY.konum.z - this.govde.position.z) : null);
       const fark = aciFark((hedefYon ?? this.yon) + Math.PI, this.kamYaw);
       const donusHizi = hedefYon !== null ? 1.0 : h > 0.2 ? 2.5 : 1.2;
       this.kamYaw += fark * Math.min(1, donusHizi * dt);
-      this.kamPitch = yay(this.kamPitch, this.dovus || this.malgun.savasta(this.govde.position) ? EGIM.dovus : EGIM.kesif, this.egimHiz, ayar.kamGecis / 2.5, dt);
+      this.kamPitch = yay(this.kamPitch, pkY ? pkY.ayar.egim + this.egimEk : (this.dovus ? EGIM.dovus : EGIM.kesif), this.egimHiz, ayar.kamGecis / 2.5, dt);
     }
 
     this.tepkiler(dt);
@@ -463,12 +482,26 @@ export class Oyuncu {
   }
 
   private kameraGuncelle(dt: number): void {
-    if (this.kamera.fov !== ayar.fov) {
-      this.kamera.fov = ayar.fov;
+    const pk = this.patronKam();
+    // Kocacaş uzaktayken görüş açısı genişler (14 m+); yumuşak geçiş.
+    const fovHedef = pk && pk.tur === 'kocacas' && pk.mesafe > 14 ? Math.max(ayar.fov, 62) : ayar.fov;
+    if (this.fovHedef === 0) this.fovHedef = ayar.fov;
+    this.fovHedef += (fovHedef - this.fovHedef) * Math.min(1, dt * 3);
+    if (Math.abs(this.kamera.fov - this.fovHedef) > 0.01) {
+      this.kamera.fov = this.fovHedef;
       this.kamera.updateProjectionMatrix();
     }
     const p = this.govde.position;
     const bas = new THREE.Vector3(p.x, p.y + BAS_YUKSEKLIK, p.z);
+    // Patronda odak patrona doğru kayar (ikisi birlikte görünsün); baş sınırı için yukarı alınabilir.
+    const kayHedef = new THREE.Vector3();
+    if (pk) {
+      kayHedef.set(pk.konum.x - p.x, 0, pk.konum.z - p.z).multiplyScalar((pk.mesafe < 4 ? 0.15 : pk.ayar.k) * this.kayCarp);
+      if (kayHedef.length() > pk.ayar.ust) kayHedef.setLength(pk.ayar.ust);
+    }
+    this.odakKay.lerp(kayHedef, Math.min(1, dt / 0.25));
+    bas.add(this.odakKay);
+    bas.y += this.dikeyEk;
     if (this.ilkKare) {
       this.odak.copy(bas);
       this.uzak = this.gercekUzak = this.dovus ? ayar.kamDovus : ayar.kamUzak;
@@ -482,10 +515,10 @@ export class Oyuncu {
     // Keşif ↔ dövüş geçişi (4.7: ani kesme yok).
     const gecis = ayar.kamGecis / 2.5;
     // 4.7 / #32: patronda kamera daha geri ve yüksek bakar (dev ekrana sığsın; kilit göğüste).
-    const patron = this.malgun.savasta(p);
-    const hedefUzak = patron ? Math.max(ayar.kamDovus, PATRON_UZAK) : this.dovus ? ayar.kamDovus : this.gizlenme === 'comel' ? ayar.kamUzak * 0.75 : ayar.kamUzak; // yüz üstünde kamera yakınlaşmaz (yer görünsün)
+    const patron = !!pk;
+    const hedefUzak = pk ? (pk.mesafe < 5 ? pk.ayar.yakinUzak : pk.ayar.uzak) + this.uzakEk : this.dovus ? ayar.kamDovus : this.gizlenme === 'comel' ? ayar.kamUzak * 0.75 : ayar.kamUzak; // yüz üstünde kamera yakınlaşmaz (yer görünsün)
     this.uzak = yay(this.uzak, hedefUzak, this.uzakHiz, gecis, dt); // 4.7: gizlenirken yakın
-    this.omuz = yay(this.omuz, this.dovus || patron ? 0 : OMUZ, this.omuzHiz, gecis, dt);
+    this.omuz = yay(this.omuz, patron ? PATRON_OMUZ : this.dovus ? 0 : OMUZ, this.omuzHiz, gecis, dt);
 
     // Kameranın geriye doğru yönü ve ekranın sağı.
     const geri = new THREE.Vector3(
@@ -530,7 +563,59 @@ export class Oyuncu {
     kp.y = Math.max(0.3, kp.y);
     this.kamera.position.copy(kp);
     this.kamera.lookAt(kok);
+    this.basSiniri(pk, dt);
+    this.savunma.yaziAltta(patron);
     this.savas.sarsintiUygula(this.kamera);
+  }
+
+  /** Dövüşteki patron (Malgun, Kocacaş, Albarstı): kamera ayarı, konumu ve oyuncuya uzaklığı. */
+  private patronKam(): { tur: keyof typeof PATRON_KAM; ayar: (typeof PATRON_KAM)[keyof typeof PATRON_KAM]; konum: THREE.Vector3; mesafe: number } | null {
+    const p = this.govde.position;
+    const b = this.malgun.savasta(p) ? { tur: 'malgun' as const, k: this.malgun.konum }
+      : this.kocacas.savasta(p) ? { tur: 'kocacas' as const, k: this.kocacas.konum }
+      : this.albarsti.savasta(p) ? { tur: 'albarsti' as const, k: this.albarsti.konum } : null;
+    if (!b) return null;
+    return { tur: b.tur, ayar: PATRON_KAM[b.tur], konum: b.k, mesafe: Math.hypot(b.k.x - p.x, b.k.z - p.z) };
+  }
+
+  /** Patronun başı ekranın üst şeridine girerse önce odak yukarı (en çok 1,2 m), sonra kamera geri (en çok 1,5 m). */
+  private basSiniri(pk: ReturnType<Oyuncu['patronKam']>, dt: number): void {
+    let ust = 1; // başın ekran üstünden oranı (0 tepe, 1 alt)
+    if (pk) {
+      const v = new THREE.Vector3(pk.konum.x, pk.konum.y + pk.ayar.boy, pk.konum.z).project(this.kamera);
+      if (v.z < 1) ust = (1 - v.y) / 2;
+    }
+    const tasti = pk !== null && ust < BAS_SINIR;
+    const rahat = pk === null || ust > BAS_SINIR + 0.08;
+    if (tasti) {
+      if (this.dikeyEk < 1.2) this.dikeyEk = Math.min(1.2, this.dikeyEk + 0.3 * dt);
+      else this.uzakEk = Math.min(1.5, this.uzakEk + 0.6 * dt);
+    } else if (rahat) {
+      if (this.uzakEk > 0) this.uzakEk = Math.max(0, this.uzakEk - 0.4 * dt);
+      else this.dikeyEk = Math.max(0, this.dikeyEk - 0.3 * dt);
+    }
+    // Oyuncunun ayağı ekranın alt %20'sine (ipucu yazısı şeridi) inmesin.
+    let alt = 0.5;
+    if (pk) {
+      const a = this.govde.position.clone().project(this.kamera);
+      if (a.z < 1) alt = (1 - a.y) / 2;
+    }
+    // Patron kamera ile oyuncu arasına girip oyuncuyu kapatırsa kamera yukarı kalkar (en çok 0,4 rad).
+    let kapali = false;
+    if (pk) {
+      const c = this.kamera.position, o = this.govde.position;
+      const dx = c.x - o.x, dz = c.z - o.z, l2 = dx * dx + dz * dz;
+      const bx = pk.konum.x - o.x, bz = pk.konum.z - o.z;
+      const t = l2 > 0 ? (bx * dx + bz * dz) / l2 : 0;
+      if (t > 0 && t < 1) {
+        const yan = Math.hypot(bx - dx * t, bz - dz * t);
+        const isinY = o.y + 1.2 + (c.y - o.y - 1.2) * t; // göğüsten kameraya ışının o noktadaki yüksekliği
+        kapali = yan < pk.ayar.boy * 0.3 && pk.konum.y + pk.ayar.boy > isinY;
+      }
+    }
+    this.egimEk = kapali ? Math.min(0.4, this.egimEk + 0.8 * dt) : Math.max(0, this.egimEk - 0.3 * dt);
+    if (pk && alt > 0.8) this.kayCarp = Math.max(0.2, this.kayCarp - 1.2 * dt);
+    else if (!pk || alt < 0.74) this.kayCarp = Math.min(1, this.kayCarp + 0.6 * dt);
   }
 
   private isinAt(cikis: THREE.Vector3, yon: THREE.Vector3, uzun: number): number | null {
