@@ -6,6 +6,7 @@ import { ayar } from './ayarlar';
 import { cinSesi, supheSesi, kalkanKirildiSesi, savurusSesi } from './ses';
 import { uyariOklari } from './uyariOklari';
 import { PatronCubugu } from './patronCubugu';
+import { AlbarstiModel } from './albarstiModel';
 
 // Adım 7.6c (Karar #57): Albarstı (Bölüm 2, Altay geçidi). 3.2/3.4/4.4: uzun dağınık kızıl-sarı saç, bakır tırnak;
 // yalnız kartal görür; keçi, sarı köpek, çam ağacı kılığına girer; demirden ve kırmızıdan korkar; saçını kesenin
@@ -143,6 +144,7 @@ export class Albarsti implements Hedef {
   readonly grup = new THREE.Group();
   readonly tutamak: THREE.Mesh;
   private ic = new THREE.Group();
+  private model: AlbarstiModel;
   private sac: THREE.Mesh[] = [];
   private ruhMat: THREE.MeshStandardMaterial;
   private sacMat: THREE.MeshStandardMaterial;
@@ -266,6 +268,7 @@ export class Albarsti implements Hedef {
       this.ic.add(kol, tirnak);
     }
     this.grup.add(this.ic);
+    this.model = new AlbarstiModel(this.ic, [...this.ic.children]);
     this.tutamak = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
     this.tutamak.position.y = 1.1;
     this.grup.add(this.tutamak);
@@ -335,6 +338,7 @@ export class Albarsti implements Hedef {
     this.ic.rotation.set(0, 0, 0);
     this.ic.position.y = 0;
     for (const s of this.sac) s.scale.y = 1;
+    this.model?.sacKes(false);
     this.durumaGec('bekliyor');
   }
 
@@ -426,6 +430,7 @@ export class Albarsti implements Hedef {
     // #23: öldürülmez. Manas demir bıçakla saçını keser; Albarstı onun buyruğuna girer (D2).
     this.durumaGec('bagli');
     for (const s of this.sac) s.scale.y = 0.35;
+    this.model.sacKes(true);
     this.savas.etki(0.15, 0.5);
     kalkanKirildiSesi();
     this.savunma.metin('Saçı kesildi: Albarstı Manas\'ın buyruğuna girdi', '#f2c85b');
@@ -437,6 +442,7 @@ export class Albarsti implements Hedef {
 
   private ocakUyarisi(): void {
     const sn = performance.now() / 1000;
+    this.model?.cekin();
     if (sn - this.sonOcakYazi > 4) { this.sonOcakYazi = sn; this.savunma.metin('Demirden ve közden çekindi', '#d9d2c3'); }
   }
 
@@ -582,6 +588,16 @@ export class Albarsti implements Hedef {
     this.ruhMat.emissive.setHex(this.aksumkar > 0 ? 0xf2c85b : 0xffffff);
     for (const [i, s] of this.sac.entries()) s.rotation.z = 0.25 * Math.sin(sn * 3 + i); // tipi gibi dalgalanır
     this.ic.rotation.y = this.bakis;
+    if (this.model.hazir) {
+      // Duruşlar modelde (kodla kemik); yer tutucunun eğimleri sıfırlanır.
+      this.ic.rotation.x = this.ic.rotation.z = 0;
+      this.ic.position.y = 0;
+      const uyariSure = this.hizliSaldiri ? ayar.uyariSure * 0.9 : ayar.uyariSure * 1.1;
+      this.model.guncelle(dt, this.durum, this.t, {
+        uyari: uyariSure, opaklik: this.ruhMat.opacity, parlama: this.ruhMat.emissiveIntensity,
+        parlamaRenk: this.aksumkar > 0 ? 0xf2c85b : 0xffffff,
+      });
+    }
 
     // Kartal: Akşumkar uçarken hedefin üstünde döner.
     this.kartal.visible = this.aksumkar > 0;
