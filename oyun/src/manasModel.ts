@@ -26,10 +26,12 @@ const BAS_X = -4, BAS_Y = 6, BAS_ACI = 1.0, BAS_UST = 13.2; // başparmak ucu Y 
 export const BILEK = -0.35;
 /** Hafif 1 (Left_Slash) vuruşunda ek bilek eğimi (toplam ~31°, bilek sınırı içinde); sap göğse yaklaşmasın. */
 export const BILEK_KESME = -0.2;
-/** Hafif 2 (Right_Hand_Sword_Slash) için ek eğim; vuruş sonrası sapın alt ucu çeneden uzak dursun. */
-export const BILEK_KESME2 = -0.3;
-/** Hafif 2'de balta elde başa doğru kayar (kemik birimi ~cm): sapın alt ucu 19 cm'den ~8 cm'ye iner, çeneye gelmez. */
-export const KAYMA_KESME2 = 11;
+/** Hafif 2 (Double_Combo kalkışı) için ek bilek eğimi. */
+export const BILEK_KESME2 = -0.2;
+/** Hafif 2'de baltanın elde kayması (kemik birimi ~cm); eski klipte 11'di, yeni klipte gerek kalmadı (denetimde bakılır). */
+export const KAYMA_KESME2 = 0;
+/** Hafif 2-3'te sol kolun Idle duruşuna yumuşatılma oranı (0-1). */
+const SOL_KOL = 0.6;
 const X_EKSENI = new THREE.Vector3(1, 0, 0);
 
 /** Klipte elin en hızlı olduğu an (çarpma) ve hareketin başladığı/bittiği anlar. */
@@ -48,13 +50,13 @@ export interface ManasDurum {
   koruyor: boolean;
 }
 
-// Kural E.6: zincirin her adımı ayrı ve birbirine akan bir hareket (sağdan sola kesme → ters elle
-// geri savuruş → dönerek bitiriş); ağır vuruş ve sendeleyeni bitirme de kendine özgü.
+// Kural E.6: zincirin her adımı ayrı ve birbirine akan bir hareket (sağdan sola kesme → sol-aşağıdan sağ-yukarı
+// kalkış → baş üstünden sol-aşağı çapraz iniş, en serti; kullanıcı önerisi); ağır vuruş ve sendeleyeni bitirme de kendine özgü.
 type Ad = 'bekle' | 'yuru' | 'kos' | 'kesme' | 'kesme2' | 'donus' | 'balta' | 'bitir' | 'yuvarlan' | 'darbe' | 'olum'
   | 'comel' | 'comelYuru' | 'surun' | 'savustur';
 const KLIP: Record<Ad, string> = {
-  bekle: 'Idle', yuru: 'Walking', kos: 'Running', kesme: 'Left_Slash', kesme2: 'Right_Hand_Sword_Slash',
-  donus: 'Axe_Spin_Attack', balta: 'Charged_Axe_Chop', bitir: 'Charged_Upward_Slash',
+  bekle: 'Idle', yuru: 'Walking', kos: 'Running', kesme: 'Left_Slash', kesme2: 'Double_Combo_Attack',
+  donus: 'Triple_Combo_Attack', balta: 'Charged_Axe_Chop', bitir: 'Charged_Upward_Slash',
   yuvarlan: 'Roll_Dodge', darbe: 'Hit_Reaction', olum: 'dying_backwards',
   comel: 'CrouchLookAroundBow', comelYuru: 'Cautious_Crouch_Walk_Forward', surun: 'Crawl_Backward', savustur: 'Sword_Parry',
 };
@@ -90,11 +92,13 @@ export class ManasModel {
     for (const c of this.grup.children) c.visible = false;
     this.grup.add(m);
     this.mixer = new THREE.AnimationMixer(m);
+    // Kök başlangıcı: bazı klipler (Double_Combo) kalçayı 1,7 m geride başlatır; hepsi Idle'ın kök x/z'sine oturtulur.
+    const kokRef = g.animations.find((a) => a.name === KLIP.bekle)?.tracks.find((t) => t.name === 'Hips.position')?.values;
     for (const [ad, adi] of Object.entries(KLIP) as [Ad, string][]) {
       const k = g.animations.find((a) => a.name === adi);
       if (!k) continue;
       if (ad === 'yuru' || ad === 'kos' || ad === 'comelYuru' || ad === 'surun') this.dogalHiz[ad] = this.kokHizi(k) * olcek || this.dogalHiz[ad];
-      this.kokSabitle(k);
+      this.kokSabitle(k, kokRef);
       const e = this.mixer.clipAction(k);
       e.play();
       e.weight = 0;
@@ -103,8 +107,30 @@ export class ManasModel {
     }
     for (const ad of VURUSLAR) { const e = this.eylem.get(ad); if (e) this.bolum.set(ad, this.bolumBul(m, e)); }
     // Left_Slash'ın takip hareketi (~0,9 sn sonrası) kolu başın üstüne sarar, sap başa çok yaklaşır: dönüş 0,13 sn'de kesilir (denetim, 8.3).
+    // Zincir (kullanıcı önerisi, dövüş koreografı ONAY): hafif 2 = Double_Combo'nun sol-aşağıdan sağ-yukarı kalkışı,
+    // hafif 3 = Triple_Combo'nun baş üstünden sol-aşağı çapraz inişi. Klip kendi içinde birkaç vuruş: aralıklar elle (ölçüm, 8.2).
+    // Hafif 2'nin çarpması elin önden geçtiği an (1,13 sn; en hızlı an 1,2 sn'de balta zaten baş üstünde: dövüş koreografı RET).
+    // Başlangıç 1,04: gövde eğimi azalmış kare; derin çömelik 1→2 geçişte tökezleme gibi okunuyordu (görsel denetçi).
+    if (this.eylem.has('kesme2')) this.bolum.set('kesme2', { bas: 1.04, vurus: 1.13, son: 1.34 });
+    // Hafif 3'ün çarpması baltanın önde gövde hizasına indiği an (1,53; en hızlı an ~1,47'de balta baş hizasındaydı).
+    if (this.eylem.has('donus')) this.bolum.set('donus', { bas: 1.28, vurus: 1.53, son: 1.72 });
     const ks = this.bolum.get('kesme');
     if (ks) ks.son = Math.min(ks.son, ks.vurus + 0.13);
+    // Hafif 1'in çarpması elin en hızlı anı (0,75) değil, baltanın gövdenin önünden geçtiği an (0,80; görsel denetçi).
+    if (ks) ks.vurus = Math.min(ks.son - 0.04, ks.vurus + 0.05);
+    // Boş sol kol: Double/Triple_Combo kılıç-kalkan klipleri; sol kol Idle duruşuna doğru yumuşatılır (kalkan pozu vermesin).
+    const be = this.eylem.get('bekle');
+    if (be) {
+      for (const x of this.eylem.values()) x.weight = 0;
+      be.weight = 1;
+      be.time = 0;
+      this.mixer.update(0);
+      for (const ad of ['LeftArm', 'LeftForeArm', 'LeftHand']) {
+        const k = m.getObjectByName(ad);
+        if (k) this.solKol.push([k, k.quaternion.clone()]);
+      }
+      be.weight = 0;
+    }
     // Yuvarlanma ve darbe: klipten ölçüldü (8.2 notu): takla 0,2–1,8 sn; irkilme ilk 1 sn.
     const yv = this.eylem.get('yuvarlan'), db = this.eylem.get('darbe');
     if (yv) this.bolum.set('yuvarlan', { bas: 0.2, vurus: 1, son: Math.min(1.8, yv.getClip().duration) });
@@ -117,6 +143,8 @@ export class ManasModel {
   aybalta: THREE.Object3D | null = null;
   private bilekEk = 0;
   private kayma = 0;
+  private solKol: [THREE.Object3D, THREE.Quaternion][] = [];
+  private solYumusak = 0;
   private sagEl: THREE.Object3D | null = null;
   private aybaltaYukle(m: THREE.Object3D): void {
     const el = m.getObjectByName('RightHand');
@@ -143,11 +171,12 @@ export class ManasModel {
   }
 
   /** Kök hareketi kaldırılır (yeri oyun kodu belirler); yalnız yükseklik kalır. */
-  private kokSabitle(k: THREE.AnimationClip): void {
+  private kokSabitle(k: THREE.AnimationClip, ref?: ArrayLike<number>): void {
     const t = k.tracks.find((t) => t.name === 'Hips.position');
     if (!t) return;
     const v = t.values;
-    for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; }
+    const x = ref ? ref[0] : v[0], z = ref ? ref[2] : v[2];
+    for (let i = 0; i < v.length; i += 3) { v[i] = x; v[i + 2] = z; }
   }
 
   /** Saldırı klibini örnekler: elin ilk kalkışı (hazırlık), en hızlı anı (çarpma) ve ilk savuruşun bitişi. */
@@ -180,7 +209,9 @@ export class ManasModel {
     for (const [ad, e] of this.eylem) {
       const hedef = etkin[ad] ?? 0;
       // Saldırı ve tepkiler hızlı girer (tampon 0,2 sn; geçiş daha uzun olmamalı).
-      e.weight += (hedef - e.weight) * Math.min(1, dt * (hedef > e.weight ? 18 : 12));
+      // Hafif 2 derin çömelikten başlar: girişi biraz yavaş (1→2 geçişi sıçramasın).
+      const giris = ad === 'kesme2' ? 10 : 18;
+      e.weight += (hedef - e.weight) * Math.min(1, dt * (hedef > e.weight ? giris : 12));
     }
   }
 
@@ -218,6 +249,8 @@ export class ManasModel {
     this.bilekEk += (hedefEk - this.bilekEk) * Math.min(1, dt * 12);
     this.kayma += ((hafif && s0!.adim === 2 ? KAYMA_KESME2 : 0) - this.kayma) * Math.min(1, dt * 12);
     if (this.aybalta) this.aybalta.position.z = SAP_Z + this.kayma;
+    const solHedef = hafif && (s0!.adim === 2 || s0!.adim === 3) ? SOL_KOL : 0;
+    this.solYumusak += (solHedef - this.solYumusak) * Math.min(1, dt * 12);
 
     if (d.yuvarlanma !== null) {
       const b = this.bolum.get('yuvarlan');
@@ -277,6 +310,7 @@ export class ManasModel {
     }
     this.agirlik(etkin, dt);
     this.mixer.update(dt);
+    if (this.solYumusak > 0.01) for (const [k, q] of this.solKol) k.quaternion.slerp(q, this.solYumusak);
     if (this.sagEl) bilekBuk(this.sagEl, BILEK + this.bilekEk);
   }
 }

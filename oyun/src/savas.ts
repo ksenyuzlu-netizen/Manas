@@ -452,7 +452,7 @@ export class Savas {
     this.iz.visible = true;
     this.izMalzeme.color.set(s.tur === 'agir' ? 0xf2c85b : 0xffffff);
     // Her zincir adımı farklı eğimde savrulur.
-    const egim = s.tur === 'agir' ? 0 : [0, 0.45, -0.45, 0.2][s.adim];
+    const egim = s.tur === 'agir' ? 0 : [0, 0, 0.3, -0.8][s.adim]; // 1 yatay, 2 hafif yukarı, 3 çapraz iniş
     this.iz.rotation.set(-Math.PI / 2, egim, 0);
     this.iz.scale.setScalar(s.tur === 'agir' ? 1.3 : 1);
   }

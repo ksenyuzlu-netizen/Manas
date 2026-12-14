@@ -85,6 +85,7 @@
 | 80 | 2026-12-14 | **Patron kamerası:** patron başına uzaklık/eğim, odak patrona kayar, baş üst %20'ye girmez, patron oyuncuyu kapatınca kamera kalkar, kamera patrona döner (4 m içindeki düşman hariç), ipucu yazısı altta. Sinematograf ONAY (ilk RET düzeltildi). Ayrıntı: 8.5. |
 | 81 | 2026-12-14 | **Kocacaş oyunda:** Meshy modeli (kendi iskeleti, 1,8 m), kendi klipleri (Kneeling_Reload, Rifle_Charge_inplace; E.6), tüfek ve yatay dipçik darbesi kodla; siper 0,75 m; şapka kenarı kodla kıvrık. Kostüm, animasyon, dövüş ve görsel denetçi ONAY. Kredi 62/67. Ayrıntı: 8.5. |
 | 82 | 2026-12-14 | **Albarstı oyunda:** Meshy gövdesi (kendi iskeleti, 2,5 m) + ayrı saç (yüzü silindi); klip yok, bütün duruşlar kodla (süzülme, pençe kurma, çapraz kırbaç, sersem, çekinme, diz); saç sarı, görünmezken gölge yok. Kostüm, dövüş ve görsel denetçi ONAY. Kredi 92/92. Ayrıntı: 8.5. |
+| 83 | 2026-12-14 | **Manas zinciri yenilendi (kullanıcı önerisi):** 1 sağdan sola yatay (Left_Slash), 2 sol-aşağıdan sağ-yukarı kalkış (Double_Combo_Attack parçası), 3 baş üstünden sol-aşağı çapraz iniş, en sert (Triple_Combo_Attack parçası). Sol kol boş ele göre yumuşatıldı. Dövüş koreografı, animasyon yönetmeni, görsel denetçi ONAY. Kredi 6. Ayrıntı: 8.2. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
