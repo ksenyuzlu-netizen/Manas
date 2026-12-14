@@ -10,7 +10,7 @@ const KLIP = {
   geri: 'Armature|Walk_Backward_with_Sword_Shield|baselayer',
   dur: 'Armature|Sword_and_Shield_Alert_Turn_Left|baselayer',
   sars: 'Armature|Sword_Parry_Backward_5|baselayer',
-  sendele: 'Armature|Hit_Reaction|baselayer',
+  sendele: 'Armature|Slap_Reaction|baselayer',
   it: 'Armature|Step_Forward_and_Push|baselayer',
   olum: 'Armature|Dead|baselayer',
 };
@@ -19,6 +19,7 @@ const DUR_KARE = 0.05; // tetikte duruş: dönüş klibinin önden bakan ilk kar
 const IT_HAZIR = [0.15, 0.9]; // itiş klibinde hazırlık (sn)
 const IT_VUR = 1.45; // omuz verip ittiği an
 const SARS = [0, 0.43]; // geri savuşturma: geri sarsılış
+const SENDELE = [0.6, 2.4]; // tokat tepkisi: gövde yana burulup geri döner (Kural E.6: yağmacının yüz yumruğu tepkisinden ayrı)
 const DOGAL_YURU = 1.2;
 const BOY = 1.85; // iri gövde
 
@@ -181,7 +182,7 @@ export class KalkanliModel {
         else tek = o.p < 0.4 ? { ad: 'it', zaman: IT_VUR } : durRu;
         break;
       case 'sarsildi': tek = { ad: 'sars', zaman: SARS[0] + (SARS[1] - SARS[0]) * Math.sin(Math.min(1, o.p) * Math.PI) }; break;
-      case 'sendele': tek = { ad: 'sendele', zaman: Math.min(1, t / o.sendeleSure) * k.sure('sendele') }; break;
+      case 'sendele': tek = { ad: 'sendele', zaman: SENDELE[0] + (SENDELE[1] - SENDELE[0]) * Math.min(1, t / o.sendeleSure) }; break;
       case 'olu': tek = { ad: 'olum', zaman: t, ani: true }; break;
     }
     const yh = THREE.MathUtils.clamp(yuruyor ? o.hiz / DOGAL_YURU : 0.6, 0.5, 2);

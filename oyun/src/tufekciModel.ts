@@ -6,7 +6,7 @@ import { ortakYukle, Karistirici, eleTak, ikiKemikIK, type Kaynak } from './bozk
 
 const KLIP = {
   bos: 'Lower_Weapon_Look_Raise', ileri: 'Walk_Forward_While_Shooting', doldur: 'Standing_Reload',
-  sendele: 'Gunshot_Reaction', olum: 'dying_backwards',
+  sendele: 'Gunshot_Reaction', olum: 'Armature|Shot_and_Slow_Fall_Backward|baselayer',
 };
 const DONGU = ['bos', 'ileri', 'geri', 'sendele'];
 /** Lower_Weapon_Look_Raise içinde tüfeği kaldırış (sn). */
@@ -162,7 +162,8 @@ export class TufekciModel {
       }
       case 'sarsildi': tek = { ad: 'sendele', zaman: Math.min(1, t / o.sarsilSure) * 0.43 }; break;
       case 'sendele': hedef = 'sendele'; break;
-      case 'olu': tek = { ad: 'olum', zaman: t, ani: true }; break;
+      // Vurulup geri sendeler, sırtüstü düşer (Kural E.6: Manas'ın ölümünden ayrı klip); 1,6 kat hızlı, ilk sarsılış atlanır.
+      case 'olu': tek = { ad: 'olum', zaman: 0.6 + t * 1.6, ani: true }; break;
     }
     const yh = THREE.MathUtils.clamp(o.hiz / DOGAL_YURU, 0.6, 2.2);
     k.hizAyarla('ileri', yh);

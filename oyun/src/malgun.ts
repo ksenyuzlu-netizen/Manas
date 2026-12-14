@@ -8,13 +8,14 @@ import { yildiz } from './kurt';
 import { cinSesi, derinSes, savurusSesi, kalkanKirildiSesi, ulumaSesi } from './ses';
 import { uyariOklari } from './uyariOklari';
 import { PatronCubugu } from './patronCubugu';
+import { MalgunModel } from './malgunModel';
 
 // Adım 7.6a (Karar #55): Malgun, dış Beejin kapısının tek gözlü dev bekçisi (3.4, 4.4).
 // Destan (Karalayev, K): önce kırk gözcü yenilir (L.61580–61610); mızrak ve kılıç işlemez, zayıf yeri tek gözü
 // (L.61560–61575, 61800–61815); kör dev kaçar, Sırgak miğferini düşürür, Almambet bitirir (L.61816–61845).
 // Oyun (4.4, #29): Aşama 1 korumalar · Aşama 2 süpürmeyi savuştur → göz açılır → vur; yere vurmadan kaç ·
 // Aşama 3 (can %33) kör dev hücum eder, tökezleyince vurulur. Son vuruş Almambet'in (#30; ara sahne yer tutucu).
-// Katırla saldırı sonraya (🎮). Görünüş geçici bloklar.
+// Katırla saldırı sonraya (🎮). Görünüş 8.5: Meshy modeli (malgunModel.ts); bloklar yalnız yüklenene kadar.
 
 const CAN = 300;
 const BOY = 4.3;
@@ -83,6 +84,7 @@ export class Malgun implements Hedef {
   private kirmiziIsaret: THREE.Mesh;
   private halka: THREE.Mesh; // yere vurma alanı (kırmızı)
   private cubuk = new PatronCubugu();
+  private model: MalgunModel;
   /** Son vuruşta (Almambet) çağrılır: ara sahne yer tutucusu. */
   bitince: (() => void) | null = null;
 
@@ -128,6 +130,7 @@ export class Malgun implements Hedef {
     this.gurzKol.position.set(0.95, 3.0, 0);
     this.ic.add(this.gurzKol);
     this.grup.add(this.ic);
+    this.model = new MalgunModel(this.ic, [...this.ic.children]);
 
     this.tutamak = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
     this.tutamak.position.y = 2.2;
@@ -468,7 +471,32 @@ export class Malgun implements Hedef {
     // Açık nokta açıkça görünsün: göz büyür ve parlar.
     this.goz.scale.setScalar(this.durum === 'gozAcik' ? 1.6 + 0.2 * Math.sin(sn * 12) : 1);
     if (this.asama < 3 && this.durum !== 'gecis') this.gozMat.color.setHex(0xe8e2c8);
+    this.modeliGuncelle(dt, yuruyor, sn);
     this.isaretler(oyuncu);
+  }
+
+  /** Model yüklüyse: blok duruşunun (alçalma, eğilme) yerine klip ve kod duruşu. */
+  private modeliGuncelle(dt: number, yuruyor: boolean, sn: number): void {
+    const m = this.model;
+    if (!m.hazir) return;
+    this.ic.position.y = 0;
+    this.ic.rotation.x = 0;
+    const d = this.durum;
+    const vurma = this.saldiri === 'vurma' && (d === 'uyari' || d === 'saldir' || d === 'saplandi');
+    let p = 0;
+    if (d === 'uyari') p = this.t / (ayar.uyariSure * (this.ikinciVurma ? 0.8 : this.kirmizi ? 1.4 : 1.15));
+    else if (d === 'saldir') p = this.t / 0.22;
+    else if (d === 'gecis') p = this.t / GECIS;
+    else if (d === 'hucumUyari') p = this.t / (ayar.uyariSure * 1.3);
+    m.guncelle(dt, d, this.t, {
+      vurma, ikinci: this.ikinciVurma && (d === 'uyari' || d === 'saldir'), p: Math.min(1, p),
+      hiz: yuruyor ? (d === 'hucum' ? HUCUM_HIZ : YURUME) : 0,
+      basDon: d === 'dinle' ? this.bas.rotation.y : 0,
+      dusus: d === 'olu' ? this.dusus : 0,
+      parlama: this.parlama,
+    });
+    // Göz: olağanda sönük amber, açıkken nabız gibi parlar; kör olunca söner.
+    m.gozParla(d === 'gozAcik' ? 2.5 + 0.5 * Math.sin(sn * 12) : this.asama >= 3 || (d === 'gecis' && this.sonGecis === 3 && this.t > GECIS * 0.3) ? 0 : 1);
   }
 
   private isaretler(oyuncu: THREE.Vector3): void {

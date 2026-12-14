@@ -319,7 +319,7 @@ export function bilekBuk(el: THREE.Object3D, aci: number): void {
 
 /** Sağ elin parmaklarını sapı saracak biçimde büker (kemik uzayında, bir kez, açılışta). */
 /** ay: başka bir modelin eli için eklem çizgisi ve başparmak sınırları (8.4 Almambet: başparmak 2 birim uzun). */
-export function yumrukYap(m: THREE.Object3D, el: THREE.Object3D, ay: { eklem?: number; basUst?: number; basY?: number; parmakZ?: number; ayna?: boolean } = {}): void {
+export function yumrukYap(m: THREE.Object3D, el: THREE.Object3D, ay: { eklem?: number; basUst?: number; basY?: number; parmakZ?: number; ayna?: boolean; olcek?: number } = {}): void {
   // ayna: sol el (kemik uzayı x'te aynalı; başparmak +x tarafında).
   const A = ay.ayna ? -1 : 1;
   const EKLEM_ = ay.eklem ?? EKLEM, BAS_UST_ = ay.basUst ?? BAS_UST, BAS_Y_ = ay.basY ?? BAS_Y, PARMAK_Z_ = ay.parmakZ ?? PARMAK_Z;
@@ -328,7 +328,8 @@ export function yumrukYap(m: THREE.Object3D, el: THREE.Object3D, ay: { eklem?: n
     if (!sm.isSkinnedMesh) return;
     const bi = sm.skeleton.bones.indexOf(el as THREE.Bone);
     if (bi < 0) return;
-    const M = sm.skeleton.boneInverses[bi].clone().multiply(sm.bindMatrix);
+    // olcek: kemik uzayı başka birimdeyse (Malgun: ~1/30) sabitler bu ölçekle okunur.
+    const M = new THREE.Matrix4().makeScale(1 / (ay.olcek ?? 1), 1 / (ay.olcek ?? 1), 1 / (ay.olcek ?? 1)).multiply(sm.skeleton.boneInverses[bi].clone().multiply(sm.bindMatrix));
     const Mi = M.clone().invert();
     const N = new THREE.Matrix3().getNormalMatrix(M), Ni = new THREE.Matrix3().getNormalMatrix(Mi);
     const g = sm.geometry, pos = g.attributes.position, nor = g.attributes.normal;

@@ -81,6 +81,7 @@
 | 76 | 2026-12-14 | **Kural genişletme yetkisi (A.7'ye ek):** çalışma düzeni, ekip ve hatla ilgili kurallar sorulmadan eklenir/genişletilir; bozmadan, çelişmeden, kural bekçisi kontrolüyle. Zevk, hikâye, kültür, kredi yine kullanıcıda. | Kullanıcı ("bana sormadan kural oluştur ... sistemi büyütelim ama bozmayalım") | `05-KESIN-KURALLAR.md` A.7 |
 | 77 | 2026-12-14 | **E.6 klip taraması:** klip almadan önce bütün model dosyalarındaki klip adları taranır. Sebep: animasyon yönetmeni iki çakışma buldu: `Hit_Reaction` Manas ve kalkanlıda, `dying_backwards` Manas ve tüfekçide; ikisi düzeltilecek. | Animasyon yönetmeni raporu (Kural A.7 genişletme, #76) | `05-KESIN-KURALLAR.md` E.6 |
 | 78 | 2026-12-14 | **Sorular anketle (Kural A.9):** kullanıcıya sorulan her soru seçenekli anketle sorulur. Sebep: düz metindeki sorular gözden kaçıyor (kullanıcı isteği). |
+| 79 | 2026-12-14 | **Malgun oyunda:** Meshy modeli (kendi iskeleti, 4,3 m), kendi klipleri (E.6), gürz ve süpürme/diz çöküş kodla; dövüş, görsel denetçi ve sinematograf ONAY. E.6: kalkanlı sendeleme Slap_Reaction, tüfekçi ölümü Shot_and_Slow_Fall_Backward (Manas'la ortaklık bitti). Ayrıntı: 8.5. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
