@@ -75,6 +75,7 @@
 | 70 | 2026-12-13 | **Basit silah ve eşyalar kodla:** kılıç, kalkan gibi basit biçimler Meshy yerine Three.js ile yapılır (0 kredi); karmaşık biçimler (aybalta gibi) Meshy'de kalır. Denetim kuralı (E.7) aynen geçerli. | Teknik sanatçı görüşü, kredi tasarrufu; [8.4](teknik/8.4-almambet-plani.md). |
 | 71 | 2026-12-13 | **Yağmacı görünüşü:** süssüz demir yarım küre miğfer, yüzün altı bez peçeyle örtülü (yüz görünmez), deri omuzluk, düz/hafif kavisli kılıç; pas-turuncu + kömür renk. Halk izi yok (B.2); destanda tarif yok, oyun kurgusu (doğrulanmadı). | Kullanıcı seçimi; kültür görüşü. |
 | 72 | 2026-12-14 | **Okçu ve gözcü yağmacı gövdesinden:** aynı 3B gövde, yeniden boyanmış doku, kodla teçhizat (#70), her birine kendi hareketleri (E.6). Okçu: koyu zeytin kaftan, kısa kompozit bozkır yayı, sırtta sadak. Gözcü: koyu mavimsi gri kaftan, kürk börk, kısa mızrak, boynuz boru. Yalnız patronlara ayrı model. Destanda boru geçer, gözcüye özgülüğü doğrulanmadı. | Kullanıcı onayı ("dene, olmadı yaparız") ve renk seçimi; kültür ve iskelet-animasyon görüşü; ~120 kredi tasarruf. |
+| 73 | 2026-12-14 | **Kıdemli görsel denetçi:** oyuna giren her model, silah, kavrama ve duruş `gorsel-denetci` ajanınca gerçek fotoğraf/müze referansıyla yan yana denetlenir; referanssız ONAY yok. Sebep: okçu yayı iki kez ters göründü, eski denetim referanssızdı. | Kullanıcı ("Görüntü uzmanını profesyonel birisi yap") | `.claude/agents/gorsel-denetci.md` |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
