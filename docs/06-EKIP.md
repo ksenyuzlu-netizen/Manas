@@ -73,17 +73,27 @@ Kullanıcı oynamadan önce 6 ekip aynı anda oyunu kendi tarayıcısında oynar
 Bütün dokunma denemeleri **dokunmatik taklitle** yapılır (`hasTouch`, `isMobile`, `tap`): 2026-12-13'te zorluk ekranı fareyle çalışıp telefonda çalışmadı, ekip kaçırdı. Yeni bir arayüz katmanı eklenince `kontrol.ts` içindeki dokunma istisnası listesine de eklenir.
 Kota için ekip daha ekonomik modellerle çalışır; toplantıyı ve raporu yapımcı (Claude) yönetir.
 
-## 3D yapım ekibi (Aşama 8, 2026-12-13'ten beri)
-Kullanıcının isteğiyle kuruldu; Claude yapımcı/yönetmen olarak yönetir, raporları birleştirir, kararı kullanıcıya sorar.
-1. **Konsept sanatçısı** (`konsept-sanatcisi`): görsel üretim komutları; stil 5.x, kart 3.2, kaynak 1.4
-2. **Kostüm ve kültür** (`kultur-danismani`): giysi, silah, saç; kaynak ve hassasiyet
-3. **Teknik sanatçı** (`teknik-sanatci`): Meshy ayarları, üçgen/doku bütçesi, glTF sıkıştırma, yükleme, iPhone
-4. **İskelet ve animasyon** (`rig-animasyon`): hareket listesi, süreler (E.2), geçişler
-5. **Kural bekçisi** (`kural-bekcisi`): lisans (D), kopya yok (C.4), sembol (C.2, C.5)
+## 3D yapım ekibi (Aşama 8; 2026-12-14'te genişledi, Kural A.8, #74)
+Claude yapımcı olarak yönetir, raporları birleştirir, zevk ve krediyi kullanıcıya sorar. Her rolün ayrıntılı denklemi ajan dosyasındadır.
+| Sıra | Rol (ajan) | Girdi → çıktı |
+|---|---|---|
+| 1 | Kültür danışmanı (`kultur-danismani`) | brief → kaynaklı giysi, silah, ad; hassasiyet |
+| 1 | Kostüm tasarımcısı (`kostum-tasarimci`) | kültür raporu → siluet, katman, malzeme, renk; zevk seçenekleri |
+| 2 | Konsept sanatçısı (`konsept-sanatcisi`) | kostüm tasarımı → Meshy'ye uygun görsel komutu |
+| 3 | Dövüş koreografı (`dovus-koreografi`) | silah + oyun durumları → kaynaklı hareket seti, okunurluk |
+| 3 | Kıdemli animasyon uzmanı (`rig-animasyon`) | hareket seti → klip seçimi, süreler, geçişler (E.2, E.6) |
+| 4 | Teknik sanatçı (`teknik-sanatci`) | → üçgen/doku bütçesi, sıkıştırma, iPhone |
+| 4 | Sinematograf (`sinematograf`) | → kamera, ışık, kadraj; okunurluk |
+| 5 | Yapımcı (Claude) | raporları birleştirir → kullanıcıya zevk + kredi sorusu |
+| 6 | **Meshy yapım uzmanı** (`meshy-uzmani`) | birleşik rapor + onaylı kredi → son plan, kare denetimi (#69), üretim, bakiye raporu |
+| 7 | Yapımcı | oyuna bağlar (kod) |
+| 8 | Görsel denetçi (`gorsel-denetci`) + dövüş koreografı + sinematograf | → ONAY/RET (#73, E.7) |
+| 9 | Testçi (`testci`) + kural bekçisi | → hata yok, kurallara uygun → oyuna, kullanıcıya |
+Aynı sıradaki roller aynı anda çalışır. Kota için: küçük işte (yalnız renk ya da tek klip) yalnız ilgili roller çağrılır, ama denetim (8) atlanmaz.
 Her görsel kontrolünde **anatomi** de bakılır: yüz, gövde, ayak ve el yönü aynı mı, parmak sayısı, simetri, poz bütün görünüşlerde aynı mı (2026-12-13: yan görünüşte ayaklar ters çıktı, ekip kaçırdı; kullanıcı buldu).
 Yerleştirme kuralı (E.7): hiçbir model/silah/hareket uzman yakın çekim denetimi olmadan oyuna konmaz (2026-12-13: aybalta ters ve bilekte tutuldu, kullanıcı buldu).
 Hareket kuralı (E.6): zincir vuruşlar birbirine akan ayrı hareketler; her karakterin hareket seti kendine özgü.
-Meshy'de üretimi yalnız yapımcı yapar, kullanıcı krediyi onayladıktan sonra. Ajanlar dosya değiştirmez, yalnız raporlar.
+Meshy'de üretimi yalnız `meshy-uzmani` yapar, kullanıcı krediyi onayladıktan sonra ve yalnız çalışma klasörüne yazar. Diğer ajanlar dosya değiştirmez, yalnız raporlar.
 
 ## Ayrı ajanlar (yalnız gerektiğinde)
 | Ajan | Ne zaman | Model |
@@ -91,4 +101,4 @@ Meshy'de üretimi yalnız yapımcı yapar, kullanıcı krediyi onayladıktan son
 | `kural-bekcisi` | Onay kapısı, yeni belge ya da büyük değişiklik öncesi | hafif ve ucuz (haiku) |
 | `testci` | Büyük adımın sonunda otomatik deneme | hafif ve ucuz (haiku) |
 | `kultur-danismani` | Destan ya da kültürle ilgili yeni içerik | orta (sonnet) |
-| `konsept-sanatcisi`, `teknik-sanatci`, `rig-animasyon` | Her yeni model/karakter (Aşama 8+) | orta (sonnet) |
+| `konsept-sanatcisi`, `teknik-sanatci`, `rig-animasyon`, `kostum-tasarimci`, `dovus-koreografi`, `sinematograf`, `meshy-uzmani` | Her yeni model/karakter/hareket (Aşama 8+, A.8) | orta (sonnet) |

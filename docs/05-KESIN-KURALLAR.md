@@ -12,6 +12,7 @@ Bir kural değişecekse yalnız kullanıcı değiştirir ve karar günlüğüne 
 5. Herkese açık depoya kişisel bilgi yazılmaz.
 6. **İş denklemi (#65):** uzman sor → uzman karar verir → yap → uzman denetler → uzman onaylar → oyuna koy → dene → olduysa kullanıcıya sun. Hiçbir adım uzmana danışmadan yapılmaz; uzmanın onaylamadığı hiçbir şey kullanıcıya sunulmaz. Uzman yoksa önce uzman rolü kurulur. Kayıt: hangi uzman, ne dedi, onay/ret (belgeye bir satır).
 7. **Kural koyma yetkisi (#66):** yönetmen (Claude) iş kalitesi için kendisi kural koyabilir. Her yeni kural gerekçesiyle karar günlüğüne yazılır ve kullanıcıya tek satırla bildirilir. Kullanıcı istediği kuralı kaldırabilir.
+8. **Yapım hattı denklemi (#74):** her yeni karakter, model, silah ya da hareket için şu sıra izlenir, adım atlanmaz: yapımcı brief → kültür danışmanı + kostüm tasarımcısı → konsept sanatçısı → dövüş koreografı + animasyon uzmanı → teknik sanatçı + sinematograf → yapımcı raporları birleştirir → kullanıcıya zevk ve kredi sorusu (A.4) → **Meshy uzmanı** son planı yapar, kare denetimiyle üretir → yapımcı oyuna bağlar → görsel denetçi + dövüş koreografı + sinematograf denetler (ONAY/RET) → testçi → oyuna → kullanıcıya sunulur. Ayrıntı `06-EKIP.md`.
 
 ## B. Kültür ve destan (1.5)
 1. Manas ile alay yok, küçük düşürme yok, komedi yok ✅ (2011 Manas Kanunu, 1.5 madde 1).
