@@ -80,15 +80,29 @@ Claude yapımcı olarak yönetir, raporları birleştirir, zevk ve krediyi kulla
 | 1 | Kültür danışmanı (`kultur-danismani`) | brief → kaynaklı giysi, silah, ad; hassasiyet |
 | 1 | Kostüm tasarımcısı (`kostum-tasarimci`) | kültür raporu → siluet, katman, malzeme, renk; zevk seçenekleri |
 | 2 | Konsept sanatçısı (`konsept-sanatcisi`) | kostüm tasarımı → Meshy'ye uygun görsel komutu |
+| 3 | Savaş tasarımcısı (`savas-tasarimcisi`) | düşman/patron davranışı, saldırı düzeni, süreler, ne öğrettiği |
 | 3 | Dövüş koreografı (`dovus-koreografi`) | silah + oyun durumları → kaynaklı hareket seti, okunurluk |
-| 3 | Kıdemli animasyon uzmanı (`rig-animasyon`) | hareket seti → klip seçimi, süreler, geçişler (E.2, E.6) |
+| 3 | Animasyon yönetmeni (`rig-animasyon`) | hareket seti → klip seçimi, süreler, geçişler (E.2, E.6) |
 | 4 | Teknik sanatçı (`teknik-sanatci`) | → üçgen/doku bütçesi, sıkıştırma, iPhone |
 | 4 | Sinematograf (`sinematograf`) | → kamera, ışık, kadraj; okunurluk |
 | 5 | Yapımcı (Claude) | raporları birleştirir → kullanıcıya zevk + kredi sorusu |
 | 6 | **Meshy yapım uzmanı** (`meshy-uzmani`) | birleşik rapor + onaylı kredi → son plan, kare denetimi (#69), üretim, bakiye raporu |
 | 7 | Yapımcı | oyuna bağlar (kod) |
-| 8 | Görsel denetçi (`gorsel-denetci`) + dövüş koreografı + sinematograf | → ONAY/RET (#73, E.7) |
+| 8 | Görsel denetçi (`gorsel-denetci`) + dövüş koreografı + sinematograf (+ savaş tasarımcısı, davranış değiştiyse) | → ONAY/RET (#73, E.7) |
 | 9 | Testçi (`testci`) + kural bekçisi | → hata yok, kurallara uygun → oyuna, kullanıcıya |
+Örnek stüdyolardan uyarlama (kaynaklı; ayrıntılı tam künye listeleri açılamadı):
+| Büyük stüdyoda | Bizde |
+|---|---|
+| Yaratıcı yönetmen (Druckmann, Barlog, Fox) | Kullanıcı (yönetmen) |
+| Sanat yönetmeni | Yapımcı (Claude) + görsel denetçi |
+| Kültür danışmanları ve tarihçiler (Ghost of Tsushima) | `kultur-danismani` |
+| Silah ve hareket danışmanları, çekim seanslarında (Ghost of Tsushima) | `dovus-koreografi` |
+| Animasyon yönetmeni (GoW: Velazquez, GoT: Harper) | `rig-animasyon` |
+| Kamera tasarımcısı (GoW: Oksuz), ışık yönetmeni (GoT: Connell) | `sinematograf` |
+| Savaş tasarımcısı: düşman ve patronlar (GoW: Yeh) | `savas-tasarimcisi` |
+| Dış üretim sorumlusu: dışarıda yapılan silah ve eşyalar (TLOU) | `meshy-uzmani` |
+| Karakter sanatı ve giysi | `kostum-tasarimci` + `konsept-sanatcisi` |
+Bizde olmayanlar (gerekmiyor ya da sonra): hareket yakalama (mocap) ve dublör ekibi (Meshy kütüphanesi kullanılıyor), ses ve müzik ekibi (Aşama 12).
 Aynı sıradaki roller aynı anda çalışır. Kota için: küçük işte (yalnız renk ya da tek klip) yalnız ilgili roller çağrılır, ama denetim (8) atlanmaz.
 Her görsel kontrolünde **anatomi** de bakılır: yüz, gövde, ayak ve el yönü aynı mı, parmak sayısı, simetri, poz bütün görünüşlerde aynı mı (2026-12-13: yan görünüşte ayaklar ters çıktı, ekip kaçırdı; kullanıcı buldu).
 Yerleştirme kuralı (E.7): hiçbir model/silah/hareket uzman yakın çekim denetimi olmadan oyuna konmaz (2026-12-13: aybalta ters ve bilekte tutuldu, kullanıcı buldu).
@@ -101,4 +115,4 @@ Meshy'de üretimi yalnız `meshy-uzmani` yapar, kullanıcı krediyi onayladıkta
 | `kural-bekcisi` | Onay kapısı, yeni belge ya da büyük değişiklik öncesi | hafif ve ucuz (haiku) |
 | `testci` | Büyük adımın sonunda otomatik deneme | hafif ve ucuz (haiku) |
 | `kultur-danismani` | Destan ya da kültürle ilgili yeni içerik | orta (sonnet) |
-| `konsept-sanatcisi`, `teknik-sanatci`, `rig-animasyon`, `kostum-tasarimci`, `dovus-koreografi`, `sinematograf`, `meshy-uzmani` | Her yeni model/karakter/hareket (Aşama 8+, A.8) | orta (sonnet) |
+| `konsept-sanatcisi`, `teknik-sanatci`, `rig-animasyon`, `kostum-tasarimci`, `dovus-koreografi`, `savas-tasarimcisi`, `sinematograf`, `meshy-uzmani` | Her yeni model/karakter/hareket (Aşama 8+, A.8) | orta (sonnet) |

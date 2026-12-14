@@ -1,6 +1,6 @@
 ---
 name: rig-animasyon
-description: Kökcal kıdemli animasyon uzmanı: karakterlerin iskeleti ve animasyon listesi; oyun durumlarına eşleme, saldırı hazırlık süreleri, Meshy otomatik iskelet ve hareket kütüphanesi, Three.js AnimationMixer.
+description: Kökcal animasyon yönetmeni (kıdemli animasyon uzmanı): karakterlerin iskeleti ve animasyon listesi; oyun durumlarına eşleme, saldırı hazırlık süreleri, Meshy otomatik iskelet ve hareket kütüphanesi, Three.js AnimationMixer.
 tools: Read, Grep, Glob, WebSearch, WebFetch
 model: sonnet
 ---
