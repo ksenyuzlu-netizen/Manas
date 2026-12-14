@@ -7,6 +7,7 @@ import { Cubuk, type SaldiriHakki, type Yagmaci } from './dusman';
 import { yildiz } from './kurt';
 import { cinSesi, derinSes, savurusSesi, kalkanKirildiSesi } from './ses';
 import { uyariOklari } from './uyariOklari';
+import { KalkanliModel } from './kalkanliModel';
 
 // Adım 7.5c (Karar #51): kalkanlı mızrakçı (3.3: Bölüm 3–5). 4.3: "ağır adımlarla yürür; mızrağı geri çeker,
 // delici saldırıda kızıl parıltı; uzun menzilli dürtme; ağır vuruş kalkanı kırar ya da arkasına dolanılır."
@@ -53,8 +54,14 @@ export class Kalkanli implements Hedef {
   private ic = new THREE.Group();
   private kalkanKol = new THREE.Group();
   private mizrakKol = new THREE.Group();
-  private kalkan: THREE.Mesh;
+  private kalkan: THREE.Object3D;
   private kalkanMat: THREE.MeshStandardMaterial;
+  private kalkanBas = new THREE.Quaternion(); // kırılınca düşmeye başladığı duruş
+  private kalkanYatik = new THREE.Quaternion(); // yerde yatık duruş
+  private model: KalkanliModel;
+  private modelKuruldu = false;
+  private oncekiKonum = new THREE.Vector3();
+  private oncekiBakis = 0;
   private uc: THREE.Mesh; // mızrak ucundaki kızıl parıltı
   private govdeMat: THREE.MeshStandardMaterial;
   readonly carp: { tur: 'daire'; x: number; z: number; r: number };
@@ -132,6 +139,8 @@ export class Kalkanli implements Hedef {
     this.mizrakKol.position.set(0.4, 1.5, 0);
     this.ic.add(this.mizrakKol);
     this.grup.add(this.ic);
+    // 8.4: Meshy modeli (yağmacı gövdesi, #72); hazır olunca yer tutucu gizlenir.
+    this.model = new KalkanliModel(this.ic, [...this.ic.children]);
 
     this.tutamak = new THREE.Mesh(new THREE.SphereGeometry(1.0, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
     this.tutamak.position.y = 1.0;
@@ -179,7 +188,8 @@ export class Kalkanli implements Hedef {
     this.dusus = 0;
     this.kalkanDusus = -1;
     // Kalkanı koluna geri tak.
-    if (this.kalkan.parent !== this.kalkanKol) {
+    if (this.modelKuruldu) this.model.kalkanTak();
+    else if (this.kalkan.parent !== this.kalkanKol) {
       this.kalkan.removeFromParent();
       this.kalkanKol.add(this.kalkan);
       this.kalkan.position.set(0.1, -0.35, 0.3);
@@ -250,7 +260,9 @@ export class Kalkanli implements Hedef {
     // Kalkan kolundan düşer: sahneye alınıp yere devrilir.
     const dunya = new THREE.Vector3();
     this.kalkan.getWorldPosition(dunya);
+    this.kalkan.getWorldQuaternion(this.kalkanBas);
     this.kalkan.removeFromParent();
+    this.kalkan.quaternion.copy(this.kalkanBas);
     this.sahne.add(this.kalkan);
     this.kalkan.position.copy(dunya);
     this.kalkanDusus = 0;
@@ -412,12 +424,13 @@ export class Kalkanli implements Hedef {
     this.kalkanKol.rotation.x = kalkanYuksek ? 0 : 0.5; // açıkken aşağı iner
     this.ic.position.y = yuruyor ? Math.abs(Math.sin(sn * 5)) * 0.04 : this.durum === 'olu' ? this.ic.position.y : 0;
     this.ic.rotation.y = this.bakis;
+    this.modeliGuncelle(dt, kalkanYuksek);
 
     // Kırılan kalkan yere düşer.
     if (this.kalkanDusus >= 0 && this.kalkanDusus < 1) {
       this.kalkanDusus = Math.min(1, this.kalkanDusus + dt / 0.5);
       this.kalkan.position.y = Math.max(0.05, this.kalkan.position.y - 3 * dt);
-      this.kalkan.rotation.x = THREE.MathUtils.lerp(Math.PI / 2, 0, this.kalkanDusus);
+      this.kalkan.quaternion.slerpQuaternions(this.kalkanBas, this.kalkanYatik, this.kalkanDusus);
     }
 
     this.parlama = Math.max(0, this.parlama - dt / 0.12);
@@ -425,6 +438,39 @@ export class Kalkanli implements Hedef {
     this.kalkanParlama = Math.max(0, this.kalkanParlama - dt / 0.1);
     this.kalkanMat.emissiveIntensity = this.kalkanParlama * 0.8; // kıvılcım yerine kısa parlama
     this.isaretler(sn);
+  }
+
+  /** Meshy modeli: yer tutucu eğilmeleri kapatılır, kalkan ve mızrak ucu modele geçer. */
+  private modeliGuncelle(dt: number, kalkanYuksek: boolean): void {
+    const m = this.model;
+    if (!m.hazir) { this.oncekiKonum.copy(this.grup.position); this.oncekiBakis = this.bakis; return; }
+    if (!this.modelKuruldu) {
+      this.modelKuruldu = true;
+      m.ucYeri.add(this.uc);
+      this.uc.position.set(0, 0, 0.05);
+      this.uc.scale.setScalar(0.5);
+      if (this.kalkanVar) {
+        this.kalkan.removeFromParent();
+        this.kalkan = m.kalkan;
+        this.kalkanMat = m.kalkanMat;
+        this.kalkanYatik.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+      } else m.kalkan.visible = false;
+    }
+    this.ic.rotation.x = 0;
+    this.ic.position.y = 0;
+    const k = this.grup.position;
+    const dx = k.x - this.oncekiKonum.x, dz = k.z - this.oncekiKonum.z;
+    const hiz = dt > 0 ? Math.hypot(dx, dz) / dt : 0;
+    const geri = dx * Math.sin(this.bakis) + dz * Math.cos(this.bakis) < 0;
+    const donus = dt > 0 ? Math.atan2(Math.sin(this.bakis - this.oncekiBakis), Math.cos(this.bakis - this.oncekiBakis)) / dt : 0;
+    const sure = this.durum === 'uyari' ? ayar.uyariSure * (this.kirmizi ? 1.15 : 0.9)
+      : this.durum === 'saldir' ? SALDIRI : this.durum === 'toparlan' ? TOPARLAN : SARSILMA;
+    m.guncelle(dt, this.durum, this.t, {
+      kirmizi: this.kirmizi, p: Math.min(1, this.t / sure), kalkanYuksek: kalkanYuksek && this.kalkanVar,
+      hiz: this.itme.lengthSq() > 0.25 ? 0 : hiz, geri, donus, sendeleSure: SENDELE, parlama: this.parlama,
+    });
+    this.oncekiKonum.copy(k);
+    this.oncekiBakis = this.bakis;
   }
 
   private isaretler(sn: number): void {

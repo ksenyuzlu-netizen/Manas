@@ -2,7 +2,7 @@
 // Hareketleri kendine ait (Kural E.6). Döngü: nişan (kızıl fitil) → ateş (geri tepme) → dikine doldurma (harbi) → yeniden.
 // Tüfek eldeki kemiğe değil gövde kabına bağlıdır; her kare iki elin konumundan yönlendirilir (kavrama iki elde de tutar).
 import * as THREE from 'three';
-import { ortakYukle, Karistirici, eleTak, type Kaynak } from './bozkirModel';
+import { ortakYukle, Karistirici, eleTak, ikiKemikIK, type Kaynak } from './bozkirModel';
 
 const KLIP = {
   bos: 'Lower_Weapon_Look_Raise', ileri: 'Walk_Forward_While_Shooting', doldur: 'Standing_Reload',
@@ -286,36 +286,4 @@ export class TufekciModel {
     h.scale.set(1, yon.length(), 1);
     h.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), yon.normalize());
   }
-}
-
-/** Analitik iki kemikli IK (dünya uzayında): omuz, dirsek, bilek; bilek hedefe gider, dirsek doğal yönünü korur. */
-function ikiKemikIK(omuz: THREE.Object3D, dirsek: THREE.Object3D, bilek: THREE.Object3D, hedef: THREE.Vector3): void {
-  const S = omuz.getWorldPosition(new THREE.Vector3());
-  const E = dirsek.getWorldPosition(new THREE.Vector3());
-  const H = bilek.getWorldPosition(new THREE.Vector3());
-  const a = S.distanceTo(E), b = E.distanceTo(H);
-  const st = new THREE.Vector3().subVectors(hedef, S);
-  const c = THREE.MathUtils.clamp(st.length(), Math.abs(a - b) + 1e-3, a + b - 1e-3);
-  const n = st.normalize();
-  const kutup = new THREE.Vector3().subVectors(E, S);
-  kutup.addScaledVector(n, -kutup.dot(n));
-  if (kutup.lengthSq() < 1e-6) kutup.set(0, -1, 0).addScaledVector(n, -n.y);
-  kutup.normalize();
-  const cosA = THREE.MathUtils.clamp((a * a + c * c - b * b) / (2 * a * c), -1, 1);
-  const E2 = S.clone().addScaledVector(n, a * cosA).addScaledVector(kutup, a * Math.sqrt(1 - cosA * cosA));
-  kemikDondur(omuz, new THREE.Vector3().subVectors(E, S).normalize(), new THREE.Vector3().subVectors(E2, S).normalize());
-  omuz.updateMatrixWorld(true);
-  const E3 = dirsek.getWorldPosition(new THREE.Vector3());
-  const H3 = bilek.getWorldPosition(new THREE.Vector3());
-  const T = S.clone().addScaledVector(n, c);
-  kemikDondur(dirsek, new THREE.Vector3().subVectors(H3, E3).normalize(), new THREE.Vector3().subVectors(T, E3).normalize());
-  dirsek.updateMatrixWorld(true);
-}
-
-/** Kemiği dünya uzayında 'once' yönünü 'sonra' yönüne çevirecek kadar döndürür. */
-function kemikDondur(kemik: THREE.Object3D, once: THREE.Vector3, sonra: THREE.Vector3): void {
-  const dq = new THREE.Quaternion().setFromUnitVectors(once, sonra);
-  const kq = kemik.getWorldQuaternion(new THREE.Quaternion());
-  const ebeveyn = kemik.parent ? kemik.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
-  kemik.quaternion.copy(ebeveyn.invert().multiply(dq).multiply(kq));
 }
