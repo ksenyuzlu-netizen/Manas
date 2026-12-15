@@ -114,14 +114,26 @@ function izleyiciKur() {
   return ev(() => {
     const o = window.oyun;
     const d = (window.__d = { saat: 0, koru: true, enCokSaldiran: 0, enCokHak: 0, enCokCagri: 0, enCokUcgen: 0, adimlar: [], turler: [], yuvarlandi: false, yagmaciSavurdu: false, kutEnCok: 0, sonAn: performance.now() });
-    const yakinlar = () => [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar];
+    const yakinlar = () => [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar];
+    const hepsi = () => [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar, ...o.gozculer];
+    const THREE_ = { v: null };
     const f = () => {
       const simdi = performance.now();
       d.saat += Math.min((simdi - d.sonAn) / 1000, 0.1); // oyunun dt'si gibi (main.ts)
       d.sonAn = simdi;
       if (d.koru && o.savunma.can < 60) o.savunma.yenile();
-      const saldiran = yakinlar().filter((y) => y.durum === 'uyari' || y.durum === 'savur' || y.durum === 'atil' || y.durum === 'saldir').length;
+      // E.3: saldıran = uyarısı ya da darbesi süren yakın dövüşçü, gerenen okçu, nişan alan tüfekçi.
+      const saldiran = yakinlar().filter((y) => ['uyari', 'savur', 'atil', 'saldir', 'ger', 'nisan'].includes(y.durum)).length;
       d.enCokSaldiran = Math.max(d.enCokSaldiran, saldiran);
+      // E.3: ekranda en çok 6 düşman (canlı, kameranın görüş alanında, 40 m içinde).
+      const k = o.kamera;
+      if (!THREE_.v) THREE_.v = k.position.clone(); // Vector3 (three.js sayfada modül içinde)
+      const ekranda = hepsi().filter((y) => {
+        if (!y.canli || y.konum.distanceTo(o.govde.position) > 40) return false;
+        const v = THREE_.v.copy(y.konum).setY(y.konum.y + 1).project(k);
+        return v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1;
+      }).length;
+      d.enCokEkranda = Math.max(d.enCokEkranda ?? 0, ekranda);
       d.enCokHak = Math.max(d.enCokHak, o.hak.sahipler.size);
       if (o.yagmacilar.some((y) => y.durum === 'savur')) d.yagmaciSavurdu = true;
       const s = o.savas.saldiriDurumu;
@@ -237,14 +249,21 @@ async function manas() {
 
 // ---------------------------------------------------------------- 4. Yağmacı grubu
 async function yagmacilar() {
-  await temiz();
-  await konum(-8.5, 2, -Math.PI / 2);
-  await ev(() => { const d = window.__d; d.enCokSaldiran = 0; d.enCokHak = 0; d.yagmaciSavurdu = false; });
-  await sn(20);
-  const r = await ev(() => ({ s: window.__d.enCokSaldiran, h: window.__d.enCokHak, en: window.oyun.hak.enCok, sav: window.__d.yagmaciSavurdu }));
-  const ok = r.s <= 2 && r.h <= 2 && r.sav;
-  yaz(4, 'Yağmacı grubu (aynı anda en çok 2 saldıran, E.3; yağmacı saldırır)', ok,
-    `en çok saldıran ${r.s}, hak ${r.h}/${r.en}${r.sav ? '' : ' · yağmacı saldırmadı'}`);
+  // a) Üç yağmacı; b) karışık sahne: yağmacı + kalkanlı + okçu/tüfekçi birlikte (-4, -9). Her biri 20 oyun sn.
+  const sahne = async (x, z, yon) => {
+    await temiz();
+    await konum(x, z, yon);
+    await ev(() => { const d = window.__d; d.enCokSaldiran = 0; d.enCokHak = 0; d.enCokEkranda = 0; d.yagmaciSavurdu = false; d.canDustu = 0; d.canOnce = window.oyun.savunma.can;
+      const f = () => { const c = window.oyun.savunma.can; if (c < d.canOnce) d.canDustu++; d.canOnce = c; if (d.canIzle) requestAnimationFrame(f); }; d.canIzle = true; requestAnimationFrame(f); });
+    await sn(20);
+    return ev(() => { const d = window.__d; d.canIzle = false; return { s: d.enCokSaldiran, h: d.enCokHak, e: d.enCokEkranda, sav: d.yagmaciSavurdu, can: d.canDustu }; });
+  };
+  const a = await sahne(-8.5, 2, -Math.PI / 2);
+  const b = await sahne(-4, -9, -Math.PI / 2);
+  const en = await ev(() => window.oyun.hak.enCok);
+  const ok = a.s <= 2 && b.s <= 2 && a.h <= 2 && b.h <= 2 && a.e <= 6 && b.e <= 6 && a.sav && a.can > 0;
+  yaz(4, 'Düşman grubu (E.3: aynı anda en çok 2 saldıran, ekranda en çok 6; yağmacı saldırıp can düşürür)', ok,
+    `yağmacılar: saldıran ${a.s}, hak ${a.h}/${en}, ekranda ${a.e}, can ${a.can} kez düştü${a.sav ? '' : ', yağmacı saldırmadı'} · karışık: saldıran ${b.s}, hak ${b.h}, ekranda ${b.e}`);
 }
 
 // ---------------------------------------------------------------- 5. Okçu ve tüfekçi
@@ -323,6 +342,7 @@ async function patronlar() {
   await panel('Kocacaş arenasına git');
   await konum(25, 24, 0);
   const kEtkin = await bekle(`o.kocacas.durum !== 'bekliyor'`, null, 5);
+  const kNisan = kEtkin && await bekle(`o.kocacas.durum === 'nisan'`, null, 20); // kendi saldırı uyarısı (nişan + duman)
   await ev(() => { window.__kcan = window.oyun.kocacas.can; });
   let kHasar = false;
   for (let i = 0; i < 6 && !kHasar; i++) {
@@ -331,13 +351,22 @@ async function patronlar() {
     await sn(0.8);
     kHasar = await ev(() => window.oyun.kocacas.can < window.__kcan);
   }
-  if (!kEtkin || !kHasar) notlar.push(`Kocacaş: etkin ${kEtkin}, hasar ${kHasar} (${await ev(() => window.oyun.kocacas.durumSatiri() + ' / ' + window.oyun.savas.durumSatiri(window.oyun.govde.position))})`);
+  if (!kEtkin || !kNisan || !kHasar) notlar.push(`Kocacaş: etkin ${kEtkin}, nişan uyarısı ${kNisan}, hasar ${kHasar} (${await ev(() => window.oyun.kocacas.durumSatiri() + ' / ' + window.oyun.savas.durumSatiri(window.oyun.govde.position))})`);
 
   // Albarstı: panelden geçide, merkeze (-5, 58) yaklaş; Güç (Akşumkar) ile görünür; vur.
   await temiz();
   await panel('Albarstı geçidine git');
   await konum(-5, 50, 0);
   const aEtkin = await bekle(`o.albarsti.durum !== 'bekliyor'`, null, 5);
+  const aUyari = aEtkin && await bekle(`o.albarsti.durum === 'uyari'`, null, 20); // kendi saldırı uyarısı
+  // Güç olmadan vurulamaz: görünmezken yanına gidip vur, can değişmemeli.
+  await bekle(`o.albarsti.gorunmez && o.albarsti.durum !== 'uyari'`, null, 6);
+  await ev(() => { window.__acan = window.oyun.albarsti.can; const o = window.oyun; const k = o.albarsti.konum; o.konumKoy({ x: k.x, z: k.z - 1.3, yon: 0 }); });
+  await dokun('.tus-vurus');
+  await sn(0.8);
+  const gucsuzVurulmadi = await ev(() => window.oyun.albarsti.can === window.__acan);
+  await konum(-5, 50, 0);
+  await sn(1);
   await ev(() => { window.__acan = window.oyun.albarsti.can; });
   let aHasar = false;
   for (let i = 0; i < 3 && !aHasar && aEtkin; i++) {
@@ -350,8 +379,10 @@ async function patronlar() {
     aHasar = await ev(() => window.oyun.albarsti.can < window.__acan);
     if (!aHasar) await sn(6); // Akşumkar dinlenmesi
   }
-  if (!aEtkin || !aHasar) notlar.push(`Albarstı: etkin ${aEtkin}, hasar ${aHasar}`);
-  yaz(7, 'Patronlar (Malgun, Kocacaş, Albarstı: panelden git, etkinleşir, hasar alır)', notlar.length === 0, notlar.join(' · '));
+  if (!aEtkin || !aUyari || !gucsuzVurulmadi || !aHasar) notlar.push(`Albarstı: etkin ${aEtkin}, uyarı ${aUyari}, Güçsüz vurulmadı ${gucsuzVurulmadi}, Güçle hasar ${aHasar}`);
+  const patronOk = notlar.length === 0;
+  if (patronOk) notlar.push('kısayollar: Malgun korumaları vurul() ile düşer, aşama 2 panelden; Kocacaş/Albarstı yanına ışınlanılır');
+  yaz(7, 'Patronlar (Malgun savuştur→göz; Kocacaş nişan uyarısı; Albarstı uyarı + yalnız Güçle vurulur; üçü hasar alır)', patronOk, notlar.join(' · '));
 }
 
 // ---------------------------------------------------------------- 8. Almambet
