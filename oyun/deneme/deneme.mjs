@@ -587,20 +587,23 @@ async function kisilik() {
   tnot.push(!kac.aldi ? 'kaçan oyuncu: kurt hak almadı' : kac.birakti ? 'kaçan oyuncu: ⚠ kurt hakkı boşuna bıraktı' : `kaçan oyuncu: kurt hakkı tuttu (${kac.uzak.toFixed(1)} m)`);
   yaz(13, 'Takılan düşman hakkı bırakır (Kart 07: duvara dayanan hak sahibi ~1,5 sn sonra bırakır, yana dolanır; kaçan oyuncuda bırakmaz)', takOk, tnot.join(' · '));
 
-  // 14) Almambet duvara girmez: duvarın batısına konur, Manas doğuda; 4 oyun sn izlenir (madde 11 ile aynı ölçü).
+  // 14) Almambet duvara girmez: duvarın batısına konur, Manas doğuda; 4 oyun sn izlenir (madde 11 ile aynı ölçü;
+  // ucundan dolanıp doğuya varması doğru davranış, yalnız içinden geçmesi düşürür).
   await temiz();
   await konum(8.5, -2, -Math.PI / 2);
   await sn(0.3);
   await ev(() => {
     const o = window.oyun; const d = window.__d; const a = o.almambet;
     a.konum.set(4.6, 0, -4.4);
-    d.alm = { izle: true, ic: -1, gecti: false };
+    d.alm = { izle: true, ic: -1, gecti: false, oncekiX: a.konum.x };
     const f = () => {
       if (!d.alm.izle) return;
       const k = a.konum;
       const yx = Math.min(Math.max(k.x, 5.7), 6.3), yz = Math.min(Math.max(k.z, -6), 2);
       d.alm.ic = Math.max(d.alm.ic, 0.3 - Math.hypot(k.x - yx, k.z - yz));
-      if (k.x > 6.3 && k.z > -6 && k.z < 2) d.alm.gecti = true;
+      // İçinden geçiş: duvarın orta çizgisi (x 6) duvar boyunca (z -6..2) aşıldıysa. Ucundan dolanmak geçiş sayılmaz.
+      if (d.alm.oncekiX < 6 && k.x >= 6 && k.z > -6 && k.z < 2) d.alm.gecti = true;
+      d.alm.oncekiX = k.x;
       requestAnimationFrame(f);
     };
     requestAnimationFrame(f);
