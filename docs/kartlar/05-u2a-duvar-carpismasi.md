@@ -27,11 +27,11 @@ Kart 04 Sonuç'taki U2a tarifine göre: oyuncunun `carpismaCoz` işlevini ortak 
 - `testci`: deneme seti 3 tur → ONAY/RET
 
 ## Bitti sayılması için
-- [ ] Önce/sonra görüntüsü: kalkanlı duvarın içinde değil
-- [ ] `npm run deneme` 3 tur, hepsi geçti (yeni madde dahil)
-- [ ] Yalnız izinli dosyalar değişti
-- [ ] Uzman onayları
-- [ ] Dal `claude/is-u2a-carpisma`; ana sayfaya send_message ile 5 satırlık özet
+- [x] Önce/sonra görüntüsü: kalkanlı duvarın içinde değil
+- [x] `npm run deneme` 3 tur, hepsi geçti (yeni madde dahil)
+- [x] Yalnız izinli dosyalar değişti
+- [x] Uzman onayları
+- [x] Dal `claude/is-u2a-carpisma`; ana sayfaya send_message ile 5 satırlık özet
 
 ## Sonuç (iş sayfası doldurur)
 
@@ -49,7 +49,7 @@ Kart 04 Sonuç'taki U2a tarifine göre: oyuncunun `carpismaCoz` işlevini ortak 
 ### Uzman onayları (A.6)
 - `teknik-sanatci`: **ONAY** (çöp yok, çizim çağrısı değişmez, ölçümü yeniden yaptı: 10,8 µs/kare).
 - `savas-tasarimcisi`: **ONAY (notlu)**. Açık alanda hız, saldırı, zamanlama aynı. Kocacaş iki rotada siper köşesinde kayıp döner (~0,3 sn, ölçülmedi); Malgun ve kurt sorunsuz. Not: oyuncu duvarın tam karşısında durursa düşman dik çarpar ve kaymaz; kalkanlı (kalkanli.ts:339, 341-344) ve yağmacı (dusman.ts:357-359) bu durumda bir saldırı hakkını tutabilir.
-- `testci`: ilk 3 tur: 11/11, 11/11, 10/11 (tur 3te madde 3, hafif zincir zamanlaması; madde 11 hep geçti) → RET. Madde 3 tek başına 4/4 geçti. Yeniden 3 tur: bekleniyor.
+- `testci`: ilk 3 tur: 11/11, 11/11, 10/11 (tur 3te madde 3, hafif zincir zamanlaması; madde 11 hep geçti) → RET. Madde 3 tek başına 4/4 geçti. Yeniden 3 tam tur: 11/11, 11/11, 11/11 → **ONAY**. Ana sayfaya not: madde 3'ün hafif zinciri gerçek saate bağlı ve arada bir düşebiliyor (bu kartın değişikliğiyle ilgisi görülmedi; kukla duvarlardan uzakta).
 
 ### Kapsam dışı kalan
 - Albarstı, Almambet, Kırk Çilten dosyaları kartın listesinde yok; onlar hâlâ duvardan geçebilir.
