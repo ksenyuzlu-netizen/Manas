@@ -1,5 +1,5 @@
 # Kart 02: Yapım verileri araştırması (İNDİRME YOK)
-Durum: açık (Kart 01 bitince başlar, F.3)
+Durum: bitti
 Dal: claude/is-yapim-verileri   (yayın dalına dokunulmaz, F.2)
 Dayanak: kullanıcı isteği 2026-12-15: "yapım için lazım olan ve olacak ne varsa en iyisini örneklere bakarak bul; onay verince indiririz"
 
@@ -43,11 +43,11 @@ Aşağıdaki her başlık için: (a) en iyi 1–2 kaynak, (b) profesyonel ya da 
 - (ses uzmanı ajanı yok: ses başlıklarını teknik sanatçı ve kültür danışmanı birlikte denetler)
 
 ## Bitti sayılması için
-- [ ] 12 başlığın hepsi dolu, her satırda kaynak bağlantısı
-- [ ] Lisanslar birincil kaynaktan doğrulandı ya da ❓ işaretli
-- [ ] Toplam indirme boyutu ve gereken ağ adresleri listesi (tek tabloda)
-- [ ] "İlk indirilecekler" (Sarı-Bel ve düşman yol bulma için) ayrı kısa liste
-- [ ] Uzman onayları yazıldı
+- [x] 12 başlığın hepsi dolu, her satırda kaynak bağlantısı
+- [x] Lisanslar birincil kaynaktan doğrulandı ya da ❓ işaretli
+- [x] Toplam indirme boyutu ve gereken ağ adresleri listesi (tek tabloda)
+- [x] "İlk indirilecekler" (Sarı-Bel ve düşman yol bulma için) ayrı kısa liste
+- [x] Uzman onayları yazıldı
 
 ## Sonuç (iş sayfası doldurur)
 
@@ -67,7 +67,7 @@ Aşağıdaki her başlık için: (a) en iyi 1–2 kaynak, (b) profesyonel ya da 
 - (a) **three.js `Sky`** (Preetham gökyüzü, three içinde `examples/jsm/objects/Sky.js`, MIT) görünen gökyüzü için; ortam ışığı için **Poly Haven HDRI** (1K) ya da Sky'dan PMREM ile çalışma anında üretim.
 - (b) Örnek: zamanı değişen açık dünya oyunları gökyüzünü parametrik model + ışık eğrisiyle çizer (Ghost of Tsushima'da saat ve hava durumuna göre ışık, aynı blog yazısı). Sabit fotoğraf gökyüzü saat değişimine uymaz.
 - (c) three.js MIT ✅ (npm `three` 0.187 kurulu); Poly Haven CC0 ✅.
-- (d) 4 saat: sabah (altın ışık), öğle (bozkır), akşamüstü/gün batımı (sinematik), bulutlu/tipi (Altay). HDRI: 4–5 adet (açık çayır, karlı dağ, bulutlu, gün batımı). Bulut için 1–2 bulut dokusu (CC0).
+- (d) 4 saat: sabah (altın ışık), öğle (bozkır), akşamüstü/gün batımı (sinematik), bulutlu/tipi (Altay). HDRI: 4–5 adet (açık çayır, karlı dağ, bulutlu, gün batımı). Kapalı hava/tipi için bulutlu HDRI (Sky bulut çizmez).
 - (e) HDRI 1K `.hdr` (≈1,5 MB her biri) yalnız ışık için; görünen gökyüzü Sky ile (0 MB). İndirme ≈ 10 MB.
 - (f) `dl.polyhaven.org`. (g) Sarı-Bel ışık ayarı. (h) **şimdi** (1 HDRI + Sky), kalanı **sinematik**.
 
@@ -76,7 +76,7 @@ Aşağıdaki her başlık için: (a) en iyi 1–2 kaynak, (b) profesyonel ya da 
 - (b) Örnek: AAA ve bağımsız oyunlar az sayıda "kahraman kaya" + döndür/ölçekle/gömerek tekrar kullanır (kit yaklaşımı); Tsushima'da kayalar taramadan sonra elle sadeleştirilir (aynı blog). Bizde: 5–6 kaya, döndürülerek yüzlerce yerde.
 - (c) Poly Haven CC0 ✅; Quaternius MegaKit CC0 ✅ (https://quaternius.com/packs/stylizednaturemegakit.html: "Free to use in personal, educational and commercial projects").
 - (d) Hazır alınacaklar: kaya 6 (büyük kayalık 2, orta 2, çakıl kümesi 2), ladin 3 + huş 3 (Altay), çalı 4, kuru dal/kütük 3, ot kümesi 4 (yakın plan). **Meshy'ye kalanlar** (kültüre özgü, hazırı yok): yurt (dış/iç), balbal, at koşum takımı, kerpiç/taş sur parçaları (Beejin, Çin klişesi yok), sandık/keçe yığını, kurgan taşı.
-- (e) Kaya ≤ 5–10 bin üçgen + 3 LOD; ağaç ≤ 8–15 bin + kart (impostor) uzak LOD; doku 1024 (uzak 512). glTF + meshopt sıkıştırma. İndirme ≈ Poly Haven 6×10 MB + MegaKit ≈ 100 MB ❓ (paket boyu doğrulanmadı).
+- (e) Kaya ≤ 5–10 bin üçgen + 3 LOD; ağaç ≤ 8–15 bin + kart (impostor) uzak LOD; doku 1024 (uzak 512). glTF + meshopt sıkıştırma. İndirme ≈ Poly Haven 6×10 MB + MegaKit ≈ 100 MB ❓ = ≈ 160 MB. Taranmış kayalar 20 bin üçgenin çok üstünde: gltf-transform `simplify` adımı şart.
 - (f) `dl.polyhaven.org`, `quaternius.com` / `quaternius.itch.io` (itch indirmesi `itch.io` CDN'ine yönlenir ❓).
 - (g) Sarı-Bel kayaları önce. (h) **şimdi** (kaya), ağaçlar **mekân** (Altay).
 - Ana sayfaya soru: Poly Haven (gerçekçi) ile Quaternius (stilize) karışınca stil uyuşmazlığı olabilir; hangisi baskın olsun? (zevk kararı)
@@ -86,11 +86,11 @@ Aşağıdaki her başlık için: (a) en iyi 1–2 kaynak, (b) profesyonel ya da 
 - (b) Örnek: **"Procedural Grass in Ghost of Tsushima"**, Eric Wohllaib, GDC 2021 (https://gdcvault.com/play/1027214/): yaprakları GPU'da üretir, öbek (clump) ve rüzgârla çeşitlendirir, uzaklığa göre seyreltir. Rüzgâr: "Blowing from the West" GDC 2021 (https://gdcvault.com/play/1027350/Blowing-from-the-West-Simulating).
 - (c) three.js MIT ✅; yöntem ilhamıdır, varlık alınmaz (C.4).
 - (d) Ot yaprağı geometrisi kodla üretilir (0 indirme); 1 ot kartı dokusu (alfa) + 1 çiçek kartı (CC0, Poly Haven/ambientCG'de ❓ varlığı doğrulanmadı; yoksa kodla çizilir).
-- (e) Telefon: yakın çevrede ≈ 20–40 bin yaprak, 1–3 çizim çağrısı; üçgen bütçesinden ≈ 100–150 bin. Kamera çevresinde parçalara (chunk) bölünür.
+- (e) Telefon: yakın halkada ≈ 15–25 bin yaprak × 3–5 üçgen (≈ 75–100 bin üçgen); uzakta kart ya da zemin dokusu. Kamera çevresinde parçalara (chunk) bölünür; çizim çağrısı = parça sayısı × ot türü. Yaprak alfa-test, gölge atmaz, rengi zeminden örneklenir.
 - (f) yok (kod). (g) Sarı-Bel yüksek çayırı. (h) **mekân**.
 
 ### 5. Efekt dokuları
-- (a) **Kenney Particle Pack** (80 parça: duman, kıvılcım, iz, parıltı) ve **Kenney Smoke Particles**; kar tanesi ve toz gerekirse kodla (yumuşak nokta).
+- (a) **Kenney Particle Pack** (80 parça: duman, kıvılcım, iz, parıltı) (Kenney Smoke Particles ayrı paket ❓); kar tanesi ve toz gerekirse kodla (yumuşak nokta).
 - (b) Örnek: Tsushima efektleri doğaya bağlı (yaprak, toz, rüzgâr) ve kan yerine okunur vuruş parıltısı/toz kullanılabilir (PlayStation Blog "How stunning visual effects bring Ghost of Tsushima to life": https://blog.playstation.com/?p=345372 ❓ tam adres doğrulanmadı). Bizde vuruş = kısa beyaz-sarı kıvılcım + toz halkası + çok kısa zaman yavaşlatma (kan yok).
 - (c) Kenney CC0 ✅ (https://kenney.nl/assets/particle-pack: "License Creative Commons CC0"; https://kenney.nl/support).
 - (d) Duman 4, toz 3, kıvılcım 3, vuruş parıltısı 2, kar tanesi 1, yaprak 2, ateş/köz 2 ≈ 17 doku → tek doku atlasına (1024×1024) toplanır.
@@ -101,12 +101,12 @@ Aşağıdaki her başlık için: (a) en iyi 1–2 kaynak, (b) profesyonel ya da 
 - (b) Örnek: bağımsız oyunlar Sonniss paketlerini temel kütüphane olarak kullanır; birçok yıl paketi ticari kullanım + atıfsız (bedroomproducersblog.com/2026/03/16/sonniss-gdc-2026-bundle/).
 - (c) Sonniss: telifsiz, ticari kullanım serbest, atıf gerekmez; ama CC değil, kendi lisansı; ham haliyle yeniden dağıtılamaz, 2024'ten beri yapay zekâ eğitimi yasak ❓ (lisans sayfası https://sonniss.com/gdc-bundle-license doğrudan okunamadı). Freesound: ses başına lisans; **yalnız CC0 ve CC-BY** alınır, CC-BY-NC asla (https://freesound.org/help/faq/).
 - (d) Silah (kılıç vuruşu/çekme 10, mızrak 6, ok atma/isabet 8, kalkan 6), adım (çimen/taş/kar/çakıl × 6 = 24), at (nal 4 zemin, kişneme 4, soluma 3), rüzgâr (bozkır/dağ/tipi 6 döngü), kalabalık (savaş çığlığı, uğultu 6), ortam (kuş, nehir, ateş, yurt içi 10), arayüz 8 ≈ **110 parça**.
-- (e) Oyunda AAC/m4a (iPhone'da donanım çözer) ya da Opus ❓ (Safari Opus desteği sürüme bağlı); kısa sesler 96 kbps mono, döngüler 128 kbps; toplam oyun içi ≈ 15–25 MB. İndirme: Sonniss tek yıl ≈ 7,5 GB (2026 paketi, aynı kaynak) → yalnız gereken klasörler seçilmeli.
+- (e) Oyunda AAC/m4a (iPhone'da donanım çözer; Opus alınmaz); döngüler Web Audio AudioBuffer ile (AAC boşluğu tık yapar ❓ iPhone'da denenmeli); ilk dokunuşta AudioContext.resume(); kısa sesler 96 kbps mono, döngüler 128 kbps; toplam oyun içi ≈ 15–25 MB. İndirme: Sonniss tek yıl ≈ 7,5 GB (2026 paketi, aynı kaynak) → yalnız gereken klasörler seçilmeli.
 - (f) `sonniss.com` (+ indirme CDN'i ❓), `freesound.org` (API anahtarı ister ❓), `kenney.nl`.
 - (g) Dövüş ve adım sesleri ilk. (h) **ses**.
 
 ### 7. Müzik
-- (a) En iyi yol: **Kırgız müzisyene ısmarlama kayıt** (komuz, kıyak, temir komuz, dobulbaş, sıbızgı) + bunun üstüne düzenleme. İkinci yol: Freesound/Commons'ta CC0/CC-BY komuz kayıtları ❓ (aramada temiz lisanslı komuz kaydı bulunamadı).
+- (a) En iyi yol: **Kırgız müzisyene ısmarlama kayıt** (komuz, kıyak, temir/ooz komuz, dobulbaş, çoor, çopo çoor, kerney; yazımlar ❓ doğrulatılmalı) + çalgısız Manasçı ses katmanı + bunun üstüne düzenleme. İkinci yol: Freesound/Commons'ta CC0/CC-BY komuz kayıtları ❓ (aramada temiz lisanslı komuz kaydı bulunamadı).
 - (b) Örnek: Ghost of Tsushima müziği gerçek Japon çalgı icracılarıyla kaydedildi (shakuhachi, biwa; besteci Ilan Eshkeri ve Shigeru Umebayashi) ❓ kaynak bu kartta açılmadı. Yerel çalgı + gerçek icracı = sahicilik.
 - (c) Ismarlama kayıtta sözleşme: **tüm haklar ya da süresiz ticari lisans + App Store dağıtımı** yazılı olmalı. Yapay zekâ müzik üreticileri (Suno vb.) önerilmez: lisans ve eğitim verisi tartışmalı ❓, kültürel sahicilik zayıf.
 - (d) Ana tema 1, mekân döngüsü 5 (Talas, Altay, nehir, Sarı-Bel, Beejin), dövüş 2 (normal/patron), sinematik 4 kısa, menü 1 ≈ **13 parça**; ayrıca tek çalgı "kök" kayıtları (komuz motifleri) katman için.
@@ -115,7 +115,7 @@ Aşağıdaki her başlık için: (a) en iyi 1–2 kaynak, (b) profesyonel ya da 
 - Ana sayfaya soru: müzisyen bütçesi ve bulma yolu (Kırgızistan konservatuvarı, çevrim içi serbest çalışan) kullanıcı kararı.
 
 ### 8. Seslendirme / anlatıcı
-- (a) Yol 1 (en iyi): gerçek **akın** (Manasçı) ya da Kırgızca konuşan seslendirme sanatçısı; anlatıcı için destan okuma geleneği (manasçılık) sahicilik verir. Yol 2: **ElevenLabs** Kırgızca metinden sese (https://elevenlabs.io/text-to-speech/kirghiz; Kırgızca sesler listeleniyor) geçici ses (yer tutucu) için.
+- (a) Yol 1 (en iyi): gerçek **Manasçı** (destanı ezgili okuyan anlatıcı; akın ise komuz eşlikli doğaçlama şairdir, ayrı şey) ya da Kırgızca konuşan seslendirme sanatçısı; anlatıcı için destan okuma geleneği (manasçılık) sahicilik verir. Yol 2: **ElevenLabs** (yalnız yer tutucu, yayına girmez; Manasçı sesi yapay üretilmez) Kırgızca metinden sese (https://elevenlabs.io/text-to-speech/kirghiz; Kırgızca sesler listeleniyor) geçici ses (yer tutucu) için.
 - (b) Örnek: Tsushima'da Japonca seslendirme seçeneği gerçek oyuncularla; Hellblade kahraman seslerini oyuncuyla kaydetti ❓ bu kartta kaynak açılmadı.
 - (c) ElevenLabs ücretli planda ticari kullanım ❓ (lisans sayfası okunmadı; ücretsiz plan ticari değil olabilir); Kırgızca kalite ❓. Manasçı kaydında sözleşme şart.
 - (d) Anlatıcı satırları + karakter çığlık/efor sesleri (Manas, Almambet, düşmanlar ≈ 40 kısa ses).
@@ -198,3 +198,9 @@ Aşağıdaki her başlık için: (a) en iyi 1–2 kaynak, (b) profesyonel ya da 
 2. Müzik ve seslendirme için gerçek icracı bütçesi var mı?
 3. Seslendirme dili: Kırgızca + Türkçe altyazı mı, Türkçe mi?
 4. Sonniss lisans sayfası ve Copernicus DEM lisansı indirme öncesi birincil kaynaktan okunmalı (bu iş sayfasında açılamadı).
+
+### Uzman denetimi (A.6)
+- **teknik-sanatci: ONAY (şartlı).** Düzeltmeler işlendi: ot sayısı 15–25 bin yaprak, çağrı = parça × tür; Opus çıkarıldı, AAC döngü tıkı ve AudioContext.resume() eklendi; kaya sadeleştirme adımı; model boyu 160 MB'a eşitlendi. Kurulumda uygulanacak: ARM haritası ve alfa sprite için UASTC (ETC1S bantlanır) ❓ görsel denemeyle; iPhone'da KTX2 → ASTC 4×4, 1024² doku ≈ 1,3 MB GPU belleği (12 takım × 3 ≈ 48 MB, sığar; "oyunda 12 MB" indirme boyudur); `basis_transcoder.js/.wasm` Vite `public/` altına + `detectSupport(renderer)` (https://threejs.org/docs/#examples/en/loaders/KTX2Loader); recast için gömülü olmayan `@recast-navigation/wasm` seçilmeli, `wasm-compat` değil (https://github.com/isaac-mason/recast-navigation-js); sürümler kurulumda `npm view` + `tsc` ile yeniden denenmeli.
+- **sinematograf: ONAY.** Düzeltmeler işlendi: bulut dokusu çıkarıldı. Kurulumda uygulanacak: `PMREMGenerator.fromScene(sky)` yalnız saat değişiminde; Sky `fog=false`, `toneMappingExposure` ≈ 0,5'ten başla, sis rengi = ufuk rengi, güneş ışığı yönü = Sky güneşi; `scene.environment` şart, `environmentIntensity` 0,6–1,0 (kılıç/zırh kararmasın); efekt atlasında additive (kıvılcım) ve normal (duman) için iki materyal; vuruş: kıvılcım 0,08–0,15 sn, toz halkası ≈ 0,3 sn, vuruş duraksaması 40–70 ms; postprocessing yalnız bloom + renk, yarım çözünürlük (SSAO/DoF/hareket bulanıklığı yok); three'ye geçişte postprocessing `<0.188` kilidi unutulmasın.
+- **kultur-danismani: ONAY.** Düzeltmeler işlendi: "akın = Manasçı" yanlışı düzeltildi; çoor, çopo çoor, kerney ve çalgısız Manasçı katmanı eklendi; ElevenLabs yalnız yer tutucu. Kurulumda uygulanacak: kalabalık/çığlık sesleri kelimesiz, tanınabilir dil ya da halk içermez (B.2); ezan, dua, zikir, ilahi içeren ortam kayıtları ayıklanır (C.5); Sonniss ham dosyası herkese açık depoya **girmez**, lisans sayfası okunana kadar Sonniss "şartlı"; CC-BY sesler ve CC BY 2.0 görseller (Meshy girdisi olursa) `KREDILER.md`'ye; BY-SA görseller Meshy girdisi yapılmaz; yazı tipi alt kümesi `cyrillic-ext` içermeli (ң U+04A3, ү U+04AF, ө U+04E9), Alegreya'da bu harfler ❓ deneme satırıyla bakılmalı; yurt kafes çemberi güneş/ışınla birleşip bayrak amblemini andırmamalı (C.2).
+- Açık kalan: yurt, Talas ve komuz Commons görselleri bulunamadı (API hız sınırı); başlık 11'de ❓ olarak duruyor, indirme günü tamamlanmalı.
