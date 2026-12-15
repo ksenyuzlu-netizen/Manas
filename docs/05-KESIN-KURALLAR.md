@@ -56,7 +56,7 @@ Bir kural değişecekse yalnız kullanıcı değiştirir ve karar günlüğüne 
 6. Her yayından önce **deneme seti** çalışır (Manas vuruşları, düşman saldırısı, üç patron, Almambet, Kut, FPS); biri geçmezse yayın yapılmaz.
 7. Yayından sonra bir şey bozulursa önce bir önceki sürüme dönülür, sonra hata aranır.
 8. İş bitince sonuç karta yazılır, sayfa kapanır.
-9. Sayfa özetlenmeye bırakılmaz: iş bitince kapanır; özetleme başlarsa sayfa hemen devirle kapanır, yenisi açılır.
+9. İş sayfası özetlenmeye bırakılmaz: iş bitince kapanır; özetleme başlarsa devirle kapanır, yenisi açılır. Ana sayfa kalıcıdır (kullanıcı kararı, 2026-12-15): yalnız konuşma ve karar için kullanılır, ağır iş (kod okuma, deneme, üretim) iş sayfasına verilir; böylece kısa kalır ve kota az harcanır.
 10. Meshy kredisini yalnız model sayfası harcar; her üretimden önce kullanıcı onayı (A.4).
 11. Ortak bilgi yalnız üç yerde: bu dosya, `04-KARAR-GUNLUGU.md`, `YAPILACAKLAR.md`. Yeni bilgi belgesi açılmaz.
 12. **Devir:** sayfa kapanmadan önce sohbetteki her kullanıcı notu, yarım iş ve verilmemiş karar panoya yazılır, kullanıcıya gösterilir; kullanıcı onaylamadan sayfa kapanmaz. Yeni sayfa ilk iş panoyu okur ve kullanıcıya "şunları devraldım" der.
