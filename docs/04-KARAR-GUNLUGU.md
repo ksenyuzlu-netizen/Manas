@@ -90,6 +90,7 @@
 | 85 | 2026-12-15 | **Aşama 7 onay kapısı geçti:** kullanıcı iPhone'da dövüş, düşmanlar ve patronları denedi, çalışıyor; karakterler "fena değil"; ses denenmedi (Aşama 12). Not: düşmanlar "çok yapay", sonra çalışılacak. Sıradaki büyük iş Aşama 9 mekân planı (kullanıcı seçimi). |
 | 86 | 2026-12-15 | **9.1 mekân listesi onaylandı:** 5 bölüm, 18 parça (kültür danışmanı + savaş tasarımcısı). İlk kurulacak bölüm: 4 Sarı-Bel (dağ yolu + Malgun arenası; at gerekmez). Ayrıntı: docs/mekan/9.1-mekan-listesi.md. |
 | 87 | 2026-12-15 | **Sayfa düzeni (Kural F):** ana sayfa + sırayla tek iş sayfası (düşman davranışı, mekân, model, animasyon, sinematik, ses); iş kartı; yayını yalnız ana sayfa yapar; yayından önce deneme seti; devir kuralı (özetlemeye bırakılmaz). Sebep: uzun sohbet iki kez özetlendi, bilgi kaybı ve hata (kullanıcı). Kaynak: Claude Code resmi rehberi (bağlam dolunca başarım düşer; oturumlar arası yazılı devir). Kural bekçisi yerine kesin kurallar ve karar günlüğü elle tarandı (kullanıcı bu konuşmada uzman istemedi); A.6, A.9 ile çelişki giderildi. |
+| 88 | 2026-12-15 | **Bölümler ayrı (Kural F.13):** kodda her bölüm kendi klasöründe, ortak parçalar tek yerde; her bölüm ayrı iş kartı; bölüm başına kalıcı sayfa yok (çakışma ve kota). Kullanıcı seçti. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
