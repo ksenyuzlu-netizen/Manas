@@ -6,7 +6,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - 🔒 Aşama 7 onay kapısı geçti (#85). 9.1 mekân listesi onaylandı (#86). Sırada 9.2: Bölüm 4 Sarı-Bel kuşbakışı haritası (kullanıcının kotası cuma yenilenince). Aşama 8'in kalanları (kılıklar, Albarstı, 8.5 performans) yanında sürer.
 
 ## ⏭️ Sırada (Kural F, #87)
-0. ✅ Deneme seti (#89), ✅ yapım verileri listesi (Kart 02), ✅ ilk indirme (#90). Sırada: düşman davranışı kartı (yol bulma + "yapay" görünme). Bekleyen sorular (Aşama 12): müzisyen bütçesi, seslendirme dili. Kart 01b (sonra): deneme setine eksikler: Malgun aşama 1 kısayolsuz, kırmızı saldırıdan kaçınma, erken/geç savuşturmanın başarısızlığı, gözcü görüş konisi, kurt/kalkanlı saldırıya geçiş
+0. ✅ Deneme seti (#89), ✅ yapım verileri listesi (Kart 02), ✅ ilk indirme (#90). Düşman planı onaylandı (#91). Sırada Kart 05: U2a duvar çarpışması; sonra U1, U4, U3, U5. Bekleyen sorular (Aşama 12): müzisyen bütçesi, seslendirme dili. Kart 01b (sonra): deneme setine eksikler: Malgun aşama 1 kısayolsuz, kırmızı saldırıdan kaçınma, erken/geç savuşturmanın başarısızlığı, gözcü görüş konisi, kurt/kalkanlı saldırıya geçiş
 0b. Sonra iş sayfaları sırayla: düşman davranışı → mekân (Sarı-Bel) → model → animasyon → sinematik → ses → test ve yayın
 1. Aşama 9.2: Bölüm 4 Sarı-Bel haritası (dağ yolu + Malgun arenası); önce düşman yol bulma sorunu
 2. 8.3 Manas modeli oyunda: 15 hareket, aybalta elinde, çömelme ve sürünme. 

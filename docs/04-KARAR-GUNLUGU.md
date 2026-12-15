@@ -93,6 +93,7 @@
 | 88 | 2026-12-15 | **Bölümler ayrı (Kural F.13):** kodda her bölüm kendi klasöründe, ortak parçalar tek yerde; her bölüm ayrı iş kartı; bölüm başına kalıcı sayfa yok (çakışma ve kota). Kullanıcı seçti. |
 | 89 | 2026-12-15 | **Deneme seti (Kart 01, F.6):** `cd oyun && npm run deneme`, 10 madde (derleme, açılış, Manas, düşman grubu, okçu/tüfekçi, kurt/gözcü/kalkanlı, üç patron, Almambet, Kut, bütçe). İlk sürüm ana sayfa denetiminde RET (yuvarlanma makine hızına bağlıydı), düzeltildi; ana sayfada 2/2 tur 10/10. Testçi ve savaş tasarımcısı ONAY. E.3 (ekranda ≤6 düşman) deneme alanında yalnız ⚠ raporlanır, gerçek bölümlerde ölçülür. |
 | 90 | 2026-12-15 | **İlk indirme (Kart 03):** recast-navigation, three-mesh-bvh, gltf-transform; Sarı-Bel 4 doku takımı (WebP 1024), 1 HDRI, 4 kaya (≈7 MB, CC0, LISANSLAR.md). Teknik sanatçı ve sinematograf ONAY; deneme seti 10/10. Kenney sitesi indirmeyi reddetti (403): efektler kodla yapılacak (teknik karar). Oyuna bağlama ayrı kart. |
+| 91 | 2026-12-15 | **Düşman davranışı planı (Kart 04) onaylandı.** Sıra: U2a duvar çarpışması → U1 kişilik + eşzamansız saldırı → U4 tepkiler → U3 hareket doğallığı → U5 gizlenme → U2b navmesh (gerekirse). Kullanıcı zevk kararları: kaçan düşman YOK; kısa bağırışlar var; kurtlar koku ve rüzgârla fark eder; fark etme göstergesi "?" sonra "!"; yönlü vurulma klipleri alınır (kullanıcı: "ne lazımsa kredi harcayabilirsin"; yine her üretimden önce ne ve kaç kredi bildirilir, A.4). |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
