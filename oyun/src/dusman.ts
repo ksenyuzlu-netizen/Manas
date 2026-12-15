@@ -38,18 +38,50 @@ const ARA_MESAFE = 1.2; // m: yağmacılar birbirine bundan fazla yaklaşmaz
 const ALARM = 8; // m: biri fark edince bu yakınlıktakiler de fark eder
 
 /** 4.3: aynı anda en çok 2 düşman saldırır. Saldırmak isteyen hak alır, bitince geri verir. */
+/** Uzakçı (okçu, tüfekçi) bu kadar bekleyince sıranın önüne geçer: yakın dövüşçüler yeni hak alamaz (savaş tasarımcısı). */
+const UZAK_BEKLE_MAX = 3;
 export class SaldiriHakki {
   readonly sahipler = new Set<{ ad: string }>(); // yağmacı, kurt… (7.5'ten beri ortak)
+  /** Uzakçılar ortak havuzdan alır ama aynı anda en çok 1'i saldırır; sırada bekleyenin bekleme başlangıcı (sn). */
+  private uzakSahip: { ad: string } | null = null;
+  private bekleyen = new Map<{ ad: string }, number>();
   constructor(public enCok = 2) {} // 7.8: zorlukla değişir
-  iste(y: { ad: string }): boolean {
+  /** Uzun bekleyen uzakçı var mı (yakın dövüşçü yeni hak alamaz). */
+  private oncelikli(simdi: number): { ad: string } | null {
+    let en: { ad: string } | null = null, enT = Infinity;
+    for (const [y, t] of this.bekleyen) if (simdi - t >= UZAK_BEKLE_MAX && t < enT) { en = y; enT = t; }
+    return en;
+  }
+  iste(y: { ad: string }, uzakci = false): boolean {
     if (this.sahipler.has(y)) return true;
-    if (this.sahipler.size >= this.enCok) return false;
+    const simdi = performance.now() / 1000;
+    if (uzakci) {
+      if (!this.bekleyen.has(y)) this.bekleyen.set(y, simdi);
+      const once = this.oncelikli(simdi);
+      if (this.uzakSahip || this.sahipler.size >= this.enCok || (once && once !== y)) return false;
+      this.bekleyen.delete(y);
+      this.uzakSahip = y;
+      this.sahipler.add(y);
+      return true;
+    }
+    if (this.sahipler.size >= this.enCok || this.oncelikli(simdi)) return false;
     this.sahipler.add(y);
     return true;
   }
-  birak(y: { ad: string }): void { this.sahipler.delete(y); }
-  satir(): string { return `Saldırı hakkı: ${this.sahipler.size}/${this.enCok}${this.sahipler.size ? ' (' + [...this.sahipler].map((y) => y.ad).join(', ') + ')' : ''}`; }
+  /** Hak almadan sorar: yer var mı (yakın dövüşçü koşarken hak tutmasın). */
+  yerVar(y: { ad: string }): boolean {
+    return this.sahipler.has(y) || (this.sahipler.size < this.enCok && !this.oncelikli(performance.now() / 1000));
+  }
+  birak(y: { ad: string }): void {
+    this.sahipler.delete(y);
+    if (this.uzakSahip === y) this.uzakSahip = null;
+  }
+  /** Uzakçı sıradan çıkar (öldü, oyuncu uzaklaştı). */
+  siradanCik(y: { ad: string }): void { this.bekleyen.delete(y); }
+  satir(): string { return `Saldırı hakkı: ${this.sahipler.size}/${this.enCok}${this.sahipler.size ? ' (' + [...this.sahipler].map((y) => y.ad).join(', ') + ')' : ''}${this.bekleyen.size ? ' · sırada: ' + [...this.bekleyen.keys()].map((y) => y.ad).join(', ') : ''}`; }
 }
+
+const YAKLAS_HAK = 5;
 
 type Durum = 'bos' | 'farkEtti' | 'yaklas' | 'dolas' | 'bekle' | 'uyari' | 'savur' | 'toparlan' | 'sarsildi' | 'sendele' | 'olu';
 
@@ -312,9 +344,10 @@ export class Yagmaci implements Hedef {
         yuz(10);
         this.kolHedef(0.4, dt);
         if (this.savunma.can <= 0) { this.durumaGec('bos'); break; }
-        const hakli = this.hak.iste(this);
+        // Koşarken hak tutulmaz; oyuncuya 5 m'den yakınken alınır (uzakçılar aç kalmasın; savaş tasarımcısı).
+        const hakli = uzak < YAKLAS_HAK ? this.hak.iste(this) : this.hak.yerVar(this);
         const hedefMesafe = hakli ? SALDIRI_MESAFE : BEKLEME_MESAFE;
-        if (uzak > hedefMesafe) {
+        if (uzak > hedefMesafe + 0.1) { // pay: itişme yüzünden tam mesafeye inemeyen yağmacı "yaklaş"ta takılı kalıp hakkı tutuyordu
           const adim = Math.min(uzak - hedefMesafe, KOSMA * dt);
           this.tasi(k.x + (dx / uzak) * adim, k.z + (dz / uzak) * adim);
           this.ic.position.y = Math.abs(Math.sin(sn * 9)) * 0.05; // koşu sekmesi

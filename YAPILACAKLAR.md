@@ -8,7 +8,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 ## ⏭️ Sırada
 1. 🔒 Aşama 7 onay kapısı: iPhone denemesi (aşağıdaki liste; kullanıcı sonra deneyecek)
 2. 8.3 Manas modeli oyunda: 15 hareket, aybalta elinde, çömelme ve sürünme. 
-3. 8.4 Almambet, yağmacı, okçu, gözcü, tüfekçi, kurt sürüsü ve kalkanlı mızrakçı oyunda (yağmacı gövdesinden, #72; görsel denetçi #73). Patronlar (#79): **Malgun oyunda** (Meshy modeli, kodla gürz; ayrıntı 8.5), E.6 çakışmaları giderildi; **Kocacaş oyunda** (#81, bakiye 2197); patron kamerası oyunda (#80); **Albarstı oyunda** (#82); **Manas zinciri yenilendi** (#83, bakiye 2069). Sırada: kılıklar modeli (keçi, sarı köpek, çam). Ayrı iş: kamerayı kapatan düşman. Kullanıcı notu (2026-12-14): kurtlar "fena değil", sonra yeniden birlikte bakılacak
+3. 8.4 Almambet, yağmacı, okçu, gözcü, tüfekçi, kurt sürüsü ve kalkanlı mızrakçı oyunda (yağmacı gövdesinden, #72; görsel denetçi #73). Patronlar (#79): **Malgun oyunda** (Meshy modeli, kodla gürz; ayrıntı 8.5), E.6 çakışmaları giderildi; **Kocacaş oyunda** (#81, bakiye 2197); patron kamerası oyunda (#80); **Albarstı oyunda** (#82); **Manas zinciri yenilendi** (#83, bakiye 2069); **okçu ve tüfekçi artık saldırıyor** (#84). Sırada: kılıklar modeli (keçi, sarı köpek, çam). Ayrı iş: kamerayı kapatan düşman. Kullanıcı notu (2026-12-14): kurtlar "fena değil", sonra yeniden birlikte bakılacak
 
 ## 📱 iPhone'da denenecekler (Aşama 7 kapısı)
 - [ ] Zorluk (7.8): ilk açılışta seçim ekranı; panelde değiştirme

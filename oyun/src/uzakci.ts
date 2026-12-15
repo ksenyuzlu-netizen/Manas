@@ -24,7 +24,7 @@ const UNLEM_SURE = 0.6;
 const YAKIN = 8; // m: bundan yakınsa geri çekilir
 const UZAK = 14; // m: bundan uzaksa yaklaşır
 const HIZ = 2.4; // m/sn: oyuncudan yavaş (koşu 5,5)
-const OK_BEKLE = [1.6, 2.6]; // sn: oklar arası
+const OK_BEKLE = [2.2, 3.2]; // sn: oklar arası (savaş tasarımcısı: uyarıyla ~3–4 sn)
 const OK_ERIM = 30; // m: ok bu kadar gidince düşer
 const OK_CARPMA = 0.7; // m
 const NISAN = 1.6; // sn: tüfekte nişan süresi
@@ -196,6 +196,7 @@ export class Uzakci implements Hedef {
 
   sifirla(): void {
     this.hak.birak(this);
+    this.hak.siradanCik(this);
     this.can = CAN;
     this.denge = DENGE;
     this.durum = 'bos';
@@ -251,6 +252,7 @@ export class Uzakci implements Hedef {
 
   private durumaGec(d: Durum): void {
     if (d !== 'ger' && d !== 'nisan') this.hak.birak(this); // hak yalnız uyarı süresince tutulur
+    if (d !== 'konum') this.hak.siradanCik(this);
     if (d === 'sendele') this.savunma.metin('Sendeledi! Vuruş\'a dokun', '#f2c85b');
     this.durum = d;
     this.t = 0;
@@ -299,7 +301,10 @@ export class Uzakci implements Hedef {
         yuz(8);
         mesafeKoru();
         if (this.savunma.can <= 0) break;
-        if (this.t >= this.bekleSure && goruyor && uzak <= FARK_ETME + 4 && this.hak.iste(this)) this.durumaGec(this.tur === 'okcu' ? 'ger' : 'nisan');
+        // Ortak hak havuzu; uzakçı 3 sn bekleyince öncelik alır (yakın dövüşçüler onu aç bırakmasın).
+        if (this.t >= this.bekleSure && goruyor && uzak <= FARK_ETME + 4) {
+          if (this.hak.iste(this, true)) this.durumaGec(this.tur === 'okcu' ? 'ger' : 'nisan');
+        } else this.hak.siradanCik(this);
         break;
       case 'ger': {
         // Okçu yayını gerer: beyaz uyarı.
