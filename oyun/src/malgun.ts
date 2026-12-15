@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
+import { carpismaCoz, statikEngeller } from './carpisma';
+
+/** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
+const YARICAP_CARPISMA = 1.1;
 import { ayar } from './ayarlar';
 import type { Hedef, Savas } from './savas';
 import type { Savunma } from './savunma';
@@ -219,8 +223,13 @@ export class Malgun implements Hedef {
   }
 
   private tasi(x: number, z: number): void {
-    this.grup.position.x = this.carp.x = x;
-    this.grup.position.z = this.carp.z = z;
+    // Kart 05: duvar ve kayaların içine girmez, sürtünerek kayar.
+    const p = this.grup.position;
+    p.x = x;
+    p.z = z;
+    carpismaCoz(p, YARICAP_CARPISMA, statikEngeller);
+    this.carp.x = p.x;
+    this.carp.z = p.z;
   }
 
   private acik(): number {
