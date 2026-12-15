@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Kontrol, Tus } from './kontrol';
 import type { Carpisma } from './sahne';
+import { carpismaCoz } from './carpisma';
 import { ayar } from './ayarlar';
 import { Savas, type Hedef } from './savas';
 import { Savunma } from './savunma';
@@ -443,42 +444,9 @@ export class Oyuncu {
     else this.hiz.addScaledVector(fark, adim / uzun);
   }
 
-  /** Kapsülü engellerin dışına iter (yukarıdan bakış, daire-daire ve daire-kutu). */
+  /** Kapsülü engellerin dışına iter (ortak işlev, Kart 05; oyuncu düşmanların dairesine de çarpar). */
   private carpismaCoz(): void {
-    const p = this.govde.position;
-    for (let tur = 0; tur < 2; tur++) {
-      for (const c of this.carpismalar) {
-        if (c.tur === 'daire') {
-          const dx = p.x - c.x;
-          const dz = p.z - c.z;
-          const d = Math.hypot(dx, dz);
-          const en = c.r + GOVDE_YARICAP;
-          if (d >= en) continue;
-          if (d < 1e-6) { p.x = c.x + en; continue; }
-          p.x = c.x + (dx / d) * en;
-          p.z = c.z + (dz / d) * en;
-        } else {
-          const yx = THREE.MathUtils.clamp(p.x, c.x1, c.x2);
-          const yz = THREE.MathUtils.clamp(p.z, c.z1, c.z2);
-          const dx = p.x - yx;
-          const dz = p.z - yz;
-          const d = Math.hypot(dx, dz);
-          if (d >= GOVDE_YARICAP) continue;
-          if (d > 1e-6) {
-            p.x = yx + (dx / d) * GOVDE_YARICAP;
-            p.z = yz + (dz / d) * GOVDE_YARICAP;
-          } else {
-            // Kutunun içinde: en yakın kenardan çık.
-            const secenek = [
-              [c.x1 - GOVDE_YARICAP - p.x, 0], [c.x2 + GOVDE_YARICAP - p.x, 0],
-              [0, c.z1 - GOVDE_YARICAP - p.z], [0, c.z2 + GOVDE_YARICAP - p.z],
-            ].sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]))[0];
-            p.x += secenek[0];
-            p.z += secenek[1];
-          }
-        }
-      }
-    }
+    carpismaCoz(this.govde.position, GOVDE_YARICAP, this.carpismalar);
   }
 
   private kameraGuncelle(dt: number): void {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { statikEngeller } from './carpisma';
 
 // Deneme sahnesi: Talas paleti (Karar #35). Gerçek modeller Aşama 8'de gelecek.
 export const RENK = {
@@ -143,5 +144,8 @@ export function sahneKur(): Sahne {
     scene.add(ot);
   }
 
+  // Kart 05: buraya dek eklenenler sabittir (yurt, duvarlar, kayalar); düşmanlar yalnız bunlara çarpar.
+  statikEngeller.length = 0;
+  statikEngeller.push(...carpismalar);
   return { scene, manas, engeller, carpismalar, otlar, gunes };
 }

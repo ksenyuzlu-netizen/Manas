@@ -450,6 +450,38 @@ async function golgeKapat() {
   console.log(`   (deneme kare hızı, gölgesiz: ${fps.toFixed(1)} kare/sn)`);
 }
 
+// ---------------------------------------------------------------- 11. Duvar çarpışması (Kart 05, U2a)
+async function duvarCarpismasi() {
+  // Uzun duvar (6, -2): x 5,7..6,3, z -6..2. Oyuncu duvarın doğusunda; kalkanlı ve bir yağmacı batısında,
+  // 4 oyun sn boyunca her kare duvara doğru itilir (itme 6 m/sn) ve oyuncuya yürümek ister. İçine girmemeli, geçmemeli.
+  const notlar = [];
+  for (const [ad, liste, r] of [['kalkanlı', 'kalkanlilar', 0.4], ['yağmacı', 'yagmacilar', 0.3]]) {
+    await temiz();
+    await konum(8.5, -2, -Math.PI / 2);
+    await ev(({ liste }) => {
+      const o = window.oyun; const d = window.__d; const y = o[liste][0];
+      y.tasi(4.6, -2); y.durumaGec('farkEtti');
+      d.duvarIc = 0; d.duvarGecti = false; d.duvarIzle = true;
+      const f = () => {
+        if (!d.duvarIzle) return;
+        y.itme.set(6, 0, 0);
+        const k = y.konum;
+        const yx = Math.min(Math.max(k.x, 5.7), 6.3), yz = Math.min(Math.max(k.z, -6), 2);
+        d.duvarIc = Math.max(d.duvarIc, d.duvarR - Math.hypot(k.x - yx, k.z - yz));
+        if (k.x > 6.3) d.duvarGecti = true;
+        requestAnimationFrame(f);
+      };
+      d.duvarR = liste === 'kalkanlilar' ? 0.4 : 0.3;
+      requestAnimationFrame(f);
+    }, { liste });
+    await sn(4);
+    const s = await ev(() => { const d = window.__d; d.duvarIzle = false; return { ic: d.duvarIc, gecti: d.duvarGecti }; });
+    if (s.ic > 0.02 || s.gecti) notlar.push(`${ad}: duvara ${Math.max(0, s.ic).toFixed(2)} m girdi${s.gecti ? ', öbür yana geçti' : ''}`);
+    else notlar.push(`${ad} dışarıda (r ${r})`);
+  }
+  yaz(11, 'Duvar çarpışması (Kart 05: kalkanlı ve yağmacı duvara itilince içine girmez)', !notlar.some((n) => n.includes('girdi')), notlar.join(' · '));
+}
+
 // ---------------------------------------------------------------- ana akış
 let sunucu, tarayici;
 try {
@@ -470,12 +502,12 @@ try {
   p.on('pageerror', (e) => hatalar.push(String(e)));
   if (await acilis()) {
     // Bütçe önce, gölgeler açıkken ölçülür; sonra gölgeler kapanır (bkz. golgeKapat).
-    for (const [no, ad, f] of [[10, 'Bütçe', butce], [0, '', golgeKapat], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut]]) {
+    for (const [no, ad, f] of [[10, 'Bütçe', butce], [0, '', golgeKapat], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi]]) {
       if (SADECE && no && !SADECE.includes(no)) continue;
       try { await f(); } catch (e) { yaz(no, ad, false, `deneme çöktü: ${String(e.message ?? e).split('\n')[0]}`); }
     }
     if (hatalar.length) yaz(2, 'Açılış: deneme boyunca konsol hatası', false, hatalar.slice(0, 3).join(' | '));
-  } else for (let no = 3; no <= 10; no++) yaz(no, 'denenemedi (açılış düştü)', false);
+  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11]) yaz(no, 'denenemedi (açılış düştü)', false);
 } catch (e) {
   yaz(0, 'Deneme seti kurulamadı', false, String(e.message ?? e));
 } finally {

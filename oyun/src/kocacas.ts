@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
+import { carpismaCoz, statikEngeller } from './carpisma';
+
+/** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
+const YARICAP_CARPISMA = 0.35;
 import type { Hedef, Savas } from './savas';
 import type { Savunma } from './savunma';
 import { yildiz } from './kurt';
@@ -108,6 +112,7 @@ export class Kocacas implements Hedef {
       engeller.push(m);
       const c: Carpisma = { tur: 'kutu', x1: x - en / 2, x2: x + en / 2, z1: z - boy / 2, z2: z + boy / 2 };
       carpismalar.push(c);
+      statikEngeller.push(c); // Kart 05: sur ve siperler sabit engel (yıkılan siper -9999'a taşınır)
       return [m, c];
     };
     kutu(25, 41, 30, 1.2, 4.2, kerpic); // sur
@@ -281,8 +286,13 @@ export class Kocacas implements Hedef {
   }
 
   private tasi(x: number, z: number): void {
-    this.grup.position.x = this.carp.x = x;
-    this.grup.position.z = this.carp.z = z;
+    // Kart 05: duvar ve kayaların içine girmez, sürtünerek kayar.
+    const p = this.grup.position;
+    p.x = x;
+    p.z = z;
+    carpismaCoz(p, YARICAP_CARPISMA, statikEngeller);
+    this.carp.x = p.x;
+    this.carp.z = p.z;
   }
 
   vurul(yon: THREE.Vector2, guc: number, hasar: number): void | 'kalkan' {
@@ -308,9 +318,7 @@ export class Kocacas implements Hedef {
     if (this.durum !== 'sendele') {
       this.durumaGec('yakin');
       this.bekleSure = 0.6;
-      this.grup.position.x += yon.x * 0.3 * guc;
-      this.grup.position.z += yon.y * 0.3 * guc;
-      this.carp.x = this.grup.position.x; this.carp.z = this.grup.position.z;
+      this.tasi(this.grup.position.x + yon.x * 0.3 * guc, this.grup.position.z + yon.y * 0.3 * guc);
     }
   }
 
