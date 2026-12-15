@@ -207,13 +207,18 @@ async function manas() {
   if (!agir) notlar.push('ağır vuruş başlamadı');
 
   // d) Yuvarlanma: Kaçın'a çift dokunuş.
-  await ev(() => { window.__d.yuvarlandi = false; });
-  // Çift dokunuş, 150 ms arayla (aynı karede iki dokunuş tek sayılır: kontrol.ts tuş başına tek kayıt).
-  const ilk = dokun('.tus-kacin'); // yanıtı beklenmez (sayfa kare çizene dek gecikir)
-  await uyu(120);
-  await Promise.all([ilk, dokun('.tus-kacin')]);
-  await sn(0.8);
-  const yuv = await ev(() => window.__d.yuvarlandi);
+  // İkinci dokunuş, ilki oyuna ulaşınca (kaçınma başladı) hemen gönderilir: ayrı karede ve 0,3 sn çift dokunma aralığında.
+  // Yavaş taklitte iki dokunuş aynı kareye düşerse tek sayılır (kontrol.ts tuş başına tek kayıt); en çok 3 deneme.
+  let yuv = false;
+  for (let i = 0; i < 3 && !yuv; i++) {
+    await ev(() => { window.__d.yuvarlandi = false; });
+    await dokun('.tus-kacin');
+    await bekle('o.kacinSure > 0', null, 1);
+    await dokun('.tus-kacin');
+    await sn(0.8);
+    yuv = await ev(() => window.__d.yuvarlandi);
+    if (!yuv) await sn(0.6);
+  }
   if (!yuv) notlar.push('yuvarlanma olmadı');
 
   // e) Savuşturma: saldıran kuklanın (-5, 6.5) beyaz uyarısına.
