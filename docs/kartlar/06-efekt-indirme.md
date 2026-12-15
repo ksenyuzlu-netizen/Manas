@@ -1,5 +1,5 @@
 # Kart 06: Gerçekçi efekt kareleri (Unity Labs, CC0)
-Durum: açık (Kart 05 bitince başlar, F.3)
+Durum: bitti
 Dal: claude/is-efekt-indirme   (yayın dalına dokunulmaz, F.2)
 Dayanak: Kenney indirilemedi (Kart 03) ve tarzı çizgi film; kullanıcı 2026-12-15: "Unity Labs + kodla". Lisans: Unity'nin kendi sayfası "we release some of these sequences under CC0 license" (https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks, ana sayfa 2026-12-15'te okudu ✅). Ağ izni: unity3d.com, unity.com, labs.unity.com.
 
@@ -61,3 +61,24 @@ Liste (Unity sayfasından):
 - [ ] Dal `claude/is-efekt-indirme`; ana sayfaya send_message ile 5 satırlık özet
 
 ## Sonuç (iş sayfası doldurur)
+
+**Seçilen 7 efekt** (`oyun/public/efektler/`, WebP q85, düz alfa, ışıklı RGB; sıra sol üstten sağa, satır satır). Toplam ≈1,7 MB.
+| Dosya | Kaynak (Unity Labs) | Düzen | Boyut | Kullanım |
+|---|---|---|---|---|
+| toz-patlamasi_5x5.webp | Explosion01-light-nofire | 5×5 (25 kare) | 1024² | vuruş/yuvarlanma/at tozu, barut patlaması |
+| toz-bulutu_8x8.webp | Cloud01 | 8×8 (64) | 1024² | toz bulutu (döngü) |
+| sis-bulutu_8x8.webp | Cloud02 | 8×8 (64) | 1024² | sis/bulut parçası (toz-bulutu'na çok benzer, yedek) |
+| ince-duman_8x8.webp | WispySmoke01 | 8×8 (64) | 1024² | barut dumanı, ince duman |
+| duman-sutunu_20x4.webp | CandleSmoke01 | 20×4 (80) | 1024×512 | kamp ateşi duman sütunu (gece) |
+| kucuk-alev_15x4.webp | SmallFlame01 | **15×4 (60)** | 1024×512 | meşale. Unity adı "16x4" diyor; alfa boşluk çözümlemesi ve kare görüntüsü gerçek düzenin 15×4 olduğunu gösterdi |
+| alev_16x4.webp | Flame02 | 16×4 (64) | 1024×512 | kamp ateşi |
+Önizleme: `docs/kartlar/06-gorseller/onizleme.jpg` (kum ve gece zemini). LISANSLAR.md'ye 7 satır yazıldı. Ham EXR/TGA depoya girmedi. Patlama (FireBall/Explosion) alınmadı.
+
+**Uzman kararları**
+- sinematograf: KOŞULLU ONAY. Alevler additive, şiddet ×1,2–1,5. Gri dumanlar kumda "kirli duman" okunur: toz için renk çarpanı ≈#C9A56E, opaklık 0,55–0,7 (ilk koyu karelerde gri ile %50 karışım); barut dumanı gri kalır (ya da #B8AFA0). duman-sutunu gündüz kumda neredeyse görünmez: gece/Altay ya da 2× ölçek. Doğrulanmadı: oyun kamerasında (874×402) okunurluk.
+- teknik-sanatci: KOŞULLU ONAY. 512'ye inmek gerekmez (≈22 MB açık doku, hepsi birden yüklenmez, sahneye göre yükle/dispose). generateMipmaps=false + LinearFilter (tam sayı olmayan kare genişlikleri: 204,8 / ≈68,3 / 51,2); UV'yi 0,5 texel içeri çek. Duman normal, alev additive karışım; depthWrite=false; SRGBColorSpace. Efekt başına tek InstancedMesh, aynı anda 10–20 sprite, 60 FPS telefonda ölçülmeli.
+
+`npm run deneme`: 11/11 geçti.
+
+**Ana sayfaya soru**: sis-bulutu çıkarılsın mı (sinematograf: toz-bulutu'yla neredeyse aynı)? Koşullar efekt kodu kartına taşınmalı.
+
