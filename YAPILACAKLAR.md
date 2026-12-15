@@ -3,10 +3,10 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- 🔒 Aşama 7 onay kapısı geçti (#85). Sırada Aşama 9: mekân planı (9.1 hikâyeye göre mekân listesi). Aşama 8'in kalanları (kılıklar, Albarstı, 8.5 performans) yanında sürer.
+- 🔒 Aşama 7 onay kapısı geçti (#85). 9.1 mekân listesi onaylandı (#86). Sırada 9.2: Bölüm 4 Sarı-Bel kuşbakışı haritası (kullanıcının kotası cuma yenilenince). Aşama 8'in kalanları (kılıklar, Albarstı, 8.5 performans) yanında sürer.
 
 ## ⏭️ Sırada
-1. Aşama 9.1: hikâyeye göre mekân listesi (kredi harcamaz)
+1. Aşama 9.2: Bölüm 4 Sarı-Bel haritası (dağ yolu + Malgun arenası); önce düşman yol bulma sorunu
 2. 8.3 Manas modeli oyunda: 15 hareket, aybalta elinde, çömelme ve sürünme. 
 3. 8.4 Almambet, yağmacı, okçu, gözcü, tüfekçi, kurt sürüsü ve kalkanlı mızrakçı oyunda (yağmacı gövdesinden, #72; görsel denetçi #73). Patronlar (#79): **Malgun oyunda** (Meshy modeli, kodla gürz; ayrıntı 8.5), E.6 çakışmaları giderildi; **Kocacaş oyunda** (#81, bakiye 2197); patron kamerası oyunda (#80); **Albarstı oyunda** (#82); **Manas zinciri yenilendi** (#83, bakiye 2069); **okçu ve tüfekçi artık saldırıyor** (#84). Sırada: kılıklar modeli (keçi, sarı köpek, çam). Ayrı iş: kamerayı kapatan düşman. Kullanıcı notu (2026-12-14): kurtlar "fena değil", sonra yeniden birlikte bakılacak. Kullanıcı notu (2026-12-15): Albarstı (karlı alan patronu) "hiç güzel olmamış"; neyin kötü olduğu henüz belli değil, sonra birlikte bakılacak (kılıklara geçmeden önce sorulmalı)
 

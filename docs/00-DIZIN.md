@@ -46,3 +46,4 @@ Bütün belgeleri okuma. Soruna bak, yalnız o dosyayı (ve gerekirse "Kısa öz
 Yeni belge eklenince bu dizine bir satır eklenir.
 
 ## Denetim raporları (`docs/denetim/`): 2026-12-13 Aşama 7 kapısı öncesi
+- `docs/mekan/`: Aşama 9 mekân planı (9.1 liste)
