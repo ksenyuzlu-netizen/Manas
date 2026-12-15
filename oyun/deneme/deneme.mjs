@@ -1,0 +1,435 @@
+// Kökcal deneme seti (Kart 01, Kural F.6): tek komutla oyundaki her sistemi dener.
+// Kullanım: cd oyun && npm run deneme      (bir madde düşerse çıkış kodu 1)
+// Yöntem: kendi geliştirme sunucusunu açar; Playwright, swiftshader, 874×402, dokunmatik taklit (tap / CDP dokunuş).
+// Rastgelelik: Math.random sabit tohumla (mulberry32) değiştirilir; süreler OYUN saniyesiyle (kare dt toplamı) ölçülür.
+import { spawn, execSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const OYUN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PORT = Number(process.env.DENEME_PORT ?? 5199);
+const ADRES = `http://localhost:${PORT}/`;
+const TOHUM = 20261215;
+const BUTCE = { cagri: 1000, ucgen: 750_000 }; // Kural E.1
+const UYARI_SURE = 0.7; // dengeli zorluk (zorluk.ts)
+const basla = Date.now();
+// Geliştirirken yalnız bazı maddeler: DENEME_SADECE=3,7 npm run deneme
+const SADECE = process.env.DENEME_SADECE ? process.env.DENEME_SADECE.split(',').map(Number) : null;
+const sonuclar = []; // { no, ad, gecti, not }
+
+function yaz(no, ad, gecti, not = '') {
+  sonuclar.push({ no, ad, gecti, not });
+  console.log(`${gecti ? '✅' : '❌'} ${no}. ${ad}${not ? ' · ' + not : ''}`);
+}
+const uyu = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------------------------------------------------------------- 1. Derleme
+function derleme() {
+  try {
+    execSync('npx tsc --noEmit', { cwd: OYUN, stdio: 'pipe' });
+    execSync('npx vite build', { cwd: OYUN, stdio: 'pipe' });
+    const klasor = path.join(OYUN, 'dist', 'assets');
+    let say = 0;
+    for (const f of readdirSync(klasor)) if (f.endsWith('.js')) say += (readFileSync(path.join(klasor, f), 'utf8').match(/window\.oyun/g) ?? []).length;
+    yaz(1, 'Derleme (tsc + vite build, üretimde window.oyun yok)', say === 0, say ? `üretim derlemesinde ${say} kez window.oyun var` : '');
+  } catch (e) {
+    yaz(1, 'Derleme (tsc + vite build, üretimde window.oyun yok)', false, `derleme hatası: ${String(e.stdout ?? e).split('\n').find((l) => l.trim()) ?? e}`);
+  }
+}
+
+// ---------------------------------------------------------------- sunucu
+async function sunucuAc() {
+  const s = spawn(process.execPath, [path.join(OYUN, 'node_modules', 'vite', 'bin', 'vite.js'), '--port', String(PORT), '--strictPort'], { cwd: OYUN, stdio: 'pipe', detached: true });
+  await new Promise((tamam, red) => {
+    const zaman = setTimeout(() => red(new Error('geliştirme sunucusu 30 sn içinde açılmadı')), 30000);
+    s.stdout.on('data', (d) => { if (String(d).includes(String(PORT))) { clearTimeout(zaman); tamam(); } });
+    s.on('exit', (k) => red(new Error(`geliştirme sunucusu kapandı (${k})`)));
+  });
+  return s;
+}
+function sunucuKapat(s) { try { process.kill(-s.pid, 'SIGTERM'); } catch { /* zaten kapalı */ } }
+
+// ---------------------------------------------------------------- sayfa yardımcıları
+let p, cdp;
+const hatalar = [];
+const ev = (f, a) => p.evaluate(f, a);
+/** Oyun saniyesiyle koşul bekler (in-page izleyicinin saati). */
+async function bekle(kosul, arg, oyunSn, gercekMs = oyunSn * 4000 + 5000) {
+  try {
+    await p.waitForFunction(({ k, a, sn }) => {
+      const d = window.__d;
+      if (d.__bekleBas === undefined) d.__bekleBas = d.saat;
+      if (new Function('o', 'd', 'a', `return (${k})`)(window.oyun, d, a)) { d.__bekleBas = undefined; return true; }
+      if (d.saat - d.__bekleBas > sn) { d.__bekleBas = undefined; throw new Error('süre doldu'); }
+      return false;
+    }, { k: kosul, a: arg, sn: oyunSn }, { polling: 'raf', timeout: gercekMs });
+    return true;
+  } catch {
+    await ev(() => { window.__d.__bekleBas = undefined; });
+    return false;
+  }
+}
+const sn = (oyunSn) => bekle('false', null, oyunSn); // yalnız bekler (hep "süre doldu")
+/** Hızlı dokunuş (CDP dokunmatik olayı): Playwright tap'i önce iki kare bekler, yavaş taklitte çift dokunuş ve savuşturma geç kalır. */
+const kutular = new Map();
+async function dokun(secici) {
+  let k = kutular.get(secici);
+  if (!k) { k = await p.locator(secici).boundingBox(); if (secici.startsWith('.tus-')) kutular.set(secici, k); }
+  const x = k.x + k.width / 2, y = k.y + k.height / 2;
+  // İki olay beklemeden art arda gönderilir; tarayıcı geliş anında damgalar. (Birincinin yanıtı beklenirse sayfa bir kare
+  // çizene dek gecikiyor, damgalar ~200 ms ayrılıp kısa dokunuş "ağır vuruş" sayılıyordu. Elle damga ise saat kaymalı.)
+  await Promise.all([
+    cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 3 }] }),
+    cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+  ]);
+}
+/** Basılı tut (CDP dokunuşu): ağır vuruş, Güç. */
+async function basiliTut(secici, ms) {
+  const k = await p.locator(secici).boundingBox();
+  const x = k.x + k.width / 2, y = k.y + k.height / 2;
+  void cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 7 }] });
+  await uyu(ms);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+/** Gösterge panelindeki bir düğme (main.ts panel eylemleri). */
+async function panel(yazi) {
+  if (await ev(() => document.getElementById('panel').hidden)) await dokun('#bilgi');
+  await p.locator('#panel button', { hasText: yazi }).first().tap();
+  await dokun('#bilgi');
+}
+/** Temiz başlangıç: Yeni oyundaki gibi, düşmanlar başta; saldıran kukla kapalı, can korunur. */
+async function temiz(kukla = false) {
+  await ev((k) => { const o = window.oyun; o.yenidenBasla(); o.savunma.acik = k; o.savas.hedef = null; window.__d.koru = true; }, kukla);
+  await sn(0.3);
+}
+const konum = (x, z, yon = 0) => ev(({ x, z, yon }) => window.oyun.konumKoy({ x, z, yon }), { x, z, yon });
+
+// ---------------------------------------------------------------- izleyici (her kare)
+function izleyiciKur() {
+  return ev(() => {
+    const o = window.oyun;
+    const d = (window.__d = { saat: 0, koru: true, enCokSaldiran: 0, enCokHak: 0, enCokCagri: 0, enCokUcgen: 0, adimlar: [], turler: [], yuvarlandi: false, yagmaciSavurdu: false, kutEnCok: 0, sonAn: performance.now() });
+    const yakinlar = () => [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar];
+    const f = () => {
+      const simdi = performance.now();
+      d.saat += Math.min((simdi - d.sonAn) / 1000, 0.1); // oyunun dt'si gibi (main.ts)
+      d.sonAn = simdi;
+      if (d.koru && o.savunma.can < 60) o.savunma.yenile();
+      const saldiran = yakinlar().filter((y) => y.durum === 'uyari' || y.durum === 'savur' || y.durum === 'atil' || y.durum === 'saldir').length;
+      d.enCokSaldiran = Math.max(d.enCokSaldiran, saldiran);
+      d.enCokHak = Math.max(d.enCokHak, o.hak.sahipler.size);
+      if (o.yagmacilar.some((y) => y.durum === 'savur')) d.yagmaciSavurdu = true;
+      const s = o.savas.saldiriDurumu;
+      const iz = s ? `${s.tur}${s.adim}` : null;
+      if (iz !== d.sonIz) { if (s) { d.adimlar.push(s.adim); d.turler.push(s.tur); } d.sonIz = iz; }
+      if (o.yuvarlaniyor && o.kacinSure > 0) d.yuvarlandi = true;
+      const r = window.cizer.info.render;
+      d.enCokCagri = Math.max(d.enCokCagri, r.calls);
+      d.enCokUcgen = Math.max(d.enCokUcgen, r.triangles);
+      d.kutEnCok = Math.max(d.kutEnCok, o.savas.kut);
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+}
+
+/** Beyaz uyarıyı savuştur: darbeden bir kare önce dokun. durumIfadesi: {durum,t,kirmizi,sure} döndüren ifade. */
+async function savusturDene(ifade, deneme, oyunSn) {
+  for (let i = 0; i < deneme; i++) {
+    // Darbe bir sonraki karede: t + kare >= süre (kare ~ en çok 0,1 oyun sn).
+    const geldi = await bekle(`(() => { const s = ${ifade}; return s.durum === 'uyari' && !s.kirmizi && s.sure - s.t <= 0.2; })()`, null, oyunSn);
+    if (!geldi) { if (process.env.DENEME_AYRINTI) console.log('  savuşturma: uyarı gelmedi'); return false; }
+    await dokun('.tus-savustur');
+    await sn(0.4);
+    if (process.env.DENEME_AYRINTI) console.log('  savuşturma:', await ev(() => window.oyun.savunma.son));
+    if (await ev(() => window.oyun.savunma.sayac['savuşturdun'] > window.__d.savBas)) return true;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------- 2. Açılış
+async function acilis() {
+  const t0 = Date.now();
+  await p.goto(ADRES);
+  const hazir = await p.waitForFunction(() => window.oyun?.model?.hazir === true, null, { timeout: 120000 }).then(() => true, () => false);
+  const bilgi = hazir ? await ev(() => ({ klip: window.oyun.model.eylem.size, adlar: [...window.oyun.model.eylem.keys()] })) : { klip: 0 };
+  // Yazılımsal çizimde kare ~175 ms, dokunuş oyuna 250–500 ms geç ulaşıyor; oyunun gerçek saatle eskiyen pencereleri
+  // (0,2 sn tampon, 0,25 sn savuşturma) kaçıyor. Çizim çözünürlüğü yarıya iner (tuval yine 874×402; çağrı/üçgen sayısı değişmez).
+  if (hazir) await ev(() => window.cizer.setPixelRatio(0.5));
+  await izleyiciKur().catch(() => {});
+  // Kare süresini izleyiciye ekle (savuşturma zamanlaması için).
+  await ev(() => { const d = window.__d; let son = performance.now(); const f = () => { const s = performance.now(); d.kare = Math.min((s - son) / 1000, 0.1); son = s; requestAnimationFrame(f); }; requestAnimationFrame(f); }).catch(() => {});
+  await uyu(1500);
+  const ok = hazir && bilgi.klip === 15 && hatalar.length === 0;
+  yaz(2, 'Açılış (hatasız yükleme, Manas modeli ve 15 klip)', ok,
+    !hazir ? 'Manas modeli 120 sn içinde yüklenmedi' : bilgi.klip !== 15 ? `klip sayısı ${bilgi.klip}/15` : hatalar.length ? `konsol hatası: ${hatalar[0]}` : `${((Date.now() - t0) / 1000).toFixed(1)} sn`);
+  return hazir;
+}
+
+// ---------------------------------------------------------------- 3. Manas
+async function manas() {
+  const notlar = [];
+  // a) Hafif zincir: kukla 1'in (0, 7) önünde üç dokunuş; 1-2-3 sırayla.
+  await temiz();
+  await konum(0, 5.6, 0);
+  await ev(() => { const d = window.__d; d.adimlar = []; d.turler = []; window.__isabet0 = window.oyun.savas.isabet; });
+  for (let i = 1; i <= 3; i++) {
+    await dokun('.tus-vurus');
+    // Sonraki dokunuş iptal anından hemen önce (tampon gerçek saniyeyle eskir; yavaş taklitte erken basış düşer).
+    await bekle(`(() => { const s = o.savas.saldiri; return s && s.tur === 'hafif' && s.adim === ${i} && s.t >= s.z.vurus && s.t + (d.kare ?? 0.1) >= s.z.iptal; })()`, null, 3);
+  }
+  await sn(1.2);
+  const z = await ev(() => ({ adim: window.__d.adimlar.join('-'), isabet: window.oyun.savas.isabet - window.__isabet0 }));
+  const zincirOk = z.adim === '1-2-3' && z.isabet >= 3;
+  if (!zincirOk) notlar.push(`zincir ${z.adim || 'yok'}, isabet ${z.isabet}`);
+
+  // b) Bir düşmana hasar: yağmacı 1 (-11, 2) önünde hafif vuruş.
+  await temiz();
+  await konum(-9.4, 2, -Math.PI / 2);
+  await ev(() => { const o = window.oyun; o.savas.hedef = o.yagmacilar[0]; window.__can0 = o.yagmacilar[0].can; });
+  await dokun('.tus-vurus');
+  await sn(1.2);
+  const hasar = await ev(() => window.__can0 - window.oyun.yagmacilar[0].can);
+  if (!(hasar > 0)) notlar.push('yağmacıya hasar yok');
+
+  // c) Ağır vuruş: Vuruş'a 450 ms basılı tut.
+  await temiz();
+  await konum(0, 5.6, 0);
+  await ev(() => { window.__d.turler = []; });
+  await basiliTut('.tus-vurus', 450);
+  await sn(1.5);
+  const agir = await ev(() => window.__d.turler.includes('agir'));
+  if (!agir) notlar.push('ağır vuruş başlamadı');
+
+  // d) Yuvarlanma: Kaçın'a çift dokunuş.
+  await ev(() => { window.__d.yuvarlandi = false; });
+  // Çift dokunuş, 150 ms arayla (aynı karede iki dokunuş tek sayılır: kontrol.ts tuş başına tek kayıt).
+  const ilk = dokun('.tus-kacin'); // yanıtı beklenmez (sayfa kare çizene dek gecikir)
+  await uyu(120);
+  await Promise.all([ilk, dokun('.tus-kacin')]);
+  await sn(0.8);
+  const yuv = await ev(() => window.__d.yuvarlandi);
+  if (!yuv) notlar.push('yuvarlanma olmadı');
+
+  // e) Savuşturma: saldıran kuklanın (-5, 6.5) beyaz uyarısına.
+  // Oyuncu kuklanın evinin (-5, 6.5) doğusunda: yağmacılar (x ≈ -11) fark etme menzili (10 m) dışında kalır.
+  await temiz(true);
+  // Deneme kısayolu: yakındaki yağmacı ve kurtlar kendi vurul() yoluyla düşürülür; kuklanın saldırısına karışmasınlar.
+  await ev(() => { const o = window.oyun; for (const y of o.yagmacilar.slice(0, 3)) y.vurul({ x: 0, y: 1 }, 1, 9999, 0); for (const k of o.suru.kurtlar) k.vurul({ x: 0, y: 1 }, 1, 9999, 0); });
+  await konum(-1.6, 7.6, -Math.PI / 2);
+  await ev(() => { window.__d.savBas = window.oyun.savunma.sayac['savuşturdun']; });
+  const sav = await savusturDene(`{ durum: o.savunma.durum, t: o.savunma.t, kirmizi: o.savunma.kirmizi, sure: ${UYARI_SURE} }`, 8, 40);
+  if (!sav) notlar.push(`kuklanın beyaz saldırısı savuşturulamadı (8 deneme; son: ${await ev(() => window.oyun.savunma.son)})`);
+  await ev(() => { window.oyun.savunma.acik = false; });
+
+  yaz(3, 'Manas (hafif zincir 1-2-3 + hasar, ağır, yuvarlanma, savuşturma)', zincirOk && hasar > 0 && agir && yuv && sav, notlar.join(' · '));
+}
+
+// ---------------------------------------------------------------- 4. Yağmacı grubu
+async function yagmacilar() {
+  await temiz();
+  await konum(-8.5, 2, -Math.PI / 2);
+  await ev(() => { const d = window.__d; d.enCokSaldiran = 0; d.enCokHak = 0; d.yagmaciSavurdu = false; });
+  await sn(20);
+  const r = await ev(() => ({ s: window.__d.enCokSaldiran, h: window.__d.enCokHak, en: window.oyun.hak.enCok, sav: window.__d.yagmaciSavurdu }));
+  const ok = r.s <= 2 && r.h <= 2 && r.sav;
+  yaz(4, 'Yağmacı grubu (aynı anda en çok 2 saldıran, E.3; yağmacı saldırır)', ok,
+    `en çok saldıran ${r.s}, hak ${r.h}/${r.en}${r.sav ? '' : ' · yağmacı saldırmadı'}`);
+}
+
+// ---------------------------------------------------------------- 5. Okçu ve tüfekçi
+async function uzakcilar() {
+  await temiz();
+  // Önlerindeki yağmacıyı uzak tut: oyuncu okçularla göz göze, yağmacının yanında değil.
+  await konum(-3, -12, -Math.PI / 2);
+  await ev(() => { window.__atis0 = window.oyun.uzakcilar.map((u) => u.atis); });
+  const ok = await bekle('o.uzakcilar.every((u, i) => u.atis > window.__atis0[i])', null, 30);
+  const r = await ev(() => window.oyun.uzakcilar.map((u, i) => `${u.ad} ${u.atis - window.__atis0[i]}`).join(', '));
+  yaz(5, 'Okçu ve tüfekçi (30 oyun sn içinde ateş, Karar #84)', ok, r);
+}
+
+// ---------------------------------------------------------------- 6. Kurt, gözcü, kalkanlı
+async function digerleri() {
+  const notlar = [];
+  // Kurtlar (0, ~20)
+  await temiz();
+  const kurtVar = await ev(() => window.oyun.suru.kurtlar.length);
+  await konum(0, 12, 0);
+  const u0 = await ev(() => Math.min(...window.oyun.suru.kurtlar.map((k) => k.konum.distanceTo(window.oyun.govde.position))));
+  const kurt = await bekle(`o.suru.kurtlar.some((k) => k.durum !== 'bos') && Math.min(...o.suru.kurtlar.map((k) => k.konum.distanceTo(o.govde.position))) < ${u0} - 2`, null, 10);
+  if (!kurtVar || !kurt) notlar.push(`kurt (${kurtVar}) yönelmedi`);
+
+  // Gözcü: uzun otta (9..15, -6..2) duran oyuncuyu görmez; açıkta görür.
+  await temiz();
+  const gozcuVar = await ev(() => window.oyun.gozculer.length);
+  await konum(13.5, -3, Math.PI / 2);
+  await sn(1);
+  const gizli = await ev(() => window.oyun.gizlenme);
+  await ev(() => { window.__gozcuGordu = false; const d = window.__d; const f = () => { if (window.oyun.gozculer.some((g) => g.durum !== 'devriye')) window.__gozcuGordu = true; if (d.gizliIzle) requestAnimationFrame(f); }; d.gizliIzle = true; requestAnimationFrame(f); });
+  await sn(8);
+  const ottaGordu = await ev(() => { window.__d.gizliIzle = false; return window.__gozcuGordu; });
+  await konum(16.5, -3, Math.PI / 2);
+  const acikta = await bekle(`o.gozculer.some((g) => g.durum !== 'devriye' && g.durum !== 'olu')`, null, 10);
+  if (!gozcuVar || gizli !== 'comel' || ottaGordu || !acikta) notlar.push(`gözcü: otta ${gizli}, otta gördü ${ottaGordu}, açıkta fark etti ${acikta}`);
+
+  // Kalkanlı (3, -9)
+  await temiz();
+  const kVar = await ev(() => window.oyun.kalkanlilar.length);
+  await konum(3, -2, Math.PI);
+  const ku0 = await ev(() => window.oyun.kalkanlilar[0].konum.distanceTo(window.oyun.govde.position));
+  const kalkan = await bekle(`o.kalkanlilar[0].durum !== 'bos' && o.kalkanlilar[0].konum.distanceTo(o.govde.position) < ${ku0} - 1.5`, null, 10);
+  if (!kVar || !kalkan) notlar.push('kalkanlı yönelmedi');
+  yaz(6, 'Kurt, gözcü (uzun otta görmez), kalkanlı: oluşur, oyuncuya yönelir', notlar.length === 0, notlar.join(' · '));
+}
+
+// ---------------------------------------------------------------- 7. Patronlar
+async function patronlar() {
+  const notlar = [];
+  // Malgun: panelden arenaya ve aşama 2'ye; süpürmeyi savuştur, açılan göze vur.
+  await temiz();
+  await panel('Malgun arenasına git');
+  // Deneme kısayolu: korumalar (aşama 1) kendi vurul() yoluyla düşürülür; yoksa süpürme sırasında araya girerler.
+  await ev(() => { for (const y of window.oyun.malgunKorumalari) y.vurul({ x: 0, y: 1 }, 1, 9999, 0); });
+  await panel('Malgun: aşama 2\'ye geç');
+  const mEtkin = await bekle(`o.malgun.asama >= 2 && o.malgun.durum !== 'uyuyor' && o.malgun.durum !== 'gecis'`, null, 8);
+  await ev(() => { window.__d.savBas = window.oyun.savunma.sayac['savuşturdun']; window.__mcan = window.oyun.malgun.can; });
+  let mHasar = false;
+  if (mEtkin) {
+    for (let i = 0; i < 4 && !mHasar; i++) {
+      const sav = await savusturDene(`{ durum: o.malgun.durum, t: o.malgun.t, kirmizi: o.malgun.kirmizi, sure: ${UYARI_SURE} * (o.malgun.ikinciVurma ? 0.8 : 1.15) }`, 6, 40);
+      if (!sav) break;
+      if (await bekle(`o.malgun.durum === 'gozAcik'`, null, 1)) {
+        await ev(() => { window.oyun.savas.hedef = window.oyun.malgun; window.oyun.savas.dokunarakSecildi = true; });
+        for (let j = 0; j < 3; j++) { await dokun('.tus-vurus'); await sn(0.5); }
+      }
+      mHasar = await ev(() => window.oyun.malgun.can < window.__mcan);
+      await ev(() => { window.__d.savBas = window.oyun.savunma.sayac['savuşturdun']; });
+    }
+  }
+  if (!mEtkin || !mHasar) notlar.push(`Malgun: etkin ${mEtkin}, hasar ${mHasar} (${await ev(() => window.oyun.malgun.durumSatiri() + ' / ' + window.oyun.savunma.son)})`);
+
+  // Kocacaş: panelden arenaya, merkeze (25, 32) yaklaş; etkinleşir; yanına gidip vur.
+  await temiz();
+  await panel('Kocacaş arenasına git');
+  await konum(25, 24, 0);
+  const kEtkin = await bekle(`o.kocacas.durum !== 'bekliyor'`, null, 5);
+  await ev(() => { window.__kcan = window.oyun.kocacas.can; });
+  let kHasar = false;
+  for (let i = 0; i < 6 && !kHasar; i++) {
+    await ev(() => { const o = window.oyun; const k = o.kocacas.konum; const p = o.govde.position; const a = Math.atan2(p.x - k.x, p.z - k.z); o.konumKoy({ x: k.x + Math.sin(a) * 1.4, z: k.z + Math.cos(a) * 1.4, yon: a + Math.PI }); o.savas.hedef = o.kocacas; o.savas.dokunarakSecildi = true; });
+    await dokun('.tus-vurus');
+    await sn(0.8);
+    kHasar = await ev(() => window.oyun.kocacas.can < window.__kcan);
+  }
+  if (!kEtkin || !kHasar) notlar.push(`Kocacaş: etkin ${kEtkin}, hasar ${kHasar} (${await ev(() => window.oyun.kocacas.durumSatiri() + ' / ' + window.oyun.savas.durumSatiri(window.oyun.govde.position))})`);
+
+  // Albarstı: panelden geçide, merkeze (-5, 58) yaklaş; Güç (Akşumkar) ile görünür; vur.
+  await temiz();
+  await panel('Albarstı geçidine git');
+  await konum(-5, 50, 0);
+  const aEtkin = await bekle(`o.albarsti.durum !== 'bekliyor'`, null, 5);
+  await ev(() => { window.__acan = window.oyun.albarsti.can; });
+  let aHasar = false;
+  for (let i = 0; i < 3 && !aHasar && aEtkin; i++) {
+    await bekle(`o.albarsti.durum === 'gizli' || o.albarsti.durum === 'sokul'`, null, 6);
+    await basiliTut('.tus-guc', 150);
+    const gorundu = await bekle(`!o.albarsti.gorunmez`, null, 1);
+    if (!gorundu) { await sn(1); continue; }
+    await ev(() => { const o = window.oyun; const k = o.albarsti.konum; const p = o.govde.position; const a = Math.atan2(p.x - k.x, p.z - k.z); o.konumKoy({ x: k.x + Math.sin(a) * 1.3, z: k.z + Math.cos(a) * 1.3, yon: a + Math.PI }); o.savas.hedef = o.albarsti; o.savas.dokunarakSecildi = true; });
+    for (let j = 0; j < 2; j++) { await dokun('.tus-vurus'); await sn(0.5); }
+    aHasar = await ev(() => window.oyun.albarsti.can < window.__acan);
+    if (!aHasar) await sn(6); // Akşumkar dinlenmesi
+  }
+  if (!aEtkin || !aHasar) notlar.push(`Albarstı: etkin ${aEtkin}, hasar ${aHasar}`);
+  yaz(7, 'Patronlar (Malgun, Kocacaş, Albarstı: panelden git, etkinleşir, hasar alır)', notlar.length === 0, notlar.join(' · '));
+}
+
+// ---------------------------------------------------------------- 8. Almambet
+async function almambet() {
+  await temiz();
+  await konum(-8.5, 2, -Math.PI / 2);
+  const tuttu = await bekle(`o.yagmacilar.some((y) => y.oyalayan === o.almambet.konum)`, null, 15);
+  let surdu = false;
+  if (tuttu) { await sn(2); surdu = await ev(() => window.oyun.yagmacilar.some((y) => y.oyalayan === window.oyun.almambet.konum)); }
+  const ad = await ev(() => window.oyun.yagmacilar.find((y) => y.oyalayan === window.oyun.almambet.konum)?.ad ?? '—');
+  yaz(8, 'Almambet (oluşur, bir yağmacıyı oyalar)', tuttu && surdu, `oyalanan: ${ad}`);
+}
+
+// ---------------------------------------------------------------- 9. Kut
+async function kut() {
+  const doldu = await ev(() => window.__d.kutEnCok > 0); // önceki vuruş/savuşturmalarla doldu mu
+  await temiz();
+  await panel('Kut\'u doldur');
+  const tam = await ev(() => window.oyun.savas.kut >= window.oyun.savas.kutEn);
+  await dokun('#hud .kut');
+  const cagrildi = await bekle('o.cilten.aktif', null, 2);
+  yaz(9, 'Kut (vuruşla dolar, Kırk Çilten çağrılır)', doldu && tam && cagrildi, `dövüşte en çok %${Math.round(await ev(() => window.__d.kutEnCok))} · panelle dolu ${tam} · çağrıldı ${cagrildi}`);
+  await sn(1);
+}
+
+// ---------------------------------------------------------------- 10. Bütçe
+async function butce() {
+  // Her bölgede birer kare ölç (izleyici en yüksekleri tutar); patron arenaları dahil.
+  await temiz();
+  for (const [x, z] of [[0, 3], [-30, 20], [25, 22], [-5, 50], [12, -2]]) { await konum(x, z, 0); await sn(1); }
+  const r = await ev(() => ({ c: window.__d.enCokCagri, t: window.__d.enCokUcgen }));
+  yaz(10, `Bütçe (çizim ≤ ${BUTCE.cagri}, üçgen ≤ ${BUTCE.ucgen.toLocaleString('tr-TR')}, E.1)`, r.c <= BUTCE.cagri && r.t <= BUTCE.ucgen,
+    `en çok ${r.c} çağrı, ${r.t.toLocaleString('tr-TR')} üçgen`);
+}
+
+/** Bütçe ölçüldükten sonra: gölge haritası kapanır. Yazılımsal çizimde kare ~90 → ~60 ms, dokunuş gecikmesi 250 ms
+ *  savuşturma penceresinin altına iner. Yalnız çizim değişir; oyun mantığı, süreler, girdiler aynı. */
+async function golgeKapat() {
+  await ev(() => { window.cizer.shadowMap.enabled = false; });
+  await ev(() => { const o = window.oyun; let s = o.govde; while (s.parent) s = s.parent; s.traverse((m) => { const ml = m.material; if (ml) for (const x of Array.isArray(ml) ? ml : [ml]) x.needsUpdate = true; }); });
+  await sn(2);
+  const fps = await ev(() => new Promise((r) => { let n = 0; const s = performance.now(); const f = () => { n++; if (performance.now() - s < 2000) requestAnimationFrame(f); else r(n / 2); }; requestAnimationFrame(f); }));
+  console.log(`   (deneme kare hızı, gölgesiz: ${fps.toFixed(1)} kare/sn)`);
+}
+
+// ---------------------------------------------------------------- ana akış
+let sunucu, tarayici;
+try {
+  derleme();
+  sunucu = await sunucuAc();
+  tarayici = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const baglam = await tarayici.newContext({ viewport: { width: 874, height: 402 }, hasTouch: true, isMobile: true });
+  await baglam.addInitScript((tohum) => {
+    try { localStorage.setItem('kokcal.zorluk', 'dengeli'); } catch { /* */ }
+    let a = tohum >>> 0;
+    Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }, TOHUM);
+  p = await baglam.newPage();
+  cdp = await baglam.newCDPSession(p);
+  p.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
+  p.on('pageerror', (e) => hatalar.push(String(e)));
+  if (await acilis()) {
+    // Bütçe önce, gölgeler açıkken ölçülür; sonra gölgeler kapanır (bkz. golgeKapat).
+    for (const [no, ad, f] of [[10, 'Bütçe', butce], [0, '', golgeKapat], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut]]) {
+      if (SADECE && no && !SADECE.includes(no)) continue;
+      try { await f(); } catch (e) { yaz(no, ad, false, `deneme çöktü: ${String(e.message ?? e).split('\n')[0]}`); }
+    }
+    if (hatalar.length) yaz(2, 'Açılış: deneme boyunca konsol hatası', false, hatalar.slice(0, 3).join(' | '));
+  } else for (let no = 3; no <= 10; no++) yaz(no, 'denenemedi (açılış düştü)', false);
+} catch (e) {
+  yaz(0, 'Deneme seti kurulamadı', false, String(e.message ?? e));
+} finally {
+  await tarayici?.close().catch(() => {});
+  if (sunucu) sunucuKapat(sunucu);
+}
+
+// ---------------------------------------------------------------- 11. Özet
+const dusen = sonuclar.filter((s) => !s.gecti);
+console.log('\n— Özet —');
+for (const s of sonuclar) console.log(`${s.gecti ? '✅' : '❌'} ${s.no}. ${s.ad}`);
+console.log(`Toplam süre: ${Math.round((Date.now() - basla) / 1000)} sn · ${sonuclar.length - dusen.length}/${sonuclar.length} geçti`);
+if (dusen.length) {
+  for (const s of dusen) console.log(`DÜŞTÜ: ${s.no}. ${s.ad}${s.not ? ' (' + s.not + ')' : ''}`);
+  process.exit(1);
+}
+process.exit(0);
