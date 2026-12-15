@@ -19,6 +19,7 @@ const BUTCE = { cagri: 1000, ucgen: 750_000 }; // Kural E.1
 const UYARI_SURE = 0.7; // dengeli zorluk (zorluk.ts)
 const basla = Date.now();
 // Geliştirirken yalnız bazı maddeler: DENEME_SADECE=3,7 npm run deneme
+const YAVAS = Number(process.env.DENEME_YAVAS ?? 1);
 const SADECE = process.env.DENEME_SADECE ? process.env.DENEME_SADECE.split(',').map(Number) : null;
 const sonuclar = []; // { no, ad, gecti, not }
 
@@ -77,15 +78,17 @@ async function bekle(kosul, arg, oyunSn, gercekMs = oyunSn * 4000 + 5000) {
 const sn = (oyunSn) => bekle('false', null, oyunSn); // yalnız bekler (hep "süre doldu")
 /** Hızlı dokunuş (CDP dokunmatik olayı): Playwright tap'i önce iki kare bekler, yavaş taklitte çift dokunuş ve savuşturma geç kalır. */
 const kutular = new Map();
-async function dokun(secici) {
+async function dokun(secici, damga) {
   let k = kutular.get(secici);
   if (!k) { k = await p.locator(secici).boundingBox(); if (secici.startsWith('.tus-')) kutular.set(secici, k); }
   const x = k.x + k.width / 2, y = k.y + k.height / 2;
   // İki olay beklemeden art arda gönderilir; tarayıcı geliş anında damgalar. (Birincinin yanıtı beklenirse sayfa bir kare
   // çizene dek gecikiyor, damgalar ~200 ms ayrılıp kısa dokunuş "ağır vuruş" sayılıyordu. Elle damga ise saat kaymalı.)
+  // damga verilirse (sn, çağ başından) iki olay ona göre damgalanır: yalnız aralarındaki farkın önemli olduğu yerde.
+  const d = damga === undefined ? [{}, {}] : [{ timestamp: damga }, { timestamp: damga + 0.03 }];
   await Promise.all([
-    cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 3 }] }),
-    cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+    cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 3 }], ...d[0] }),
+    cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], ...d[1] }),
   ]);
 }
 /** Basılı tut (CDP dokunuşu): ağır vuruş, Güç. */
@@ -187,17 +190,21 @@ async function acilis() {
 async function manas() {
   const notlar = [];
   // a) Hafif zincir: kukla 1'in (0, 7) önünde üç dokunuş; 1-2-3 sırayla.
-  await temiz();
-  await konum(0, 5.6, 0);
-  await ev(() => { const d = window.__d; d.adimlar = []; d.turler = []; window.__isabet0 = window.oyun.savas.isabet; });
-  for (let i = 1; i <= 3; i++) {
-    await dokun('.tus-vurus');
-    // Sonraki dokunuş iptal anından hemen önce (tampon gerçek saniyeyle eskir; yavaş taklitte erken basış düşer).
-    await bekle(`(() => { const s = o.savas.saldiri; return s && s.tur === 'hafif' && s.adim === ${i} && s.t >= s.z.vurus && s.t + (d.kare ?? 0.1) >= s.z.iptal; })()`, null, 3);
+  // Zamanlamaya duyarlı (tampon 0,2 sn ve zincir arası 0,4 sn gerçek saatle): en çok 3 deneme.
+  let z, zincirOk = false;
+  for (let deneme = 0; deneme < 3 && !zincirOk; deneme++) {
+    await temiz();
+    await konum(0, 5.6, 0);
+    await ev(() => { const d = window.__d; d.adimlar = []; d.turler = []; window.__isabet0 = window.oyun.savas.isabet; });
+    for (let i = 1; i <= 3; i++) {
+      await dokun('.tus-vurus');
+      // Sonraki dokunuş iptal anından hemen önce (tampon gerçek saniyeyle eskir; yavaş taklitte erken basış düşer).
+      await bekle(`(() => { const s = o.savas.saldiri; return s && s.tur === 'hafif' && s.adim === ${i} && s.t >= s.z.vurus && s.t + (d.kare ?? 0.1) >= s.z.iptal; })()`, null, 3);
+    }
+    await sn(1.2);
+    z = await ev(() => ({ adim: window.__d.adimlar.join('-'), isabet: window.oyun.savas.isabet - window.__isabet0 }));
+    zincirOk = z.adim === '1-2-3' && z.isabet >= 3;
   }
-  await sn(1.2);
-  const z = await ev(() => ({ adim: window.__d.adimlar.join('-'), isabet: window.oyun.savas.isabet - window.__isabet0 }));
-  const zincirOk = z.adim === '1-2-3' && z.isabet >= 3;
   if (!zincirOk) notlar.push(`zincir ${z.adim || 'yok'}, isabet ${z.isabet}`);
 
   // b) Bir düşmana hasar: yağmacı 1 (-11, 2) önünde hafif vuruş.
@@ -224,9 +231,12 @@ async function manas() {
   let yuv = false;
   for (let i = 0; i < 3 && !yuv; i++) {
     await ev(() => { window.__d.yuvarlandi = false; });
-    await dokun('.tus-kacin');
-    await bekle('o.kacinSure > 0', null, 1);
-    await dokun('.tus-kacin');
+    // Damgalar açık verilir: iki dokunuş arası tam 150 ms (yalnız fark önemli; saat kayması etkisiz). İkincisi ilk dokunuş
+    // oyuna ulaştıktan sonra gönderilir: ayrı karede işlenir. Böylece makine hızından bağımsız.
+    const t = Date.now() / 1000;
+    await dokun('.tus-kacin', t);
+    await bekle('o.kacinSure > 0', null, 2);
+    await dokun('.tus-kacin', t + 0.15);
     await sn(0.8);
     yuv = await ev(() => window.__d.yuvarlandi);
     if (!yuv) await sn(0.6);
@@ -427,7 +437,16 @@ async function golgeKapat() {
   await ev(() => { window.cizer.shadowMap.enabled = false; });
   await ev(() => { const o = window.oyun; let s = o.govde; while (s.parent) s = s.parent; s.traverse((m) => { const ml = m.material; if (ml) for (const x of Array.isArray(ml) ? ml : [ml]) x.needsUpdate = true; }); });
   await sn(2);
-  const fps = await ev(() => new Promise((r) => { let n = 0; const s = performance.now(); const f = () => { n++; if (performance.now() - s < 2000) requestAnimationFrame(f); else r(n / 2); }; requestAnimationFrame(f); }));
+  const olc = () => ev(() => new Promise((r) => { let n = 0; const s = performance.now(); const f = () => { n++; if (performance.now() - s < 2000) requestAnimationFrame(f); else r(n / 2); }; requestAnimationFrame(f); }));
+  let fps = await olc();
+  // Makine yavaşsa çözünürlük kademeli iner (dokunuş gecikmesi, oyunun gerçek saatli pencerelerinin altında kalsın).
+  for (const oran of [0.35, 0.25, 0.15]) {
+    if (fps >= 12) break;
+    await ev((x) => window.cizer.setPixelRatio(x), oran);
+    await sn(1);
+    fps = await olc();
+    console.log(`   (yavaş: çözünürlük ${oran})`);
+  }
   console.log(`   (deneme kare hızı, gölgesiz: ${fps.toFixed(1)} kare/sn)`);
 }
 
@@ -445,6 +464,8 @@ try {
   }, TOHUM);
   p = await baglam.newPage();
   cdp = await baglam.newCDPSession(p);
+  // Yavaş makine taklidi: DENEME_YAVAS=3 npm run deneme (tarayıcı CPU'su 3 kat kısılır).
+  if (YAVAS > 1) { await cdp.send('Emulation.setCPUThrottlingRate', { rate: YAVAS }); console.log(`   (CPU ${YAVAS} kat kısıldı)`); }
   p.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
   p.on('pageerror', (e) => hatalar.push(String(e)));
   if (await acilis()) {
