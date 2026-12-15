@@ -51,16 +51,19 @@ export const UYARI_ARA = 0.35;
 
 /** Kart 05 savaş tasarımcısı notu: hak sahibi bu kadar süre oyuncuya yaklaşamazsa (duvara takıldı) hakkı bırakır. */
 export const TAKILMA_SURE = 1.5;
-const ILERLEME = 0.15; // m: bundan az yaklaşma "ilerlemedi" sayılır
+const VERIM = 0.3; // istenen adımın bundan azı oyuncuya yaklaştırdıysa o kare "ilerlemedi" sayılır
 
-/** Hak sahibi yaklaşırken ilerleyip ilerlemediğini ölçer. Yalnız gerçekten yürümeye çalışırken çağrılır. */
+/**
+ * Hak sahibi yaklaşırken ilerleyip ilerlemediğini ölçer. Yalnız gerçekten yürümeye çalışırken çağrılır.
+ * Savaş tasarımcısı düzeltmesi: oyuncuya uzaklığa değil düşmanın KENDİ adımının verimine bakar; oyuncu geri kaçarken
+ * (uzaklık azalmasa da) düşman ilerliyor sayılır, hakkını boşuna bırakmaz.
+ */
 export class TakilmaOlcer {
-  private enYakin = Infinity;
   private sure = 0;
-  sifirla(): void { this.enYakin = Infinity; this.sure = 0; }
-  /** uzak: oyuncuya uzaklık. TAKILMA_SURE boyunca ILERLEME kadar yaklaşamadıysa true. */
-  guncelle(dt: number, uzak: number): boolean {
-    if (uzak < this.enYakin - ILERLEME) { this.enYakin = uzak; this.sure = 0; return false; }
+  sifirla(): void { this.sure = 0; }
+  /** istenen: bu karede atılmak istenen adım (m); yaklasti: adım sonrası oyuncuya uzaklıktaki azalma (aynı oyuncu konumuyla). */
+  guncelle(dt: number, istenen: number, yaklasti: number): boolean {
+    if (yaklasti >= VERIM * istenen) { this.sure = 0; return false; }
     this.sure += dt;
     return this.sure >= TAKILMA_SURE;
   }

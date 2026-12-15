@@ -382,7 +382,7 @@ export class Yagmaci implements Hedef {
           this.tasi(k.x + y.x * adim, k.z + y.z * adim);
           this.ic.position.y = Math.abs(Math.sin(sn * 9)) * 0.05; // koşu sekmesi
           // Kart 07: hak sahibi duvara takılıp 1,5 sn yaklaşamazsa hakkı bırakır, yana dolanmayı dener.
-          if (this.hak.sahipler.has(this) && this.takilma.guncelle(dt, uzak)) {
+          if (this.hak.sahipler.has(this) && this.takilma.guncelle(dt, adim, uzak - Math.hypot(oyuncu.x - k.x, oyuncu.z - k.z))) {
             this.kaymaYonu = this.kisilik.aci < 0 ? -1 : 1;
             this.cemberAci = Math.atan2(k.x - oyuncu.x, k.z - oyuncu.z) + this.kaymaYonu * 0.9;
             this.durumaGec('dolas'); // hak geri verilir

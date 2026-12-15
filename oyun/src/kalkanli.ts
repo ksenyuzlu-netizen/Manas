@@ -365,7 +365,7 @@ export class Kalkanli implements Hedef {
           this.tasi(k.x + Math.sin(this.bakis) * adim, k.z + Math.cos(this.bakis) * adim);
           yuruyor = true;
           // Kart 07: hak sahibi duvara takılıp 1,5 sn yaklaşamazsa hakkı bırakır, yana dolanır.
-          if (hakli && this.takilma.guncelle(dt, uzak)) {
+          if (hakli && this.takilma.guncelle(dt, adim, uzak - Math.hypot(oyuncu.x - k.x, oyuncu.z - k.z))) {
             this.hak.birak(this);
             this.dolan = 1.5;
             this.dolanYon = this.kisilik.aci < 0 ? -1 : 1;

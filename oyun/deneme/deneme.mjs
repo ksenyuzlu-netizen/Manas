@@ -538,7 +538,7 @@ async function kisilik() {
     await ev(({ liste }) => {
       const o = window.oyun; const d = window.__d; const y = o[liste][0];
       // Öbür yakın dövüşçüler hakkı doldurmasın: yalnız denenen düşman kalır (temiz() hepsini geri getirir).
-      for (const e of [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar]) if (e !== y) e.vurul({ x: 0, y: 1 }, 1, 9999, 0);
+      for (const e of [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar]) if (e !== y) e.ol(); // ölü sayılır (kalkanlı kalkanla vuruşu tutabildiği için vurul yerine)
       o.savas.hedef = y; // Almambet Manas'ın hedefini oyalamaz: denenen düşman serbest kalır
       y.tasi(4.6, -2); y.bakis = Math.PI / 2; y.durumaGec('yaklas');
       d.tak = { izle: true, aldi: -1, birakti: -1, oyalandi: false };
@@ -559,7 +559,33 @@ async function kisilik() {
     if (!ok) takOk = false;
     tnot.push(t.aldi < 0 ? `${ad}: hak almadı` : t.birakti < 0 ? `${ad}: hakkı bırakmadı` : `${ad}: ${sure.toFixed(2)} sn sonra bıraktı, ${t.uzak.toFixed(1)} m uzakta${t.oyalandi ? ' (⚠ Almambet oyalıyordu)' : ''}`);
   }
-  yaz(13, 'Takılan düşman hakkı bırakır (Kart 07: duvara dayanan hak sahibi ~1,5 sn sonra bırakır, yana dolanır)', takOk, tnot.join(' · '));
+  // Kaçan oyuncu (savaş tasarımcısı): oyuncu kurtla aynı hızda geri kaçarken uzaklık azalmaz ama kurt takılmış sayılmamalı.
+  // Kurt seçildi: Almambet yalnız yağmacıları oyalar. Yol (0,3)'ten ±x yönünde 25 m açık (engel yok).
+  await temiz();
+  await konum(-4, 3, Math.PI / 2);
+  await ev(() => {
+    const o = window.oyun; const d = window.__d; const y = o.suru.kurtlar.find((k) => !k.onder);
+    for (const e of [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar]) if (e !== y) e.ol();
+    y.tasi(-10, 3); y.kirmizi = false; y.durumaGec('yaklas');
+    const hiz = 6.5 * y.kisilik.hiz;
+    d.kac = { izle: true, aldi: false, birakti: false, son: d.saat, uzak: 0 };
+    const f = () => {
+      if (!d.kac.izle) return;
+      const dt = d.saat - d.kac.son; d.kac.son = d.saat;
+      const g = o.govde.position; g.x += hiz * dt; // kurttan uzağa (+x), kurdun hızıyla
+      const var_ = o.hak.sahipler.has(y);
+      if (var_) d.kac.aldi = true;
+      else if (d.kac.aldi && y.durum === 'dolas') d.kac.birakti = true;
+      d.kac.uzak = y.konum.distanceTo(g);
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  await sn(2.5);
+  const kac = await ev(() => { const d = window.__d; d.kac.izle = false; return d.kac; });
+  if (!kac.aldi || kac.birakti) takOk = false;
+  tnot.push(!kac.aldi ? 'kaçan oyuncu: kurt hak almadı' : kac.birakti ? 'kaçan oyuncu: ⚠ kurt hakkı boşuna bıraktı' : `kaçan oyuncu: kurt hakkı tuttu (${kac.uzak.toFixed(1)} m)`);
+  yaz(13, 'Takılan düşman hakkı bırakır (Kart 07: duvara dayanan hak sahibi ~1,5 sn sonra bırakır, yana dolanır; kaçan oyuncuda bırakmaz)', takOk, tnot.join(' · '));
 
   // 14) Almambet duvara girmez: duvarın batısına konur, Manas doğuda; 4 oyun sn izlenir (madde 11 ile aynı ölçü).
   await temiz();

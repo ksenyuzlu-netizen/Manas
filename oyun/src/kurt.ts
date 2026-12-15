@@ -339,7 +339,7 @@ export class Kurt implements Hedef {
           this.tasi(k.x + y.x * adim, k.z + y.z * adim);
           adimHiz = KOSMA * this.kisilik.hiz;
           // Kart 07: hak sahibi takılıp 1,5 sn yaklaşamazsa hakkı bırakır, yana dolanır.
-          if (this.hak.sahipler.has(this) && this.takilma.guncelle(dt, uzak)) {
+          if (this.hak.sahipler.has(this) && this.takilma.guncelle(dt, adim, uzak - Math.hypot(oyuncu.x - k.x, oyuncu.z - k.z))) {
             this.kaymaYonu = this.kisilik.aci < 0 ? -1 : 1;
             this.cemberAci = benimAcim + this.kaymaYonu * 0.9;
             this.durumaGec('dolas'); // hak geri verilir
