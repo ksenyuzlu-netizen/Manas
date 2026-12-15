@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
+import { kisilikUret, TakilmaOlcer, type Kisilik } from './kisilik';
 
 /** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
 const YARICAP_CARPISMA = 0.4;
@@ -63,6 +64,11 @@ export class Kalkanli implements Hedef {
   private kalkanBas = new THREE.Quaternion(); // kırılınca düşmeye başladığı duruş
   private kalkanYatik = new THREE.Quaternion(); // yerde yatık duruş
   private model: KalkanliModel;
+  /** Kart 07: küçük kişilik farkı (adım hızı, bekleme, durduğu mesafe). */
+  readonly kisilik: Kisilik = kisilikUret();
+  private takilma = new TakilmaOlcer();
+  private dolan = 0; // sn: takılınca yana dolanma süresi (hak istemez)
+  private dolanYon = 1;
   private modelKuruldu = false;
   private oncekiKonum = new THREE.Vector3();
   private oncekiBakis = 0;
@@ -184,6 +190,7 @@ export class Kalkanli implements Hedef {
   get kalkanVar(): boolean { return this.kalkanDayanik > 0; }
 
   sifirla(): void {
+    this.dolan = 0;
     this.can = CAN;
     this.denge = DENGE;
     this.kalkanDayanik = KALKAN_DAYANIK;
@@ -298,7 +305,8 @@ export class Kalkanli implements Hedef {
     this.durum = d;
     this.t = 0;
     if (d === 'farkEtti') for (const y of this.yagmacilar) if (y.canli && y.konum.distanceTo(this.konum) <= ALARM) y.uyandir();
-    if (d === 'bekle') this.bekleSure = 0.4 + Math.random() * 0.6;
+    if (d === 'bekle') this.bekleSure = (0.4 + Math.random() * 0.6) * this.kisilik.bekle;
+    if (d === 'yaklas') this.takilma.sifirla();
     if (d === 'uyari') { if (this.kirmizi) derinSes(); else cinSesi(); }
     if (d === 'saldir') savurusSesi(this.kirmizi ? 2 : 1);
   }
@@ -331,18 +339,37 @@ export class Kalkanli implements Hedef {
         break;
       case 'farkEtti':
         yuz();
-        if (this.t >= UNLEM_SURE) this.durumaGec('yaklas');
+        if (this.t >= UNLEM_SURE + this.kisilik.tepki) this.durumaGec('yaklas');
         break;
       case 'yaklas': {
         yuz();
         if (this.savunma.can <= 0) { this.durumaGec('bos'); break; }
+        if (this.dolan > 0) {
+          // Kart 07: takıldı; yana dönüp birkaç adım dolanır, bu sırada hak istemez.
+          this.dolan -= dt;
+          const f = aciFark(oyuncuYon + this.dolanYon * Math.PI / 2, this.bakis);
+          this.bakis += Math.sign(f) * Math.min(Math.abs(f), DONUS * 2 * dt);
+          if (Math.abs(f) < 0.6) {
+            const adim = YURUME * this.kisilik.hiz * dt;
+            this.tasi(k.x + Math.sin(this.bakis) * adim, k.z + Math.cos(this.bakis) * adim);
+            yuruyor = true;
+          }
+          if (this.dolan <= 0) this.takilma.sifirla();
+          break;
+        }
         const hakli = this.hak.iste(this);
-        const hedef = hakli ? DURMA_MESAFE : 4.6;
+        const hedef = hakli ? DURMA_MESAFE : 4.6 + this.kisilik.cember;
         if (uzak > hedef + 0.1 && Math.abs(aciFark(oyuncuYon, this.bakis)) < 0.6) {
-          const adim = Math.min(uzak - hedef, YURUME * dt);
+          const adim = Math.min(uzak - hedef, YURUME * this.kisilik.hiz * dt);
           // Yalnız baktığı yöne doğru yürür (yan yan kaymaz): ağır ve dönmesi yavaş.
           this.tasi(k.x + Math.sin(this.bakis) * adim, k.z + Math.cos(this.bakis) * adim);
           yuruyor = true;
+          // Kart 07: hak sahibi duvara takılıp 1,5 sn yaklaşamazsa hakkı bırakır, yana dolanır.
+          if (hakli && this.takilma.guncelle(dt, uzak)) {
+            this.hak.birak(this);
+            this.dolan = 1.5;
+            this.dolanYon = this.kisilik.aci < 0 ? -1 : 1;
+          }
         } else if (hakli) this.durumaGec('bekle');
         else if (uzak < hedef - 0.8) {
           const adim = YURUME * 0.6 * dt; // sırası yoksa geri çekilir
@@ -354,7 +381,7 @@ export class Kalkanli implements Hedef {
         yuz();
         if (uzak > DURTME_MENZIL + 0.5) { this.durumaGec('yaklas'); break; }
         if (!this.hak.iste(this)) { this.durumaGec('yaklas'); break; }
-        if (this.t >= this.bekleSure) {
+        if (this.t >= this.bekleSure && this.hak.uyariIzin(this)) { // Kart 07: iki uyarı arası ≥0,35 sn
           this.kirmizi = uzak > ITME_MESAFE;
           this.durumaGec('uyari');
         }

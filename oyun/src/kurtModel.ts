@@ -80,9 +80,11 @@ export class KurtModel {
   private yatW = 0;
   private yatis: [THREE.Object3D, 'x' | 'z', number][] = [];
 
-  constructor(kap: THREE.Group, yerTutucu: THREE.Object3D[], onder: boolean) {
+  /** faz (0–1, Kart 07): döngü kliplerini kaydırır; sürüdeki kurtlar aynı anda aynı adımı atmasın. */
+  constructor(kap: THREE.Group, yerTutucu: THREE.Object3D[], onder: boolean, faz = 0) {
     yukle().then((kn) => {
       this.k = new Karistirici(kn, kap, yerTutucu, DONGU);
+      this.k.guncelle(faz * 1.2, 'bekle', null, 0); // Kart 07: döngüler (yürü, koş, bekle) faz kadar ileri sarılır
       for (const ad of ['tail1', 'tail2', 'tail_03']) { const b = this.k.m.getObjectByName(ad); if (b) this.kuyruk.push(b); }
       for (const ad of ['ear.L_01', 'ear.R_01']) { const b = this.k.m.getObjectByName(ad); if (b) this.kulak.push(b); }
       // Yan yatış (kurt +X yanı üstte kalır, yer modelin −X yönünde): [kemik, model ekseni, derece], ebeveynden çocuğa.

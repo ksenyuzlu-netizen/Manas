@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
+import { kisilikUret, TakilmaOlcer, UYARI_ARA, yanasmaYonu, type Kisilik } from './kisilik';
 
 /** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
 const YARICAP_CARPISMA = 0.3;
@@ -49,7 +50,22 @@ export class SaldiriHakki {
   /** Uzakçılar ortak havuzdan alır ama aynı anda en çok 1'i saldırır; sırada bekleyenin bekleme başlangıcı (sn). */
   private uzakSahip: { ad: string } | null = null;
   private bekleyen = new Map<{ ad: string }, number>();
+  /** Kart 07: son uyarının başladığı an (sn) ve uyarı günlüğü (deneme okur; son 40). */
+  private sonUyari = -Infinity;
+  readonly gunluk: { ad: string; t: number }[] = [];
   constructor(public enCok = 2) {} // 7.8: zorlukla değişir
+  /**
+   * Kart 07: uyarıya başlamak için izin. Başka bir düşmanın uyarısı UYARI_ARA'dan (0,35 sn) yeni başladıysa bekletir;
+   * böylece iki saldırı hiç aynı anda başlamaz (Kart 04 G1). Kural tek yerde: düşman kendi karar vermez.
+   */
+  uyariIzin(y: { ad: string }): boolean {
+    const simdi = performance.now() / 1000;
+    if (simdi - this.sonUyari < UYARI_ARA) return false;
+    this.sonUyari = simdi;
+    this.gunluk.push({ ad: y.ad, t: simdi });
+    if (this.gunluk.length > 40) this.gunluk.shift();
+    return true;
+  }
   /** Uzun bekleyen uzakçı var mı (yakın dövüşçü yeni hak alamaz). */
   private oncelikli(simdi: number): { ad: string } | null {
     let en: { ad: string } | null = null, enT = Infinity;
@@ -140,6 +156,9 @@ export class Yagmaci implements Hedef {
   private bitirildi = false;
   private oncekiKonum = new THREE.Vector3();
   private hiz = 0;
+  /** Kart 07: küçük kişilik farkı (hız, cesaret, bekleme, çember, yanaşma açısı, klip fazı). */
+  readonly kisilik: Kisilik = kisilikUret();
+  private takilma = new TakilmaOlcer();
 
   private unlem: THREE.Mesh;
   private beyaz: THREE.Group;
@@ -189,7 +208,7 @@ export class Yagmaci implements Hedef {
     this.kol.position.set(0.33, 1.4, 0);
     this.ic.add(this.kol);
     this.grup.add(this.ic);
-    this.model = new YagmaciModel(this.ic, [...this.ic.children]);
+    this.model = new YagmaciModel(this.ic, [...this.ic.children], this.kisilik.faz);
 
     this.tutamak = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
     this.tutamak.position.y = 1.0;
@@ -296,8 +315,9 @@ export class Yagmaci implements Hedef {
     this.t = 0;
     // Önce kendi durumu değişir, sonra yakındakileri uyandırır (yoksa birbirini sonsuz uyandırır).
     if (d === 'farkEtti') for (const y of this.grup2) if (y !== this && y.canli && y.konum.distanceTo(this.konum) <= ALARM) y.uyandir();
-    if (d === 'bekle') this.bekleSure = BEKLE[0] + Math.random() * (BEKLE[1] - BEKLE[0]);
-    if (d === 'dolas') this.bekleSure = SIRA_BEKLE[0] + Math.random() * (SIRA_BEKLE[1] - SIRA_BEKLE[0]);
+    if (d === 'bekle') this.bekleSure = (BEKLE[0] + Math.random() * (BEKLE[1] - BEKLE[0])) * this.kisilik.bekle;
+    if (d === 'dolas') this.bekleSure = (SIRA_BEKLE[0] + Math.random() * (SIRA_BEKLE[1] - SIRA_BEKLE[0])) * this.kisilik.bekle;
+    if (d === 'yaklas') this.takilma.sifirla();
     if (d === 'uyari') cinSesi();
     if (d === 'savur') savurusSesi(1);
   }
@@ -347,7 +367,7 @@ export class Yagmaci implements Hedef {
         break;
       case 'farkEtti':
         yuz(8);
-        if (this.t >= UNLEM_SURE) this.durumaGec('yaklas');
+        if (this.t >= UNLEM_SURE + this.kisilik.tepki) this.durumaGec('yaklas');
         break;
       case 'yaklas': {
         yuz(10);
@@ -355,11 +375,18 @@ export class Yagmaci implements Hedef {
         if (this.savunma.can <= 0) { this.durumaGec('bos'); break; }
         // Koşarken hak tutulmaz; oyuncuya 5 m'den yakınken alınır (uzakçılar aç kalmasın; savaş tasarımcısı).
         const hakli = uzak < YAKLAS_HAK ? this.hak.iste(this) : this.hak.yerVar(this);
-        const hedefMesafe = hakli ? SALDIRI_MESAFE : BEKLEME_MESAFE;
+        const hedefMesafe = hakli ? SALDIRI_MESAFE : BEKLEME_MESAFE + this.kisilik.cember;
         if (uzak > hedefMesafe + 0.1) { // pay: itişme yüzünden tam mesafeye inemeyen yağmacı "yaklaş"ta takılı kalıp hakkı tutuyordu
-          const adim = Math.min(uzak - hedefMesafe, KOSMA * dt);
-          this.tasi(k.x + (dx / uzak) * adim, k.z + (dz / uzak) * adim);
+          const adim = Math.min(uzak - hedefMesafe, KOSMA * this.kisilik.hiz * dt);
+          const y = yanasmaYonu(dx / uzak, dz / uzak, uzak - hedefMesafe, this.kisilik); // Kart 07: düz değil, kendi yayından gelir
+          this.tasi(k.x + y.x * adim, k.z + y.z * adim);
           this.ic.position.y = Math.abs(Math.sin(sn * 9)) * 0.05; // koşu sekmesi
+          // Kart 07: hak sahibi duvara takılıp 1,5 sn yaklaşamazsa hakkı bırakır, yana dolanmayı dener.
+          if (this.hak.sahipler.has(this) && this.takilma.guncelle(dt, uzak)) {
+            this.kaymaYonu = this.kisilik.aci < 0 ? -1 : 1;
+            this.cemberAci = Math.atan2(k.x - oyuncu.x, k.z - oyuncu.z) + this.kaymaYonu * 0.9;
+            this.durumaGec('dolas'); // hak geri verilir
+          }
         } else if (hakli) this.durumaGec('bekle');
         else { this.cemberAci = Math.atan2(k.x - oyuncu.x, k.z - oyuncu.z); this.durumaGec('dolas'); }
         break;
@@ -370,13 +397,14 @@ export class Yagmaci implements Hedef {
         this.kolHedef(0.4, dt);
         if (this.savunma.can <= 0) { this.durumaGec('bos'); break; }
         this.cemberAci += this.kaymaYonu * DOLAS_KAYMA * dt;
-        const hx = oyuncu.x + Math.sin(this.cemberAci) * BEKLEME_MESAFE;
-        const hz = oyuncu.z + Math.cos(this.cemberAci) * BEKLEME_MESAFE;
+        const r = BEKLEME_MESAFE + this.kisilik.cember;
+        const hx = oyuncu.x + Math.sin(this.cemberAci) * r;
+        const hz = oyuncu.z + Math.cos(this.cemberAci) * r;
         const ex = hx - k.x;
         const ez = hz - k.z;
         const e = Math.hypot(ex, ez);
         if (e > 0.05) {
-          const adim = Math.min(e, (e > 2 ? KOSMA : DOLAS_HIZ) * dt);
+          const adim = Math.min(e, (e > 2 ? KOSMA : DOLAS_HIZ) * this.kisilik.hiz * dt);
           this.tasi(k.x + (ex / e) * adim, k.z + (ez / e) * adim);
           this.ic.position.y = Math.abs(Math.sin(sn * 7)) * 0.03;
         }
@@ -389,7 +417,7 @@ export class Yagmaci implements Hedef {
         this.ic.position.y = 0;
         if (uzak > SALDIRI_MESAFE + 0.6) { this.durumaGec('yaklas'); break; }
         if (!this.hak.iste(this)) { this.durumaGec('dolas'); break; }
-        if (this.t >= this.bekleSure) this.durumaGec('uyari');
+        if (this.t >= this.bekleSure && this.hak.uyariIzin(this)) this.durumaGec('uyari'); // Kart 07: iki uyarı arası ≥0,35 sn
         break;
       case 'uyari': {
         yuz(4);

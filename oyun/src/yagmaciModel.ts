@@ -97,7 +97,8 @@ export class YagmaciModel {
   private vurus = { bas: 0, an: 0.5, son: 1 };
   private malzemeler: THREE.MeshStandardMaterial[] = [];
 
-  constructor(private kap: THREE.Group, private yerTutucu: THREE.Object3D[]) {
+  /** faz (0–1, Kart 07): döngü kliplerinin başlangıç kayması; yağmacılar aynı anda aynı adımı atmasın. */
+  constructor(private kap: THREE.Group, private yerTutucu: THREE.Object3D[], private faz = 0) {
     yukle().then((k) => this.kur(k)).catch(() => { /* yer tutucu kalır */ });
   }
 
@@ -133,6 +134,7 @@ export class YagmaciModel {
       e.play();
       e.weight = 0;
       if (!DONGU.includes(ad)) e.timeScale = 0; // zamanı durum verir
+      else e.time = this.faz * klip.duration; // Kart 07: faz kayması
       if (ad === 'olum' || ad === 'bitir' || ad === 'alarm') e.clampWhenFinished = true;
       this.eylem.set(ad, e);
     }

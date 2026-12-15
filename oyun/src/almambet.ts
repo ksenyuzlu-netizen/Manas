@@ -6,6 +6,7 @@ import { uyariOklari } from './uyariOklari';
 import { ilkKez } from './hud';
 import { seslenmeSesi, ruzgarSesi, vurusSesi } from './ses';
 import { AlmambetModel } from './almambetModel';
+import { carpismaCoz, statikEngeller } from './carpisma';
 
 // Adım 7.7b (Karar #59): yoldaş Almambet, Manas'ın kan kardeşi (3.5, #12).
 // Kesin kurallar (#30): ölmez, son vuruşu çalmaz, Manas'tan güçlü değildir.
@@ -18,6 +19,7 @@ import { AlmambetModel } from './almambetModel';
 const TAKIP_UZAK = 2.6;
 const HIZ = 6.5;
 const OYALAMA_MENZIL = 10; // m: Manas'a bu kadar yakın yağmacıları oyalar
+const YARICAP_CARPISMA = 0.3; // Kart 07: sabit engellere çarpma yarıçapı (yağmacıyla aynı)
 const VURUS_ARA = 1.6;
 const VURUS_HASAR = 5;
 const VURUS_DENGE = 8;
@@ -248,6 +250,7 @@ export class Almambet {
       p.z += (dz / u) * adim;
       if (bak === null) bak = Math.atan2(dx, dz);
     }
+    carpismaCoz(p, YARICAP_CARPISMA, statikEngeller); // Kart 07: duvar ve kayaların içine girmez (Kart 05 ile aynı çözüm)
     if (bak === null) bak = oyuncuYon;
     this.grup.rotation.y += Math.atan2(Math.sin(bak - this.grup.rotation.y), Math.cos(bak - this.grup.rotation.y)) * Math.min(1, 8 * dt);
 

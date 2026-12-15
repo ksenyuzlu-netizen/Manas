@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
+import { kisilikUret, type Kisilik } from './kisilik';
 
 /** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
 const YARICAP_CARPISMA = 0.3;
@@ -63,6 +64,8 @@ export class Uzakci implements Hedef {
   private t = 0;
   private bakis = 0;
   private bekleSure = 1;
+  /** Kart 07: küçük kişilik farkı (yürüme hızı, atışlar arası bekleme). */
+  readonly kisilik: Kisilik = kisilikUret();
   private sonVurulma = -Infinity;
   private parlama = 0;
   private itme = new THREE.Vector3();
@@ -267,7 +270,7 @@ export class Uzakci implements Hedef {
     this.t = 0;
     this.nisanCizgi.visible = this.fitil.visible = false;
     if (d === 'farkEtti') for (const y of this.yagmacilar) if (y.canli && y.konum.distanceTo(this.konum) <= ALARM) y.uyandir();
-    if (d === 'konum') this.bekleSure = OK_BEKLE[0] + Math.random() * (OK_BEKLE[1] - OK_BEKLE[0]);
+    if (d === 'konum') this.bekleSure = (OK_BEKLE[0] + Math.random() * (OK_BEKLE[1] - OK_BEKLE[0])) * this.kisilik.bekle;
     if (d === 'ger') cinSesi();
     if (d === 'nisan') derinSes();
   }
@@ -293,7 +296,7 @@ export class Uzakci implements Hedef {
       let yon = 0;
       if (uzak < YAKIN) yon = -1;
       else if (uzak > UZAK) yon = 1;
-      if (yon) this.tasi(k.x + (dx / uzak) * yon * HIZ * carpan * dt, k.z + (dz / uzak) * yon * HIZ * carpan * dt);
+      if (yon) this.tasi(k.x + (dx / uzak) * yon * HIZ * this.kisilik.hiz * carpan * dt, k.z + (dz / uzak) * yon * HIZ * this.kisilik.hiz * carpan * dt);
       this.ic.position.y = yon ? Math.abs(Math.sin(sn * 8)) * 0.03 : 0;
     };
 
@@ -303,7 +306,7 @@ export class Uzakci implements Hedef {
         break;
       case 'farkEtti':
         yuz(8);
-        if (this.t >= UNLEM_SURE) this.durumaGec('konum');
+        if (this.t >= UNLEM_SURE + this.kisilik.tepki) this.durumaGec('konum');
         break;
       case 'konum':
         // Yer tutar, sırası gelince atar.
@@ -312,8 +315,9 @@ export class Uzakci implements Hedef {
         if (this.savunma.can <= 0) break;
         // Ortak hak havuzu; uzakçı 3 sn bekleyince öncelik alır (yakın dövüşçüler onu aç bırakmasın).
         if (this.t >= this.bekleSure && goruyor && uzak <= FARK_ETME + 4) {
-          if (this.hak.iste(this, true)) this.durumaGec(this.tur === 'okcu' ? 'ger' : 'nisan');
-        } else this.hak.siradanCik(this);
+          // Kart 07: hak alınsa da önceki uyarıdan 0,35 sn geçmeden germeye/nişana başlamaz (hak tutulur, sonraki karede yine dener).
+          if (this.hak.iste(this, true) && this.hak.uyariIzin(this)) this.durumaGec(this.tur === 'okcu' ? 'ger' : 'nisan');
+        } else { this.hak.siradanCik(this); this.hak.birak(this); } // konumda hak tutulmaz (izin beklerken alınmış olabilir)
         break;
       case 'ger': {
         // Okçu yayını gerer: beyaz uyarı.

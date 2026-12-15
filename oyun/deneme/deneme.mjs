@@ -482,6 +482,109 @@ async function duvarCarpismasi() {
   yaz(11, 'Duvar çarpışması (Kart 05: kalkanlı ve yağmacı duvara itilince içine girmez)', !notlar.some((n) => n.includes('girdi')), notlar.join(' · '));
 }
 
+// ---------------------------------------------------------------- 12–14. Kişilik ve eşzamansız saldırı (Kart 07)
+async function kisilik() {
+  // 12) İki uyarının başlangıcı arasında en az 0,35 sn (SaldiriHakki.uyariIzin). Yağmacı sahnesi ve kurt sürüsü, 15'er oyun sn.
+  // Ölçü: oyunun kendi uyarı günlüğü (performance.now) + izleyicinin her karede saydığı uyarı başlangıçları (sayılar tutmalı).
+  const notlar = [];
+  let enAz = Infinity, toplam = 0, tutarli = true;
+  for (const [ad, x, z, yon] of [['yağmacı', -8.5, 2, -Math.PI / 2], ['kurt', 0, 12, 0]]) {
+    await temiz();
+    await konum(x, z, yon);
+    await ev(() => {
+      const o = window.oyun; const d = window.__d;
+      d.uyIzle = true; d.uyBas = 0; d.uyOnce = new Map(); d.gunBas = performance.now() / 1000;
+      const yakin = () => [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar];
+      const f = () => {
+        if (!d.uyIzle) return;
+        for (const y of yakin()) {
+          const u = ['uyari', 'ger', 'nisan'].includes(y.durum);
+          if (u && !d.uyOnce.get(y)) d.uyBas++;
+          d.uyOnce.set(y, u);
+        }
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    await sn(15);
+    const r = await ev(() => {
+      const d = window.__d; d.uyIzle = false;
+      const g = window.oyun.hak.gunluk.filter((e) => e.t >= d.gunBas);
+      let az = Infinity;
+      for (let i = 1; i < g.length; i++) az = Math.min(az, g[i].t - g[i - 1].t);
+      return { n: g.length, az, sayilan: d.uyBas };
+    });
+    enAz = Math.min(enAz, r.az);
+    toplam += r.n;
+    if (Math.abs(r.n - r.sayilan) > 1) tutarli = false; // izlemenin başladığı karede süren uyarı payı: 1
+    notlar.push(`${ad}: ${r.n} uyarı, en kısa ara ${Number.isFinite(r.az) ? r.az.toFixed(2) : '—'} sn (izleyici ${r.sayilan})`);
+  }
+  // Kişilik farkı: yağmacıların hızı ve kurtların çemberi birbirinden farklı (aynı sabit değil).
+  const fark = await ev(() => {
+    const o = window.oyun;
+    const ayri = (l, f) => new Set(l.map((y) => f(y).toFixed(3))).size === l.length;
+    return ayri(o.yagmacilar, (y) => y.kisilik.hiz) && ayri(o.suru.kurtlar, (k) => k.kisilik.cember);
+  });
+  yaz(12, 'Eşzamansız saldırı (Kart 07: iki uyarı başlangıcı arası ≥0,35 sn; her düşmanın kişiliği farklı)',
+    toplam >= 4 && enAz >= 0.35 && tutarli && fark, notlar.join(' · ') + (fark ? ' · kişilikler farklı' : ' · ⚠ kişilikler aynı') + (tutarli ? '' : ' · ⚠ günlük ile izleyici tutmuyor'));
+
+  // 13) Takılan düşman hakkı bırakır: uzun duvarın (x 5,7–6,3) batısında, oyuncu doğuda; düz yürüyen duvara dayanır,
+  // 1,5 sn yaklaşamayınca hakkı bırakıp yana dolanmalı. Almambet'in oyalaması sayılmaz.
+  const tnot = [];
+  let takOk = true;
+  for (const [ad, liste] of [['yağmacı', 'yagmacilar'], ['kalkanlı', 'kalkanlilar']]) {
+    await temiz();
+    await konum(9.5, -2, -Math.PI / 2);
+    await ev(({ liste }) => {
+      const o = window.oyun; const d = window.__d; const y = o[liste][0];
+      // Öbür yakın dövüşçüler hakkı doldurmasın: yalnız denenen düşman kalır (temiz() hepsini geri getirir).
+      for (const e of [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar]) if (e !== y) e.vurul({ x: 0, y: 1 }, 1, 9999, 0);
+      o.savas.hedef = y; // Almambet Manas'ın hedefini oyalamaz: denenen düşman serbest kalır
+      y.tasi(4.6, -2); y.bakis = Math.PI / 2; y.durumaGec('yaklas');
+      d.tak = { izle: true, aldi: -1, birakti: -1, oyalandi: false };
+      const f = () => {
+        if (!d.tak.izle) return;
+        const var_ = o.hak.sahipler.has(y);
+        if (var_ && d.tak.aldi < 0) d.tak.aldi = d.saat;
+        const dolaniyor = liste === 'yagmacilar' ? y.durum === 'dolas' : y.dolan > 0;
+        if (d.tak.aldi >= 0 && d.tak.birakti < 0 && !var_ && dolaniyor) { d.tak.birakti = d.saat; d.tak.oyalandi = !!y.oyalayan; d.tak.uzak = y.konum.distanceTo(o.govde.position); }
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }, { liste });
+    await sn(6);
+    const t = await ev(() => { const d = window.__d; d.tak.izle = false; return d.tak; });
+    const sure = t.birakti - t.aldi;
+    const ok = t.aldi >= 0 && t.birakti >= 0 && !t.oyalandi && sure >= 1.3 && t.uzak > 3;
+    if (!ok) takOk = false;
+    tnot.push(t.aldi < 0 ? `${ad}: hak almadı` : t.birakti < 0 ? `${ad}: hakkı bırakmadı` : `${ad}: ${sure.toFixed(2)} sn sonra bıraktı, ${t.uzak.toFixed(1)} m uzakta${t.oyalandi ? ' (⚠ Almambet oyalıyordu)' : ''}`);
+  }
+  yaz(13, 'Takılan düşman hakkı bırakır (Kart 07: duvara dayanan hak sahibi ~1,5 sn sonra bırakır, yana dolanır)', takOk, tnot.join(' · '));
+
+  // 14) Almambet duvara girmez: duvarın batısına konur, Manas doğuda; 4 oyun sn izlenir (madde 11 ile aynı ölçü).
+  await temiz();
+  await konum(8.5, -2, -Math.PI / 2);
+  await sn(0.3);
+  await ev(() => {
+    const o = window.oyun; const d = window.__d; const a = o.almambet;
+    a.konum.set(4.6, 0, -4.4);
+    d.alm = { izle: true, ic: -1, gecti: false };
+    const f = () => {
+      if (!d.alm.izle) return;
+      const k = a.konum;
+      const yx = Math.min(Math.max(k.x, 5.7), 6.3), yz = Math.min(Math.max(k.z, -6), 2);
+      d.alm.ic = Math.max(d.alm.ic, 0.3 - Math.hypot(k.x - yx, k.z - yz));
+      if (k.x > 6.3 && k.z > -6 && k.z < 2) d.alm.gecti = true;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  await sn(4);
+  const a = await ev(() => { const d = window.__d; d.alm.izle = false; return d.alm; });
+  yaz(14, 'Almambet duvara girmez (Kart 07: duvar ve kayalarla çarpışır)', a.ic <= 0.02 && !a.gecti,
+    a.ic > 0.02 || a.gecti ? `duvara ${Math.max(0, a.ic).toFixed(2)} m girdi${a.gecti ? ', öbür yana geçti' : ''}` : 'dışarıda (r 0.3)');
+}
+
 // ---------------------------------------------------------------- ana akış
 let sunucu, tarayici;
 try {
@@ -502,12 +605,12 @@ try {
   p.on('pageerror', (e) => hatalar.push(String(e)));
   if (await acilis()) {
     // Bütçe önce, gölgeler açıkken ölçülür; sonra gölgeler kapanır (bkz. golgeKapat).
-    for (const [no, ad, f] of [[10, 'Bütçe', butce], [0, '', golgeKapat], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi]]) {
+    for (const [no, ad, f] of [[10, 'Bütçe', butce], [0, '', golgeKapat], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik]]) {
       if (SADECE && no && !SADECE.includes(no)) continue;
       try { await f(); } catch (e) { yaz(no, ad, false, `deneme çöktü: ${String(e.message ?? e).split('\n')[0]}`); }
     }
     if (hatalar.length) yaz(2, 'Açılış: deneme boyunca konsol hatası', false, hatalar.slice(0, 3).join(' | '));
-  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11]) yaz(no, 'denenemedi (açılış düştü)', false);
+  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) yaz(no, 'denenemedi (açılış düştü)', false);
 } catch (e) {
   yaz(0, 'Deneme seti kurulamadı', false, String(e.message ?? e));
 } finally {
