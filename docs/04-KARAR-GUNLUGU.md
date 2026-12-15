@@ -91,6 +91,7 @@
 | 86 | 2026-12-15 | **9.1 mekân listesi onaylandı:** 5 bölüm, 18 parça (kültür danışmanı + savaş tasarımcısı). İlk kurulacak bölüm: 4 Sarı-Bel (dağ yolu + Malgun arenası; at gerekmez). Ayrıntı: docs/mekan/9.1-mekan-listesi.md. |
 | 87 | 2026-12-15 | **Sayfa düzeni (Kural F):** ana sayfa + sırayla tek iş sayfası (düşman davranışı, mekân, model, animasyon, sinematik, ses); iş kartı; yayını yalnız ana sayfa yapar; yayından önce deneme seti; devir kuralı (özetlemeye bırakılmaz). Sebep: uzun sohbet iki kez özetlendi, bilgi kaybı ve hata (kullanıcı). Kaynak: Claude Code resmi rehberi (bağlam dolunca başarım düşer; oturumlar arası yazılı devir). Kural bekçisi yerine kesin kurallar ve karar günlüğü elle tarandı (kullanıcı bu konuşmada uzman istemedi); A.6, A.9 ile çelişki giderildi. |
 | 88 | 2026-12-15 | **Bölümler ayrı (Kural F.13):** kodda her bölüm kendi klasöründe, ortak parçalar tek yerde; her bölüm ayrı iş kartı; bölüm başına kalıcı sayfa yok (çakışma ve kota). Kullanıcı seçti. |
+| 89 | 2026-12-15 | **Deneme seti (Kart 01, F.6):** `cd oyun && npm run deneme`, 10 madde (derleme, açılış, Manas, düşman grubu, okçu/tüfekçi, kurt/gözcü/kalkanlı, üç patron, Almambet, Kut, bütçe). İlk sürüm ana sayfa denetiminde RET (yuvarlanma makine hızına bağlıydı), düzeltildi; ana sayfada 2/2 tur 10/10. Testçi ve savaş tasarımcısı ONAY. E.3 (ekranda ≤6 düşman) deneme alanında yalnız ⚠ raporlanır, gerçek bölümlerde ölçülür. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
