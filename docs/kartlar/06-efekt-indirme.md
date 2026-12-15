@@ -82,3 +82,5 @@ Liste (Unity sayfasından):
 
 **Ana sayfaya soru**: sis-bulutu çıkarılsın mı (sinematograf: toz-bulutu'yla neredeyse aynı)? Koşullar efekt kodu kartına taşınmalı.
 
+
+**Ana sayfa kararı (2026-12-15):** sis-bulutu çıkarıldı (toz-bulutu ile aynı; sis gerekirse toz-bulutu açık renk çarpanıyla kullanılır). Sinematograf/teknik sanatçı koşulları (toz kum rengi ≈#C9A56E, alev additive, mipmap kapalı, depthWrite=false) efekt kodu kartına yazılacak.
