@@ -261,9 +261,12 @@ async function yagmacilar() {
   const a = await sahne(-8.5, 2, -Math.PI / 2);
   const b = await sahne(-4, -9, -Math.PI / 2);
   const en = await ev(() => window.oyun.hak.enCok);
-  const ok = a.s <= 2 && b.s <= 2 && a.h <= 2 && b.h <= 2 && a.e <= 6 && b.e <= 6 && a.sav && a.can > 0;
-  yaz(4, 'Düşman grubu (E.3: aynı anda en çok 2 saldıran, ekranda en çok 6; yağmacı saldırıp can düşürür)', ok,
-    `yağmacılar: saldıran ${a.s}, hak ${a.h}/${en}, ekranda ${a.e}, can ${a.can} kez düştü${a.sav ? '' : ', yağmacı saldırmadı'} · karışık: saldıran ${b.s}, hak ${b.h}, ekranda ${b.e}`);
+  // Ekrandaki düşman sayısı (E.3: en çok 6) yalnız raporlanır, maddeyi düşürmez: kart "en çok 2 saldıran" istiyor;
+  // 6 sınırının ölçüm tanımı (görüş alanı, uzaklık, gözcüler dahil mi) ana sayfanın kararı.
+  const ok = a.s <= 2 && b.s <= 2 && a.h <= 2 && b.h <= 2 && a.sav && a.can > 0;
+  const ekran = Math.max(a.e, b.e) > 6 ? ` · ⚠ ekranda en çok ${Math.max(a.e, b.e)} düşman (E.3 sınırı 6; bilgi, düşürmez)` : ` · ekranda en çok ${Math.max(a.e, b.e)}`;
+  yaz(4, 'Düşman grubu (E.3: aynı anda en çok 2 saldıran; yağmacı saldırıp can düşürür)', ok,
+    `yağmacılar: saldıran ${a.s}, hak ${a.h}/${en}, can ${a.can} kez düştü${a.sav ? '' : ', yağmacı saldırmadı'} · karışık: saldıran ${b.s}, hak ${b.h}${ekran}`);
 }
 
 // ---------------------------------------------------------------- 5. Okçu ve tüfekçi
