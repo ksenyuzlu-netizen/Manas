@@ -20,7 +20,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1–6 ✅ onaylandı. Şu an: **Aşama 7: Boş ekranda aksiyon**; bütün adımlar bitti (7.1–7.8), denetim yapıldı (#61). Sırada 🔒 Aşama 7 onay kapısı: kullanıcının iPhone denemesi.
+Aşama 1–6 ✅ onaylandı. Aşama 7 ✅ onaylandı (#85, iPhone denemesi). Şu an: **Aşama 9: Mekân planı**; Aşama 8 kalanları yanında sürer.
 
 ---
 

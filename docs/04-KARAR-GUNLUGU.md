@@ -87,6 +87,7 @@
 | 82 | 2026-12-14 | **Albarstı oyunda:** Meshy gövdesi (kendi iskeleti, 2,5 m) + ayrı saç (yüzü silindi); klip yok, bütün duruşlar kodla (süzülme, pençe kurma, çapraz kırbaç, sersem, çekinme, diz); saç sarı, görünmezken gölge yok. Kostüm, dövüş ve görsel denetçi ONAY. Kredi 92/92. Ayrıntı: 8.5. |
 | 83 | 2026-12-14 | **Manas zinciri yenilendi (kullanıcı önerisi):** 1 sağdan sola yatay (Left_Slash), 2 sol-aşağıdan sağ-yukarı kalkış (Double_Combo_Attack parçası), 3 baş üstünden sol-aşağı çapraz iniş, en sert (Triple_Combo_Attack parçası). Sol kol boş ele göre yumuşatıldı. Dövüş koreografı, animasyon yönetmeni, görsel denetçi ONAY. Kredi 6. Ayrıntı: 8.2. |
 | 84 | 2026-12-15 | **Uzakçı sırası:** okçu ve tüfekçi hiç saldırmıyordu (kullanıcı). Ortak hak havuzu kalır; aynı anda en çok 1 uzakçı; 3 sn bekleyen uzakçı öncelik alır; yağmacı hakkı 5 m içinde alır; yaklaşta takılma giderildi; ok arası 2,2–3,2 sn. Savaş tasarımcısı ONAY. Ayrıntı: 4.3. |
+| 85 | 2026-12-15 | **Aşama 7 onay kapısı geçti:** kullanıcı iPhone'da dövüş, düşmanlar ve patronları denedi, çalışıyor; karakterler "fena değil"; ses denenmedi (Aşama 12). Not: düşmanlar "çok yapay", sonra çalışılacak. Sıradaki büyük iş Aşama 9 mekân planı (kullanıcı seçimi). |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
