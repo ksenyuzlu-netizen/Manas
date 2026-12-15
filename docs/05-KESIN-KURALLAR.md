@@ -60,6 +60,7 @@ Bir kural değişecekse yalnız kullanıcı değiştirir ve karar günlüğüne 
 10. Meshy kredisini yalnız model sayfası harcar; her üretimden önce kullanıcı onayı (A.4).
 11. Ortak bilgi yalnız üç yerde: bu dosya, `04-KARAR-GUNLUGU.md`, `YAPILACAKLAR.md`. Yeni bilgi belgesi açılmaz.
 13. **Bölümler (#88):** her oyun bölümü kodda kendi klasöründe durur (ör. `oyun/src/bolumler/4-saribel/`); ortak parçalar (Manas, düşmanlar, patronlar) tek yerde kalır. Her bölüm ayrı iş kartıyla yapılır; bir bölümün kartı başka bölümün klasörüne dokunamaz. Bölüm başına kalıcı sayfa açılmaz.
+14. **İş sayfası yalnız kartı okur (kullanıcı kararı, 2026-12-15):** gereken kural ve bilgiyi ana sayfa karta yazar; iş sayfası hikâye, karar günlüğü, eski konuşma ya da başka belge okumaz, yalnız işini yapar. Kota için.
 12. **Devir:** sayfa kapanmadan önce sohbetteki her kullanıcı notu, yarım iş ve verilmemiş karar panoya yazılır, kullanıcıya gösterilir; kullanıcı onaylamadan sayfa kapanmaz. Yeni sayfa ilk iş panoyu okur ve kullanıcıya "şunları devraldım" der.
 
 ## Kaynaklar

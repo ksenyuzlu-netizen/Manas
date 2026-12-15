@@ -3,7 +3,10 @@
 Mobil hikâyeli aksiyon oyunu, Manas Destanı'na dayalı. Kullanıcı tek kişi, yalnız iPhone 16 Pro'su var, Türkçe konuşur.
 Kodu Claude yazar: `oyun/` (Three.js + TypeScript + Vite), her push GitHub Pages'e çıkar.
 
-## Önce bunları oku, gerisini GEREKİNCE
+## İş sayfasıysan (bir kartla açıldıysan): YALNIZ KARTI OKU (Kural F.14)
+Aşağıdaki "Önce bunları oku" listesini ve başka belgeleri okuma. Kartta yazan kurallar, dosyalar ve belgeler yeter; kodu gerektiği kadar oku. Sohbet geçmişi, karar günlüğü, hikâye belgeleri okunmaz.
+
+## Ana sayfaysan: önce bunları oku, gerisini GEREKİNCE
 1. `YAPILACAKLAR.md`: şu an ne yapılıyor, sırada ne var (kısa pano)
 2. `docs/00-DIZIN.md`: hangi bilgi hangi dosyada (bütün belgeleri baştan okuma!)
 3. `docs/05-KESIN-KURALLAR.md`: çiğnenemez kurallar (her öneride kontrol)

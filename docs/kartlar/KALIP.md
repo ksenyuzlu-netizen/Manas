@@ -1,6 +1,6 @@
 # İş kartı kalıbı (Kural F.4)
 
-Ana sayfa yazar, iş sayfası yalnız bunu ve kartta adı geçen belgeleri okur.
+Ana sayfa yazar. İş sayfası YALNIZ kartı okur (F.14); gereken kural ve bilgi kartın içine yazılır. Metinle işi olmayan iş (model, animasyon, kod) hikâye, karar günlüğü ya da konuşma okumaz.
 
 ```
 # Kart NN: <iş adı>
@@ -14,8 +14,11 @@ Dayanak: Karar #.. / kullanıcı notu (tarih)
 ## Dokunulabilecek dosyalar (bunların dışı yasak)
 - ...
 
-## Okunacak belgeler (yalnız bunlar)
-- CLAUDE.md, docs/05-KESIN-KURALLAR.md, bu kart, ...
+## Geçerli kurallar (ana sayfa buraya yalnız bu işe dokunan kuralları tek satırla yazar)
+- ...
+
+## Okunacak belgeler (yalnız bunlar; çoğu işte hiçbiri)
+- bu kart, ...
 
 ## Uzmanlar (A.6)
 - ... (kim danışılır, kim onaylar)
