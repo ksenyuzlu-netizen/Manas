@@ -46,6 +46,21 @@ Bir kural değişecekse yalnız kullanıcı değiştirir ve karar günlüğüne 
 7. **Doğrulanmadan oyuna konmaz (kullanıcı kuralı, 2026-12-13):** model, silah, eşya ya da hareket oyuna rastgele/göz kararı konmaz. Önce ilgili uzman yakın çekim, en az 3 açıdan ve her hareket türünden (bekleme, koşu, her vuruş, savunma) görüntüyle denetler; kontrol listesi: el sapı gerçekten kavrıyor mu (sap avuç içinden geçiyor, bilekten değil), ağız/uç ve keskin kenar doğru yönde mi, ölçü, gövdeye girme (iç içe geçme), anatomi (yön, parmak, simetri). Uzman "doğru" demeden ve görüntü kullanıcıya gösterilmeden yayımlanmaz. Kullanıcı her ayrıntıyı denetlemek zorunda kalmamalı. **Denetim ölçeği (#67):** kusur iki sınıfa ayrılır. *Engelleyici*: oyundaki en yakın kamera uzaklığında (şu an ~1,9 m, çömelme) ya da daha uzakta görünen her kusur; düzeltilmeden oyuna girmez. *Küçük*: yalnız bundan yakın (makro) çekimde görünen kusur; belgeye yazılır, ucuzsa düzeltilir, oyunu bekletmez. Yakın çekim 0,5 m'den yine alınır (tutuş, yön, anatomi bunlarla denetlenir); sınıflandırma 1,5 m çekimle yapılır. Hareket klibi istenmeden önce önizlemesi kare kare incelenir (#69).
 8. "Bitti" = iPhone'da denendi, bütçeyi aşmıyor, belgeler ve karar günlüğü güncel.
 
+## F. Sayfa düzeni (kullanıcı kararı #87, 2026-12-15)
+"Sayfa" = ayrı bir Claude oturumu. Amaç: bilgi tek kapıdan girer, tek kapıdan çıkar; bir iş başka işi bozmaz.
+1. Karar yalnız **ana sayfada** alınır; iş sayfası karar vermez, öneri yazar.
+2. Oyunu yalnız ana sayfa yayınlar (yayın dalı `claude/festive-fermi-exa8pe`); iş sayfası yalnız kendi dalına gönderir, yayın dalına dokunmaz.
+3. Aynı anda **tek** iş sayfası açık olur.
+4. Her iş sayfası bir **iş kartıyla** başlar (`docs/kartlar/`): ne yapılacak, dayandığı karar, dokunabileceği dosyalar tek tek. Kart dışındaki dosyaya dokunan iş kabul edilmez.
+5. İş sayfaları da iş denklemine (A.6) ve yapım hattına (A.8) uyar.
+6. Her yayından önce **deneme seti** çalışır (Manas vuruşları, düşman saldırısı, üç patron, Almambet, Kut, FPS); biri geçmezse yayın yapılmaz.
+7. Yayından sonra bir şey bozulursa önce bir önceki sürüme dönülür, sonra hata aranır.
+8. İş bitince sonuç karta yazılır, sayfa kapanır.
+9. Sayfa özetlenmeye bırakılmaz: iş bitince kapanır; özetleme başlarsa sayfa hemen devirle kapanır, yenisi açılır.
+10. Meshy kredisini yalnız model sayfası harcar; her üretimden önce kullanıcı onayı (A.4).
+11. Ortak bilgi yalnız üç yerde: bu dosya, `04-KARAR-GUNLUGU.md`, `YAPILACAKLAR.md`. Yeni bilgi belgesi açılmaz.
+12. **Devir:** sayfa kapanmadan önce sohbetteki her kullanıcı notu, yarım iş ve verilmemiş karar panoya yazılır, kullanıcıya gösterilir; kullanıcı onaylamadan sayfa kapanmaz. Yeni sayfa ilk iş panoyu okur ve kullanıcıya "şunları devraldım" der.
+
 ## Kaynaklar
 - [Kırgız Devlet Sembolleri Kanunu, 2004 No. 91 (WIPO Lex)](https://www.wipo.int/wipolex/ru/legislation/details/11550) · [24.kg: bayrak kurallarına aykırılığa ceza tasarısı](https://24.kg/vlast/275334_vkyirgyizstane_vvedut_shtrafyi_zaispolzovanie_porvannogo_iobestsvetivshego_flaga/)
 - Öteki maddeler: `docs/arastirma/1.5-kulturel-hassasiyet.md` ve karar günlüğü.

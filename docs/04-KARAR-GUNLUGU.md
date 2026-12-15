@@ -89,6 +89,7 @@
 | 84 | 2026-12-15 | **Uzakçı sırası:** okçu ve tüfekçi hiç saldırmıyordu (kullanıcı). Ortak hak havuzu kalır; aynı anda en çok 1 uzakçı; 3 sn bekleyen uzakçı öncelik alır; yağmacı hakkı 5 m içinde alır; yaklaşta takılma giderildi; ok arası 2,2–3,2 sn. Savaş tasarımcısı ONAY. Ayrıntı: 4.3. |
 | 85 | 2026-12-15 | **Aşama 7 onay kapısı geçti:** kullanıcı iPhone'da dövüş, düşmanlar ve patronları denedi, çalışıyor; karakterler "fena değil"; ses denenmedi (Aşama 12). Not: düşmanlar "çok yapay", sonra çalışılacak. Sıradaki büyük iş Aşama 9 mekân planı (kullanıcı seçimi). |
 | 86 | 2026-12-15 | **9.1 mekân listesi onaylandı:** 5 bölüm, 18 parça (kültür danışmanı + savaş tasarımcısı). İlk kurulacak bölüm: 4 Sarı-Bel (dağ yolu + Malgun arenası; at gerekmez). Ayrıntı: docs/mekan/9.1-mekan-listesi.md. |
+| 87 | 2026-12-15 | **Sayfa düzeni (Kural F):** ana sayfa + sırayla tek iş sayfası (düşman davranışı, mekân, model, animasyon, sinematik, ses); iş kartı; yayını yalnız ana sayfa yapar; yayından önce deneme seti; devir kuralı (özetlemeye bırakılmaz). Sebep: uzun sohbet iki kez özetlendi, bilgi kaybı ve hata (kullanıcı). Kaynak: Claude Code resmi rehberi (bağlam dolunca başarım düşer; oturumlar arası yazılı devir). Kural bekçisi yerine kesin kurallar ve karar günlüğü elle tarandı (kullanıcı bu konuşmada uzman istemedi); A.6, A.9 ile çelişki giderildi. |
 
 ## Bekleyen kararlar (cevabını bekliyorum)
 | # | Soru | Önerim |
