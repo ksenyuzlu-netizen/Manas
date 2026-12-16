@@ -3,7 +3,7 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Sırada: 9.3 Sarı-Bel zamanlaması + 9.4 bloklarla kurma (`oyun/src/bolumler/4-saribel/`), kartı yazılacak.
+- Kart 17 (iş sayfasında): bölüm altyapısı + Sarı-Bel Parça 1 (çayır, rampa) bloklarla. Sonra Kart 18 Parça 2, Kart 19 Parça 3; destan parçası metinleri ayrı iş (kültür + kullanıcı onayı).
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
 1. Aşama 9.3–9.4: Sarı-Bel'i bloklarla kurup oynamak (plan #104), kod klasörü `oyun/src/bolumler/4-saribel/` (#88). Navmesh gerekmez (yol düğümleri).
