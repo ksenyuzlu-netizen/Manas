@@ -91,7 +91,7 @@ Kapsam dışı: başka karakterin yeni klibi, Manas, patron hareketleri (Kocaca�
 | kalkanlı | %0 | %0 | — | %17 → %12 (%11) |
 | Kocacaş | %0 | %0 | — | %14 → %9 |
 
-**Deneme:** `tsc` + `build` geçti; tam set 1. tur 29/29 (116 sn), 2. tur 29/29 (109 sn, testçi); iki turda parmak izi aynı: f6a7259b95e1. GitHub dal denemesi (deneme.yml): ana sayfaya giden özette.
+**Deneme:** `tsc` + `build` geçti; tam set 1. tur 29/29 (116 sn), 2. tur 29/29 (109 sn, testçi); iki turda parmak izi aynı: f6a7259b95e1. GitHub dal denemesi (deneme.yml) koşu 8 (dcb9b45): yeşil.
 Yeni maddeler (1. tur): 27: 2,5 sn'de ≤2 m, tüfekçi 2,6 m geri çekildi, yürürken yürüyüş klibi %96, hafif vuruş sarstı. 28: en uzun sırt dönük 7,7 sn, duraklar 1,27/1,27 sn, arkadan geçişte şüphe %0. 29: hak en çok 2, saldıran en çok 2, okçu gerdi, en kısa uyarı arası 0,43 sn.
 
 **Görüntüler** (`docs/kartlar/13-gorseller/`, 874×402): `tufekci-yuru-1..3`, `yagmaci-yuru-1..3` (yandan), `gozcu-tara-1..3`, `kurt-yatis-once` / `kurt-yatis-sonra`. Görüntüler deneme dışı bir betikle çekildi (düşman sabit hızla yürütülüp kamera ona çevrildi).
