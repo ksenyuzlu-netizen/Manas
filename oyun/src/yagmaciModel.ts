@@ -25,8 +25,9 @@ const DOGAL = { kos: 3.4, dolas: 3 };
 /** Kart 11 (rig-animasyon): klip hızı 0,7–1,3×; 0,3 m/sn altı duruş, 0,35 üstü hareket; döngüler arası 0,2 sn doğrusal geçiş. */
 const KLIP_HIZ = [0.7, 1.3] as const;
 const DUR_ESIK = 0.3, YURU_ESIK = 0.35, GECIS = 0.2;
-/** Kafa gövdeden önce döner: kalan açının %60'ı kafa (±60°), %40'ı gövde üstü (±25°). */
-const BAS = { kafa: 0.6, kafaEn: Math.PI / 3, govde: 0.4, govdeEn: (25 * Math.PI) / 180 };
+/** Kafa gövdeden önce döner: kalan açının %40'ı gövde üstü (koşuda ±15°, duruşta ±30°; kılıç eli az kaysın),
+ * gerisi kafa (±60°). Rig-animasyon E.7 denetimi. */
+const BAS = { govde: 0.4, govdeKos: (15 * Math.PI) / 180, govdeDur: (30 * Math.PI) / 180, kafaEn: Math.PI / 3 };
 
 interface Kaynak { sahne: THREE.Group; klipler: Map<Ad, THREE.AnimationClip>; vurus: { bas: number; an: number; son: number } }
 let kaynak: Promise<Kaynak> | null = null;
@@ -140,6 +141,7 @@ export class YagmaciModel {
     this.kap.add(m);
     this.kafa = m.getObjectByName('Head') ?? m.getObjectByName('head') ?? null;
     this.govdeUst = m.getObjectByName('Spine02') ?? m.getObjectByName('Spine2') ?? null;
+    if (import.meta.env.DEV && (!this.kafa || !this.govdeUst)) console.warn('Kart 11: yağmacı kafa/gövde üstü kemiği bulunamadı');
     this.mixer = new THREE.AnimationMixer(m);
     for (const [ad, klip] of k.klipler) {
       const e = this.mixer.clipAction(klip);
@@ -206,8 +208,10 @@ export class YagmaciModel {
     // Kart 11: kafa (ve gövde üstü) gövdeden önce bakılan yöne döner; tek seferlik kliplerde sıfıra söner.
     const basHedef = tek ? 0 : (o.bas ?? 0);
     this.bas += (basHedef - this.bas) * Math.min(1, dt * 12);
-    basDondur(this.govdeUst, THREE.MathUtils.clamp(this.bas * BAS.govde, -BAS.govdeEn, BAS.govdeEn));
-    basDondur(this.kafa, THREE.MathUtils.clamp(this.bas * BAS.kafa, -BAS.kafaEn, BAS.kafaEn));
+    const gEn = this.yuruyor ? BAS.govdeKos : BAS.govdeDur;
+    const g = THREE.MathUtils.clamp(this.bas * BAS.govde, -gEn, gEn);
+    basDondur(this.govdeUst, g);
+    basDondur(this.kafa, THREE.MathUtils.clamp(this.bas - g, -BAS.kafaEn, BAS.kafaEn));
   }
 }
 

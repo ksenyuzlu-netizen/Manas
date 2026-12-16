@@ -109,7 +109,7 @@ export class SaldiriHakki {
 export interface HareketAyar { ivme: number; fren: number; donus: number; arrive: number; enAz: number }
 export const HAREKET = {
   yagmaci: { ivme: 8, fren: 14, donus: 270, arrive: 1.0, enAz: 0.6 },
-  kalkanli: { ivme: 6, fren: 12, donus: 200, arrive: 1.0, enAz: 0.6 },
+  kalkanli: { ivme: 6, fren: 12, donus: 200, arrive: 1.0, enAz: 0.6 }, // donus kullanılmaz: kalkanlı kendi dönüşünü yönetir (DONUS ~92°/sn)
   uzakci: { ivme: 8, fren: 14, donus: 240, arrive: 1.0, enAz: 0.6 },
   kurt: { ivme: 16, fren: 22, donus: 360, arrive: 1.5, enAz: 1.0 },
 } satisfies Record<string, HareketAyar>;

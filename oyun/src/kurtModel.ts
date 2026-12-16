@@ -153,7 +153,10 @@ export class KurtModel {
     const basHedef = tek || hedef === 'yok' ? 0 : (d.bas ?? 0);
     this.bas += (basHedef - this.bas) * Math.min(1, dt * 12);
     const b = THREE.MathUtils.clamp(this.bas, -Math.PI / 4, Math.PI / 4) * 0.5;
-    this.basKemik ??= ['neck_01', 'head'].map((ad) => k.m.getObjectByName(ad)).filter((o): o is THREE.Object3D => !!o);
+    if (!this.basKemik) {
+      this.basKemik = ['neck_01', 'head'].map((ad) => k.m.getObjectByName(ad)).filter((o): o is THREE.Object3D => !!o);
+      if (import.meta.env.DEV && this.basKemik.length < 2) console.warn('Kart 11: kurt boyun/kafa kemiği bulunamadı');
+    }
     if (Math.abs(b) > 1e-4) for (const o of this.basKemik) basDondur(o, b);
     // Yatış düzeltmesi: üstteki bacaklar yere iner, eklemler hafif bükük, baş ve kuyruk yerde.
     this.yatW += ((d.durum === 'yerde' || d.durum === 'olu' ? 1 : 0) - this.yatW) * Math.min(1, dt * 8);
