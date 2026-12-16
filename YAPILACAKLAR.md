@@ -3,7 +3,7 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Sırada: efektleri oyuna bağlama (kartı yazılacak).
+- Kart 15 (iş sayfasında): efektleri oyuna bağlama.
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
 1. Efektleri oyuna bağlama: 6 Unity atlası (toz rengi ≈#C9A56E, alev toplamalı karışım, mipmap kapalı, depthWrite kapalı) + kar, kıvılcım, ince toz kodla (kullanıcı onayı 2026-12-15; gerçekçi bulunmazsa CC0 kaynak aranır)
