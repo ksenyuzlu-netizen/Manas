@@ -1718,6 +1718,31 @@ async function efektHavuz() {
     `doku ${once.doku}→${sonra.doku}, program ${once.prog}→${sonra.prog}, efekt nesnesi ${once.cocuk}→${sonra.cocuk}, geometri/malzeme ${once.geo === sonra.geo ? 'aynı' : 'DEĞİŞTİ'}`);
 }
 
+async function efektMalgunIkinci() {
+  // Savaş tasarımcısı (E.2): aşama 2 sonunda Malgun yere iki kez vurur; ilk vuruşun tozu ikinci uyarıyı örtmemeli.
+  await temiz();
+  await ev(() => { const o = window.oyun; o.malgun.sifirla(); for (const y of o.malgunKorumalari) y.vurul({ x: 0, y: 1 }, 1, 9999, 0); });
+  await ev(() => { const o = window.oyun; const m = o.malgun; o.konumKoy({ x: m.konum.x + Math.sin(m.bakis) * 2.5, z: m.konum.z + Math.cos(m.bakis) * 2.5, yon: m.bakis + Math.PI }); });
+  await sn(0.5);
+  await ev(() => {
+    const m = window.oyun.malgun; const d = window.__d; const e = window.efekt;
+    m.asama = 2; m.can = m.can * 0.6; m.ikinciVurma = false; m.kirmizi = true; m.saldiri = 'vurma'; m.durumaGec('uyari');
+    d.mv = { ikinciUyari: false, tozIkinci: 0, cikan0: e.cikan.yereVurmaToz, cikanIlk: null, son: false, izle: true };
+    const f = () => {
+      const s = e.turSayilari();
+      if (m.durum === 'uyari' && m.ikinciVurma) { d.mv.ikinciUyari = true; if (d.mv.cikanIlk === null) d.mv.cikanIlk = e.cikan.yereVurmaToz - d.mv.cikan0; d.mv.tozIkinci = Math.max(d.mv.tozIkinci, s.tozPatlama); }
+      if (d.mv.ikinciUyari && m.durum === 'saplandi') d.mv.son = true;
+      if (d.mv.izle) requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  await bekle('d.mv.son', null, 6);
+  await sn(0.1);
+  const r = await ev(() => { const d = window.__d; d.mv.izle = false; return { ...d.mv, toplam: window.efekt.cikan.yereVurmaToz - d.mv.cikan0 }; });
+  yaz(40, 'Malgun çift yere vurma: ikinci uyarıda toz yok, son vuruşta toz (Kart 15, E.2)', r.ikinciUyari && r.cikanIlk === 0 && r.tozIkinci === 0 && r.toplam > 0,
+    `ikinci uyarı ${r.ikinciUyari ? 'geldi' : 'gelmedi'}, ilk vuruşta toz ${r.cikanIlk ?? '—'}, ikinci uyarıda ekranda toz ${r.tozIkinci}, son vuruşta toz ${r.toplam} kez`);
+}
+
 // ---------------------------------------------------------------- ana akış
 let sunucu, tarayici;
 try {
@@ -1772,12 +1797,12 @@ try {
   p.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
   p.on('pageerror', (e) => hatalar.push(String(e)));
   if (await acilis()) {
-    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi], [27, 'Tüfekçinin dibine girme', tufekciDibe], [28, 'Gözcü gizlenme penceresi', gozcuPencere], [29, 'En çok 2 saldıran', ikiSaldiran], [30, 'Yağmacı gizlenme', yagmaciGizlenme], [31, 'Kurt rüzgârı', kurtRuzgar], [32, 'Son görülen yer', sonGorulenYer], [33, 'İşaret sınırı', isaretSiniri], [34, 'Tüfekçi dipçiği', tufekciDipcik], [35, 'Kıvılcım', efektKivilcim], [36, 'Toz', efektToz], [37, 'Namlu dumanı', efektNamlu], [38, 'Parçacık bütçesi', efektButce], [39, 'Efekt havuzu', efektHavuz]]) {
+    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi], [27, 'Tüfekçinin dibine girme', tufekciDibe], [28, 'Gözcü gizlenme penceresi', gozcuPencere], [29, 'En çok 2 saldıran', ikiSaldiran], [30, 'Yağmacı gizlenme', yagmaciGizlenme], [31, 'Kurt rüzgârı', kurtRuzgar], [32, 'Son görülen yer', sonGorulenYer], [33, 'İşaret sınırı', isaretSiniri], [34, 'Tüfekçi dipçiği', tufekciDipcik], [35, 'Kıvılcım', efektKivilcim], [36, 'Toz', efektToz], [37, 'Namlu dumanı', efektNamlu], [38, 'Parçacık bütçesi', efektButce], [39, 'Efekt havuzu', efektHavuz], [40, 'Malgun çift yere vurma tozu', efektMalgunIkinci]]) {
       if (SADECE && no && !SADECE.includes(no)) continue;
       try { await f(); } catch (e) { yaz(no, ad, false, `deneme çöktü: ${String(e.message ?? e).split('\n')[0]}`); }
     }
     if (hatalar.length) yaz(2, 'Açılış: deneme boyunca konsol hatası', false, hatalar.slice(0, 3).join(' | '));
-  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]) yaz(no, 'denenemedi (açılış düştü)', false);
+  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]) yaz(no, 'denenemedi (açılış düştü)', false);
 } catch (e) {
   yaz(0, 'Deneme seti kurulamadı', false, String(e.message ?? e));
 } finally {

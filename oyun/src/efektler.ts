@@ -332,7 +332,7 @@ class Efektler {
     const kuru = this.kuruZemin(konum.x, konum.z);
     switch (tur) {
       // Sinematograf: her ağır vuruşta (isabete bakmaz); karda soğuk kar tozu #B9C6D3.
-      case 'agirToz': this.patlama(konum.x, konum.z, 1.3, 0.7, 0.6, kuru); break;
+      case 'agirToz': this.patlama(konum.x, konum.z, 1.3, 0.7, 0.7, kuru); break; // son denetim: 0,6 → 0,7
       case 'kacinmaToz': this.patlama(konum.x, konum.z, 0.9, 0.5, 0.5, kuru); break;
       case 'yereVurmaToz': {
         // 3 adet, 2,2 m, 1,2 m yarıçaplı halka (uyarı halkasını örtmesin).
@@ -505,7 +505,7 @@ class Efektler {
       simdi += dt;
       const p = oyuncu.position;
       // Kar geçidinde rüzgâr tozu yok (teknik sanatçı: kar ile birlikte bütçeyi aşmasın).
-      noktalar.visible = this.kuruZemin(p.x, p.z);
+      noktalar.visible = this.kuruZemin(p.x, p.z) && !this.karAcik; // kar açıkken yok: tavan 300 koda bağlı
       if (!noktalar.visible) return;
       const etkin = Math.round(N * this.yogunluk);
       geo.setDrawRange(0, etkin);
@@ -572,9 +572,9 @@ class Efektler {
     const ilk = kar.userData.ilk === true;
     kar.userData.ilk = false;
     const t = this.zaman;
+    if (ilk) for (let i = 0; i < BUTCE.kar; i++) { const R = i % 2 === 0 ? 4 : 8; a[i * 3] = c.x + a[i * 3] * R; a[i * 3 + 1] = a[i * 3 + 1] * 7; a[i * 3 + 2] = c.z + a[i * 3 + 2] * R; }
     for (let i = 0; i < etkin; i++) {
       const R = i % 2 === 0 ? 4 : 8;
-      if (ilk) { a[i * 3] = c.x + a[i * 3] * R; a[i * 3 + 1] = a[i * 3 + 1] * 7; a[i * 3 + 2] = c.z + a[i * 3 + 2] * R; }
       a[i * 3 + 1] -= 1.2 * this.karHiz[i] * dt;
       const sal = Math.sin(t * 1.3 + i * 1.7) * 0.35;
       a[i * 3] += (ruzgar.x * 0.6 + sal * ruzgar.z) * dt;

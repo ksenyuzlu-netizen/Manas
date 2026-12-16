@@ -372,7 +372,8 @@ export class Malgun implements Hedef {
             // Yere vurma: çevresine; yön fark etmez (halka).
             sonuc = this.savunma.coz(true, uzak, oyuncuYon, oyuncuYon, VURMA_HASAR, 'Malgun (yere vurma)', VURMA_MENZIL);
             this.savas.etki(0.1, 0.8);
-            efekt.cikar('yereVurmaToz', { x: this.konum.x + Math.sin(this.bakis) * 1.5, y: 0, z: this.konum.z + Math.cos(this.bakis) * 1.5 }, this.bakis); // Kart 15
+            // Kart 15: toz yalnız son vuruşta; ikinci yere vurma gelecekse (aşama 2 sonu) toz onun uyarısını örtmesin (E.2).
+            if (!(!this.ikinciVurma && this.can <= CAN * 0.66)) efekt.cikar('yereVurmaToz', { x: this.konum.x + Math.sin(this.bakis) * 1.5, y: 0, z: this.konum.z + Math.cos(this.bakis) * 1.5 }, this.bakis);
           } else {
             sonuc = this.savunma.coz(false, uzak, oyuncuYon, this.bakis, SUPURME_HASAR, 'Malgun (süpürme)', SUPURME_MENZIL);
           }
