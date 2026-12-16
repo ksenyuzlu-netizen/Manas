@@ -1825,8 +1825,9 @@ async function sbYuruyus() {
 }
 async function sbKovalama() {
   // (c) Rampadaki düşmanlar oyuncuyu yol boyunca izler: kıvrımı dolaşır, alan dışına çıkmaz, yerde kalır, takılmaz.
+  // Oyuncu grubun 18 m içinde (peşi bırakma sınırı, Kart 17 geri dönüşü) ama arada kıvrım ya da yamaç var.
   const sonuc = [];
-  for (const [ad, grup, ox, oz] of [['R1 (kıvrım 1 → kol 2)', 'R1 yağmacı', 22, -22], ['R2 (kıvrım 2 → kol 3)', 'R2 yağmacı', 12, -34], ['R1 (kıvrım 1 → kol 1)', 'R1 yağmacı', 22, -10]]) {
+  for (const [ad, grup, ox, oz] of [['R1 (kıvrım 1 → kol 2)', 'R1 yağmacı', 33, -22], ['R2 (kıvrım 2 → kol 3)', 'R2 yağmacı', 8, -34], ['R1 (kıvrım 1 → kol 1)', 'R1 yağmacı', 30, -10]]) {
     await sbTemiz();
     await ev(({ grup, ox, oz }) => {
       const o = window.oyun;
@@ -1873,17 +1874,55 @@ async function sbE3() {
   yaz(44, 'Sarı-Bel: düşmanlar canlıyken yürüyüş: ekranda ≤6 düşman, ≤2 saldıran (d, E.3)', r.e <= 6 && r.s <= 2,
     `ekranda en çok ${r.e}, saldıran en çok ${r.s}, yenilen ${r.yenilen}; ${vardi ? 'K2\'ye vardı' : `K2'ye varamadı (son yer ${r.p.x.toFixed(0)},${r.p.z.toFixed(0)}; ayakta: ${r.kalan})`} (${(r.sn * DT).toFixed(0)} sn), R3 ${r.r3 ? 'uyandı' : 'uykuda'}`);
 }
+/** İzleyicinin E.3 ekran sayımının aynısı; en kalabalık anda kimlerin ekranda olduğunu yazar (yalnız tanı için). */
+function ekranIzle() {
+  return ev(() => {
+    const o = window.oyun, z = (window.__ekran = { en: 0, an: null });
+    const v = o.kamera.position.clone();
+    const f = () => {
+      const pp = o.govde.position;
+      const l = [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar].filter((y) => {
+        if (!y.canli || y.konum.distanceTo(pp) > 40) return false;
+        const q = v.copy(y.konum).setY(y.konum.y + 1).project(o.kamera);
+        return q.z < 1 && Math.abs(q.x) <= 1 && Math.abs(q.y) <= 1;
+      });
+      if (l.length > z.en) { z.en = l.length; z.an = { oyuncu: `${pp.x.toFixed(0)},${pp.z.toFixed(0)},y${pp.y.toFixed(0)}`, dusman: l.map((y) => `${y.ad}:${y.durum}@${y.konum.x.toFixed(0)},${y.konum.z.toFixed(0)},y${y.konum.y.toFixed(0)}`) }; }
+      if (window.__yuru?.aktif) requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+}
 async function sbKosu() {
-  // Savaş tasarımcısı (son denetim): dövüşmeden koşup geçen oyuncunun peşinde en çok 4 düşman; ekranda ≤6, ≤2 saldıran.
+  // Ana sayfa (Kart 17 geri dönüşü): dövüşmeden koşup geçerken de ekranda ≤6 düşman, ≤2 saldıran; peşte ≤4 (savaş tasarımcısı).
   await sbTemiz();
   await ev(() => { const d = window.__d; d.enCokSaldiran = 0; d.enCokEkranda = 0; window.bolum.enCokPeste = 0; });
   await yuruKur(false);
+  await ekranIzle();
   const vardi = await bekle('window.__yuru.vardi', null, SB.yuruSn + 60);
-  const r = await ev(() => { window.__yuru.aktif = false; return { s: window.__d.enCokSaldiran, e: window.__d.enCokEkranda, peste: window.bolum.enCokPeste, sn: window.__yuru.kare }; });
+  const r = await ev(() => { window.__yuru.aktif = false; return { s: window.__d.enCokSaldiran, e: window.__d.enCokEkranda, peste: window.bolum.enCokPeste, sn: window.__yuru.kare, an: window.__ekran.an }; });
+  if (process.env.DENEME_AYRINTI) console.log('  koşu en kalabalık an:', r.an);
   await sn(0.2);
-  // Ekrandaki sayı yalnız yazılır: koşup geçerken vazgeçip evine yürüyenler ve ileride bekleyenler de görünür (Kart 17 Sonuç, ana sayfaya soruldu).
-  yaz(47, 'Sarı-Bel: dövüşmeden koşu: peşte ≤4 düşman, ≤2 saldıran (savaş tasarımcısı, E.3)', r.peste <= 4 && r.s <= 2,
-    `peşte en çok ${r.peste}, ekranda en çok ${r.e} (bilgi), saldıran en çok ${r.s}; ${vardi ? 'K2\'ye vardı' : 'K2\'ye varamadı'} (${(r.sn * DT).toFixed(0)} sn)`);
+    yaz(47, 'Sarı-Bel: dövüşmeden koşu: ekranda ≤6 düşman, ≤2 saldıran, peşte ≤4 (E.3, ana sayfa)', r.e <= 6 && r.s <= 2 && r.peste <= 4,
+    `peşte en çok ${r.peste}, ekranda en çok ${r.e}, saldıran en çok ${r.s}; ${vardi ? 'K2\'ye vardı' : 'K2\'ye varamadı'} (${(r.sn * DT).toFixed(0)} sn)`);
+}
+async function sbK2Dogus() {
+  // Ana sayfa kararı: K2'den yeniden doğuşta öldürülen düşmanlar dirilmez; K1'den doğuşta hepsi dirilir.
+  await sbTemiz();
+  const r = await ev(() => {
+    const o = window.oyun, b = window.bolum;
+    const hepsi = () => [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar];
+    const olen = hepsi().filter((d) => d.ad.startsWith('R1') || d.ad.startsWith('R2 yağ') || d.ad.includes('kurt') || d.ad === 'boz önder');
+    for (const d of olen) d.bitir({ x: 0, y: 1 });
+    b.kayitNoktasi = 'K2';
+    o.yenidenBasla(); // düşüş sonrası yeniden başlama ile aynı yol
+    const k2 = b.harita.KAYIT_NOKTALARI.K2, pp = o.govde.position;
+    const k2Sonra = { yer: Math.hypot(pp.x - k2.x, pp.z - k2.z), dirilen: olen.filter((d) => d.canli).length, canli: hepsi().filter((d) => d.canli).length, olen: olen.length };
+    b.kayitNoktasi = 'K1';
+    o.yenidenBasla();
+    return { ...k2Sonra, k1Canli: hepsi().filter((d) => d.canli).length, toplam: hepsi().length };
+  });
+  yaz(48, 'Sarı-Bel: K2\'den doğuşta öldürülen düşmanlar dirilmez, K1\'den hepsi dirilir (ana sayfa kararı)', r.yer < 1 && r.dirilen === 0 && r.canli === r.toplam - r.olen && r.k1Canli === r.toplam,
+    `K2: doğuş yerine ${r.yer.toFixed(2)} m, ${r.olen} ölüden dirilen ${r.dirilen}, ayakta ${r.canli}/${r.toplam}; K1: ayakta ${r.k1Canli}/${r.toplam}`);
 }
 async function sbButce() {
   // (e) Parça 1'in her bölgesinde birer kare (her kare çizilir): çizim çağrısı ve üçgen E.1 içinde.
@@ -1969,7 +2008,7 @@ try {
     }
     if (hatalar.length) yaz(2, 'Açılış: deneme boyunca konsol hatası', false, hatalar.slice(0, 3).join(' | '));
     // Kart 17: Sarı-Bel (deneme alanından sonra, panelden dokunarak geçilir).
-    const sbMaddeler = [[42, 'Sarı-Bel yürüyüş', sbYuruyus], [43, 'Sarı-Bel kovalama', sbKovalama], [44, 'Sarı-Bel E.3', sbE3], [47, 'Sarı-Bel koşu', sbKosu], [45, 'Sarı-Bel bütçe', sbButce], [46, 'Sarı-Bel gizli yer ve parça', sbGizliParca]];
+    const sbMaddeler = [[42, 'Sarı-Bel yürüyüş', sbYuruyus], [43, 'Sarı-Bel kovalama', sbKovalama], [44, 'Sarı-Bel E.3', sbE3], [47, 'Sarı-Bel koşu', sbKosu], [48, 'Sarı-Bel K2 doğuş', sbK2Dogus], [45, 'Sarı-Bel bütçe', sbButce], [46, 'Sarı-Bel gizli yer ve parça', sbGizliParca]];
     if (!SADECE || SADECE.some((n) => n >= 41)) {
       const hata0 = hatalar.length;
       let acik = false;

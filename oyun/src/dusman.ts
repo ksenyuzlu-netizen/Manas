@@ -449,6 +449,9 @@ export class Yagmaci implements Hedef {
     olumBildir(this); // Kart 09: yakındaki arkadaşlar duraksar, morali düşer
   }
 
+  /** Kart 17 (bölüm peşi bırakma kuralı, #105): son görülen yere bakmadan, yürüyerek nöbet yerine döner; can korunur. */
+  nobeteDon(): void { if (this.canli && this.durum !== 'bos' && this.durum !== 'don' && this.durum !== 'sendele' && this.durum !== 'sarsildi' ) this.durumaGec('don'); }
+
   private durumaGec(d: Durum): void {
     // Hak yalnız hazırlık, uyarı, saldırı ve toparlanmada tutulur; başka her durumda geri verilir (sızmasın).
     if (d !== 'bekle' && d !== 'uyari' && d !== 'savur' && d !== 'toparlan' && d !== 'yaklas') this.hak.birak(this);

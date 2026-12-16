@@ -23,8 +23,17 @@ export type KayitNoktasi = keyof typeof KAYIT_NOKTALARI;
 const R3_GECIKME = 1.5;
 const GI_YAKIN = 1.8;
 const K2_YAKIN = 4;
-/** Savaş tasarımcısı (son denetim): peşe takılan en çok 4; 18 m'den uzak ya da |Δy|>4 olan 3 sn sonra vazgeçer, yerine döner. */
-const PESTE = { enCok: 4, uzak: 18, dikey: 4, sure: 3 };
+/**
+ * Savaş tasarımcısı (Kart 17 geri dönüşü, E.3 her durumda ≤6 ekranda): her grubun yol üzerinde bölgesi var (yolParam, m).
+ * Oyuncu bölge dışındayken grup algılamaz. Peşteki düşman 18 m'den uzaklaşılınca ya da (bölge dışı ya da |Δy|>3 iken)
+ * 10 m'den uzaktaysa peşi ANINDA bırakır ve son görülen yere bakmadan yürüyerek nöbet yerine döner (#105; can korunur;
+ * "son görülen yere bakma" adımı oyuncunun yanına yürütüyordu). 10 m içindeki dövüş bırakılmaz. Peşte en çok 4.
+ * Kurtlar çayır kutusundan çıkmaz (#96 kaçışı içinde).
+ */
+const PESTE = { enCok: 4, uzak: 18, dikey: 3, yakin: 10 };
+const CAYIR_KUTU = { x1: -35, x2: 35, z1: 0, z2: 47 };
+/** Bölgeler (yol üzerindeki yer, m; YOL_BIRIKIM: rampa dibi ≈57, kıvrım 1 ≈105, kıvrım 2 ≈160, kol 3 sonu ≈208). */
+const BOLGE = { kurt: [0, 60], R1: [57, 135], R2: [112, 185] } as const;
 const BOSTA = new Set(['bos', 'ara', 'don', 'olu', 'kacis']);
 type Kovalayan = { canli: boolean; konum: THREE.Vector3 };
 
@@ -43,7 +52,11 @@ export class SaribelBolumu implements Bolum {
   /** Yağmacı ve kurtlar (peşe takılanlar); vazgeçen düşman algılamaz, eve döner, boşa geçince yeniden algılar. */
   private kovalayanlar: Kovalayan[] = [];
   private vazgecen = new Set<object>();
-  private uzakSure = new Map<object, number>();
+  private bolge = new Map<object, readonly [number, number]>();
+  /** Yerine varan bırakmış düşman 3 sn algılamaz (savaş tasarımcısı: yeniden uyan-bırak döngüsü olmasın). */
+  private kilit = new Map<object, number>();
+  private zaman = 0;
+  private oyuncuS = 0;
   /** Deneme için: bu karede peşte olan sayısı ve en çoğu. */
   peste = 0;
   enCokPeste = 0;
@@ -57,7 +70,7 @@ export class SaribelBolumu implements Bolum {
       y: zeminY,
       sinirla,
       yolYonu,
-      uyuyor: (ben) => (!this.kapiAcik && this.r3.includes(ben)) || this.vazgecen.has(ben),
+      uyuyor: (ben) => (!this.kapiAcik && this.r3.includes(ben)) || this.vazgecen.has(ben) || this.bolgeDisi(ben) || (this.kilit.get(ben) ?? -1) > this.zaman,
     });
     ruzgarKoy(-Math.PI / 4); // KD → GB (plan §1, Kart 14 öğretimi: kurtlar rüzgâr üstünde)
     this.parcalar.yuklendi(1);
@@ -92,6 +105,8 @@ export class SaribelBolumu implements Bolum {
     o.uzakcilar.push(ok2);
     this.r2.push(ok2);
     this.kovalayanlar.push(...o.yagmacilar, ...o.suru.kurtlar);
+    for (const k of o.suru.kurtlar) this.bolge.set(k, BOLGE.kurt);
+    for (const y of o.yagmacilar) this.bolge.set(y, y.ad.startsWith('R1') ? BOLGE.R1 : BOLGE.R2);
     // R3: rampanın tepesinde kalkanlı + okçu (uyku kapısı).
     const ka = new Kalkanli('R3 kalkanlı', { x: 34, z: -34 }, sahne, carpismalar, o.savas, o.savunma, kamera, o.hak, o.yagmacilar);
     o.kalkanlilar.push(ka);
@@ -110,11 +125,12 @@ export class SaribelBolumu implements Bolum {
 
   sifirla(): void {
     this.vazgecen.clear();
-    this.uzakSure.clear();
+    this.kilit.clear();
     if (this.r2.some((d) => d.canli)) { this.kapiAcik = false; this.kapiSure = -1; }
   }
 
   guncelle(dt: number, o: Oyuncu): void {
+    this.zaman += dt;
     const p = o.konumAl();
     const y = zeminY(p.x, p.z);
     // Uyku kapısı (R3).
@@ -126,7 +142,7 @@ export class SaribelBolumu implements Bolum {
         if (this.kapiSure <= 0) this.kapiAcik = true;
       }
     }
-    this.pesteGuncelle(dt, p.x, p.z, y);
+    this.pesteGuncelle(p.x, p.z, y);
     // K2: kayıt noktası; Parça 2 sınırı (bu kartta yalnız yazı).
     const k2 = KAYIT_NOKTALARI.K2;
     if (this.kayitNoktasi !== 'K2' && Math.hypot(p.x - k2.x, p.z - k2.z) < K2_YAKIN) {
@@ -146,21 +162,41 @@ export class SaribelBolumu implements Bolum {
     }
   }
 
-  private pesteGuncelle(dt: number, x: number, z: number, y: number): void {
+  /** Peşi bırakır: algılamaz, son görülen yere bakmadan yürüyerek nöbet yerine döner (#105; can korunur). */
+  private vazgec(d: Kovalayan): void {
+    this.vazgecen.add(d);
+    (d as unknown as { nobeteDon(): void }).nobeteDon();
+  }
+
+  /** Oyuncu bu düşmanın bölgesinin dışında mı (bölgesi olmayan için hayır). */
+  private bolgeDisi(ben: object): boolean {
+    const b = this.bolge.get(ben);
+    return !!b && (this.oyuncuS < b[0] || this.oyuncuS > b[1]);
+  }
+
+  private pesteGuncelle(x: number, z: number, y: number): void {
+    this.oyuncuS = yolParam(x, z);
     const durum = (d: Kovalayan) => (d as unknown as { durum: string }).durum;
     const peste: { d: Kovalayan; u: number }[] = [];
     for (const d of this.kovalayanlar) {
-      if (this.vazgecen.has(d)) { if (!d.canli || durum(d) === 'bos') this.vazgecen.delete(d); continue; }
-      if (!d.canli || BOSTA.has(durum(d))) { this.uzakSure.delete(d); continue; }
+      if (this.vazgecen.has(d)) {
+        if (!d.canli || durum(d) === 'bos') { this.vazgecen.delete(d); if (d.canli) this.kilit.set(d, this.zaman + 3); continue; }
+        continue; // yürüyerek nöbet yerine dönüyor; varınca ('bos') yeniden algılar
+      }
+      if (this.bolge.get(d) === BOLGE.kurt) {
+        // Kurtlar çayır kutusunda kalır (savaş tasarımcısı kural 8).
+        const k = d.konum, c = (d as unknown as { carp: { x: number; z: number } }).carp;
+        k.x = c.x = Math.min(Math.max(k.x, CAYIR_KUTU.x1), CAYIR_KUTU.x2);
+        k.z = c.z = Math.min(Math.max(k.z, CAYIR_KUTU.z1), CAYIR_KUTU.z2);
+      }
+      if (!d.canli || BOSTA.has(durum(d))) continue;
       const u = Math.hypot(d.konum.x - x, d.konum.z - z);
-      const t = u > PESTE.uzak || Math.abs(d.konum.y - y) > PESTE.dikey ? (this.uzakSure.get(d) ?? 0) + dt : 0;
-      this.uzakSure.set(d, t);
-      if (t >= PESTE.sure) { this.vazgecen.add(d); this.uzakSure.delete(d); continue; }
+      if (u > PESTE.uzak || (u > PESTE.yakin && (Math.abs(d.konum.y - y) > PESTE.dikey || this.bolgeDisi(d)))) { this.vazgec(d); continue; }
       peste.push({ d, u });
     }
     // Sınırın üstündekiler: en uzaktakiler hemen vazgeçer.
     peste.sort((a, b) => a.u - b.u);
-    for (const { d } of peste.slice(PESTE.enCok)) this.vazgecen.add(d);
+    for (const { d } of peste.slice(PESTE.enCok)) this.vazgec(d);
     this.peste = Math.min(peste.length, PESTE.enCok);
     this.enCokPeste = Math.max(this.enCokPeste, this.peste);
   }

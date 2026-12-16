@@ -289,6 +289,9 @@ export class Kurt implements Hedef {
     if (this.durum === 'farkEtti' || this.durum === 'ara' || this.durum === 'don') this.durumaGec('yaklas');
   }
 
+  /** Kart 17 (bölüm peşi bırakma kuralı, #105): son görülen yere bakmadan, yürüyerek nöbet yerine döner; can korunur. */
+  nobeteDon(): void { if (this.canli && this.durum !== 'bos' && this.durum !== 'don' && this.durum !== 'yerde' && this.durum !== 'atil' && this.durum !== 'sarsildi' && this.durum !== 'kacis' ) this.durumaGec('don'); }
+
   private durumaGec(d: Durum): void {
     if (d !== 'bekle' && d !== 'uyari' && d !== 'atil' && d !== 'toparlan' && d !== 'yaklas') this.hak.birak(this);
     if (d === 'yerde') this.savunma.metin('Devrildi! Vuruş\'a dokun', '#f2c85b');

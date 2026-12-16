@@ -1,5 +1,5 @@
 # Kart 17: Bölüm altyapısı + Sarı-Bel Parça 1 (çayır ve kıvrımlı rampa), bloklarla
-Durum: bitti
+Durum: geri döndü (ana sayfa: E.3 koşup geçme, K2 doğuş denemesi, #105)
 Dal: claude/is-saribel-1   (yayın dalına dokunulmaz, F.2)
 Dayanak: Karar #88 (her bölüm kendi kod klasöründe), #104 (Sarı-Bel planı ve kullanıcı seçimleri), plan belgesi `docs/mekan/9.2-saribel-harita.md`
 
@@ -88,12 +88,13 @@ Kapsam dışı: Parça 2 ve 3, balballar, ara sahne, Malgun, destan metinleri, y
 - Hepsi baştan yerinde ve boşta; kendi algısıyla uyanır. Yükseklik farkı >4 m ise algılamaz, ok atmaz (üst üste kollar).
 - R3 (kalkanlı + okçu) **uyku kapısı**: algılamaz, uyandırılamaz; R2'nin hepsi ölünce 1,5 sn sonra ya da oyuncu kol 3'te (x>20, y>20) açılır. R2 ve R3 aynı anda saldırmaz (E.3).
 - Okçular çapalı (R2: x 3…14 / z −35,5…−32,5; R3: x 37…43 / z −36,5…−32,5), yamaca yürümez.
-- Peşe takılan en çok 4; 18 m'den uzak ya da |Δy|>4 olan 3 sn sonra vazgeçer, son görülen yere bakıp yerine döner (savaş tasarımcısının son denetim şartı).
+- **Geri dönüş (ana sayfa: E.3 her durumda ≤6 ekranda):** savaş tasarımcısının kural seti. Her grubun yol üzerinde bölgesi var (yolParam: kurt 0–60 m, R1 57–135, R2 112–185; R3 uyku kapısı aynen); oyuncu bölge dışındayken grup algılamaz. Peşteki düşman oyuncuya >18 m olunca ya da (bölge dışı ya da |Δy|>3) ve >10 m iken peşi ANINDA bırakır, son görülen yere bakmadan yürüyerek nöbet yerine döner (`nobeteDon`, can korunur; #105), varınca 3 sn algılamaz. 10 m içindeki dövüş bırakılmaz. Peşte en çok 4. Kurtlar çayır kutusunda (x −35…35, z 0…47) kalır, #96 kaçışı da içinde. Saldırı sırası mevcut hak (en çok 2, okçu/kalkanlı dahil).
+- K2'den yeniden doğuşta öldürülen düşmanlar dirilmez, K1'den hepsi dirilir (ana sayfa kararı; deneme 48).
 
 ### Deneme ve ölçüm
 - `npx tsc --noEmit && npm run build`: geçti.
 - `npm run deneme` (47 madde): son kodla **2 tur 47/47**, iki turda aynı parmak izi fe941469d85d (önceki ara turlar 46/46; 47'nin eski ölçütüyle 46/47, bkz. açıklar). **İlk 40 maddenin sonuçları ve notları Kart 17 öncesiyle birebir aynı** (başlangıç parmak izi f4c005e29a45; düşman kurucu sırası, Math.random dizisi korundu).
-- Yeni maddeler: 41 (a) panelden dokunarak seçim, K1'de başlangıç; 42 (b) K1 → K2 otomatik yürüyüş 42,4 sn, yerden fark 0,000 m, alan dışı 0, takılma 0; 43 (c) R1 kıvrım 1→kol 2 8,7 sn, R2 kıvrım 2→kol 3 8,0 sn, R1→kol 1 8,0 sn, alan dışı 0; 44 (d) dövüş taklidiyle yürüyüş: ekranda en çok 3–6, saldıran en çok 1; 47 dövüşmeden koşu: peşte en çok 4, saldıran ≤2 (ekrandaki sayı yalnız yazılır: 3 ile 8 arası ölçüldü, aşağıda açık); 45 (e) bütçe; 46 gizli yer, K2, en çok 2 parça.
+- Yeni maddeler: 41 (a) panelden dokunarak seçim, K1'de başlangıç; 42 (b) K1 → K2 otomatik yürüyüş 42,4 sn, yerden fark 0,000 m, alan dışı 0, takılma 0; 43 (c) oyuncu grubun 18 m içinde, arada kıvrım/yamaç: R1 kıvrım 1→kol 2 5,5 sn, R2 kıvrım 2→kol 3 6,5 sn, R1→kol 1 5,9 sn, alan dışı 0; 44 (d) dövüş taklidiyle yürüyüş: ekranda en çok 6, saldıran en çok 1; 47 dövüşmeden koşu (ana sayfa): ekranda en çok 6, saldıran en çok 1, peşte en çok 3; 48 K2'den doğuşta 7 ölüden dirilen 0, K1'den 10/10; 45 (e) bütçe; 46 gizli yer, K2, en çok 2 parça.
 - **Bütçe (swiftshader, 874×402):** Parça 1 en çok 129–134 çizim çağrısı, ~509 bin üçgen (gölge geçişi dahil; ot konileri tabansız yapıldı, son ölçümde daha az). Sayı kaya modellerinin yüklenme anına göre birkaç çağrı oynar. **FPS iPhone'da ölçülmedi** (yazılımsal çizimde anlamsız).
 - Görüntüler: `docs/kartlar/17-gorseller/` 00 açılış bölüm seçimi, 01 K1, 02 çayırda kurtlar, 03 kol 1, 04 kıvrım 1 dövüş, 05 kol 2, 06 kıvrım 2 dövüş, 07 kol 3 (R3), 08 K2 varış, 09 yukarıdan.
 
@@ -101,17 +102,17 @@ Kapsam dışı: Parça 2 ve 3, balballar, ara sahne, Malgun, destan metinleri, y
 | Uzman | Karar | Bulgular ve yapılan |
 |---|---|---|
 | teknik sanatçı | Plan: KOŞULLU ONAY → son: **ONAY** | Koşullar: gözcü yerel yuru (Sarı-Bel'de gözcü yok; Kart 18'e engelleyici not), histerezis (uygulandı + ters yönde önbellek atma), kıvrım çentiği (yok), Math.random sırası (40 madde aynı). Küçükler: ön hesaplı ızgara, 1,5 m zemin ağı, normal haritası yok, ≤4 kopya kayada instancing yok, parça dispose, ot tabansız: uygulandı |
-| savaş tasarımcısı | Plan: ONAY (2 engelleyici şart) → son: **ONAY** (1 şart) | E1 R3 uyku kapısı + Δy kuralı, E2 okçu çapası, R3 1,5 sn gecikme: uygulandı. Son şart: peşte ≤4, vazgeçme kuralı: uygulandı, deneme 47 |
+| savaş tasarımcısı | Plan: ONAY (2 engelleyici şart) → son: **ONAY** (1 şart) | E1 R3 uyku kapısı + Δy kuralı, E2 okçu çapası, R3 1,5 sn gecikme: uygulandı. Son şart: peşte ≤4, vazgeçme kuralı: uygulandı, deneme 47. Geri dönüş: E.3 kural seti (bölge, anında bırakma, kurt kutusu) **ONAY** (iki sapma kabul: eşik 10 m, kural 5/6 yok) |
 | sinematograf | Sayılar verildi → görsel: KOŞULLU ONAY → yeniden denetim: **ONAY** | Engelleyici: 06'da kamera süs kayanın içinde → kayalar kamera engeli (görünmez vekil), siper ölçeği çarpışma dairesine sığdırıldı, kaya yeri değişti; 06 yeniden çekildi, temiz. Küçük: kar eşiği y>16 ve 0xd8e0e6, uzak dağ rengi sise %20: uygulandı. Kalan küçükler (kadraj yan ofseti ~15°/hedefte yan pay, yol albedosu, üstten gölge lekesi) Kart 18'e |
-| kural bekçisi | **RET (1 engel, kullanıcı kararı)** | #91: yağmacının peşi bırakıp (vazgeçme: peşte >4, ya da 18 m / Δy>4 ile 3 sn) son görülen yere bakıp evine dönmesi dışarıdan kaçış gibi görünür; #96 yalnız kurtları istisna eder. Uygun bulunanlar: B.6 (kutsal yer/balbal yok), B.7 (uyarlama notu), E.4 (sabit yazı), C.2, dosya listesi. Not: aynı "son görülen yer → eve dönüş" yolu Kart 14'ten beri deneme alanında da var (`dusman.ts`: "kaçmaz, #91"); yeni olan yalnız peşte ≤4 sınırının zorla bıraktırması. **Ana sayfaya sorulacak** (aşağıda) |
+| kural bekçisi | 1. tur RET (#91) → geri dönüşte RET (ışınlama #105'e aykırı, can doluyordu) → 3. tur: **ONAY** | #105 ile engel kalktı; ışınlama kaldırıldı, bırakan düşman yürüyerek döner (`nobeteDon`, can korunur), 3 sn algılama kilidi. Uygun: B.6, B.7, E.3 ölçümü, E.4, C.2, dosya kapsamı. Not: #105 karar günlüğüne ana sayfa yazacak; devrilmiş kurt/sendeleyen yağmacı o hâldeyken eve dönüşe geçmez (uygulandı) |
 | testçi | Deneme setini iş sayfası koştu: 2 tur 47/47; GitHub dal denemesi (deneme.yml) koşu **#13 yeşil** | — |
 
 ### Açık kalanlar / ana sayfaya sorulacaklar
-- **Çelişki (kullanıcı kararı):** savaş tasarımcısı "peşte en çok 4, uzaklaşanı 3 sn sonra bıraktır" şartıyla ONAY verdi; kural bekçisi bunu #91'e aykırı (kaçış gibi) buldu. Seçenekler: (a) peşi bırakma kaldırılır (`saribel.ts` `PESTE`; deneme 47 düşer ya da değişir), (b) "son görülen yere bakıp eve dönme kaçış sayılmaz" diye #91'e ek karar yazılır. Kod şimdi savaş tasarımcısının şartıyla (b varsayımıyla) duruyor.
-- **E.3, dövüşmeden koşup geçme:** peşte en çok 4 tutuluyor, ama vazgeçip evine yürüyenler ve ileride bekleyen gruplar da görüş alanında sayılınca ekranda 8 düşman ölçüldü (bir turda 3). Dövüşerek ilerlemede (44) en çok 6. Savaş tasarımcısıyla birlikte karar: "ekranda" sayımı yalnız uyanık/peşteki düşmanı mı kapsar, yoksa yerleşim mi değişir (ör. R2'yi kol 2'den daha geride görünmez yapmak)?
-- iPhone'da FPS ölçümü (Parça 1, ≥30 FPS).
-- Gİ1/Gİ2 asıl destan metni (kültür danışmanı + kullanıcı onayı) ve ödül türü (plan §9 soru 4).
-- K2'den doğuşta arkada kalan ölülerin dirilmemesi uygun mu (önerilen: evet).
+- **Kapandı:** #91 sorusu karar #105 ile (kullanıcı: peşi bırakıp nöbet yerine yürüyerek dönmek kaçış sayılmaz). **#105'i karar günlüğüne ana sayfa yazacak** (iş sayfası docs/04'e dokunmaz). E.3 koşup geçme: savaş tasarımcısının kural setiyle ekranda en çok 6 (deneme 47 artık ≤6'yı şart koşuyor). K2 doğuş: uygulandı, deneme 48.
+- Savaş tasarımcısının iki sapma onaylı: bırakma eşiği 25 m yerine 10 m; ekran bütçesiyle uyku (kural 5) ve değişken peşte sınırı (kural 6) gerek kalmadığı için yok. İlk önerideki "≥25 m'de ışınla" kural bekçisinin #105 itirazıyla yürüyerek dönüşe çevrildi.
+- Oyun içi denemede bakılacak (savaş tasarımcısı): okçu da |Δy|>3 ve >10 m'de ateşi keser; uzak ateşin keyfi kesilmediğine bakılsın.
+- iPhone'da FPS ölçümü (Parça 1, ≥30 FPS): kullanıcı denemesinde.
+- Gİ1/Gİ2: bu kartta yer tutucu (ödül türü kararlaştı: destandan bir parça; metin ayrı iş).
 - Kart 18: gözcü kurulmadan önce `gozcu.ts` yerel yürüyüşüne yol izleme ve zemin kancası; uyarı sınırı (ALARM) 3B mesafe; parça dispose'da ortak dokular; sinematografın küçükleri (kadraj yan ofseti, yol albedosu %10 koyu).
 - `supheOrtak.ts` şüphe işareti yüksekliği yerden ölçülsün diye `dusman.ts`/`kurt.ts`'de `sprite.position.y += p.y` eklendi (supheOrtak.ts'e yalnız rüzgâr için izin vardı); ileride işaret sınıfının kendisinde yapılması daha temiz.
 - Bütçe denemesi (45) kaya modeli yüklenme anına göre birkaç çağrı oynuyor; parmak izi Sarı-Bel maddelerinde makineden makineye değişebilir (40 madde değişmez).
