@@ -1,5 +1,5 @@
 # Kart 17: Bölüm altyapısı + Sarı-Bel Parça 1 (çayır ve kıvrımlı rampa), bloklarla
-Durum: geri döndü (ana sayfa: E.3 koşup geçme, K2 doğuş denemesi, #105)
+Durum: bitti (geri dönüş düzeltmeleri yapıldı)
 Dal: claude/is-saribel-1   (yayın dalına dokunulmaz, F.2)
 Dayanak: Karar #88 (her bölüm kendi kod klasöründe), #104 (Sarı-Bel planı ve kullanıcı seçimleri), plan belgesi `docs/mekan/9.2-saribel-harita.md`
 
@@ -93,7 +93,7 @@ Kapsam dışı: Parça 2 ve 3, balballar, ara sahne, Malgun, destan metinleri, y
 
 ### Deneme ve ölçüm
 - `npx tsc --noEmit && npm run build`: geçti.
-- `npm run deneme` (47 madde): son kodla **2 tur 47/47**, iki turda aynı parmak izi fe941469d85d (önceki ara turlar 46/46; 47'nin eski ölçütüyle 46/47, bkz. açıklar). **İlk 40 maddenin sonuçları ve notları Kart 17 öncesiyle birebir aynı** (başlangıç parmak izi f4c005e29a45; düşman kurucu sırası, Math.random dizisi korundu).
+- `npm run deneme` (48 madde): geri dönüş sonrası son kodla **2 tur 48/48**, iki turda aynı parmak izi 0721fc99da9f; ilk 40 madde Kart 17 öncesiyle birebir aynı (başlangıç parmak izi f4c005e29a45). İlk teslimde 2 tur 47/47.
 - Yeni maddeler: 41 (a) panelden dokunarak seçim, K1'de başlangıç; 42 (b) K1 → K2 otomatik yürüyüş 42,4 sn, yerden fark 0,000 m, alan dışı 0, takılma 0; 43 (c) oyuncu grubun 18 m içinde, arada kıvrım/yamaç: R1 kıvrım 1→kol 2 5,5 sn, R2 kıvrım 2→kol 3 6,5 sn, R1→kol 1 5,9 sn, alan dışı 0; 44 (d) dövüş taklidiyle yürüyüş: ekranda en çok 6, saldıran en çok 1; 47 dövüşmeden koşu (ana sayfa): ekranda en çok 6, saldıran en çok 1, peşte en çok 3; 48 K2'den doğuşta 7 ölüden dirilen 0, K1'den 10/10; 45 (e) bütçe; 46 gizli yer, K2, en çok 2 parça.
 - **Bütçe (swiftshader, 874×402):** Parça 1 en çok 129–134 çizim çağrısı, ~509 bin üçgen (gölge geçişi dahil; ot konileri tabansız yapıldı, son ölçümde daha az). Sayı kaya modellerinin yüklenme anına göre birkaç çağrı oynar. **FPS iPhone'da ölçülmedi** (yazılımsal çizimde anlamsız).
 - Görüntüler: `docs/kartlar/17-gorseller/` 00 açılış bölüm seçimi, 01 K1, 02 çayırda kurtlar, 03 kol 1, 04 kıvrım 1 dövüş, 05 kol 2, 06 kıvrım 2 dövüş, 07 kol 3 (R3), 08 K2 varış, 09 yukarıdan.
@@ -105,7 +105,7 @@ Kapsam dışı: Parça 2 ve 3, balballar, ara sahne, Malgun, destan metinleri, y
 | savaş tasarımcısı | Plan: ONAY (2 engelleyici şart) → son: **ONAY** (1 şart) | E1 R3 uyku kapısı + Δy kuralı, E2 okçu çapası, R3 1,5 sn gecikme: uygulandı. Son şart: peşte ≤4, vazgeçme kuralı: uygulandı, deneme 47. Geri dönüş: E.3 kural seti (bölge, anında bırakma, kurt kutusu) **ONAY** (iki sapma kabul: eşik 10 m, kural 5/6 yok) |
 | sinematograf | Sayılar verildi → görsel: KOŞULLU ONAY → yeniden denetim: **ONAY** | Engelleyici: 06'da kamera süs kayanın içinde → kayalar kamera engeli (görünmez vekil), siper ölçeği çarpışma dairesine sığdırıldı, kaya yeri değişti; 06 yeniden çekildi, temiz. Küçük: kar eşiği y>16 ve 0xd8e0e6, uzak dağ rengi sise %20: uygulandı. Kalan küçükler (kadraj yan ofseti ~15°/hedefte yan pay, yol albedosu, üstten gölge lekesi) Kart 18'e |
 | kural bekçisi | 1. tur RET (#91) → geri dönüşte RET (ışınlama #105'e aykırı, can doluyordu) → 3. tur: **ONAY** | #105 ile engel kalktı; ışınlama kaldırıldı, bırakan düşman yürüyerek döner (`nobeteDon`, can korunur), 3 sn algılama kilidi. Uygun: B.6, B.7, E.3 ölçümü, E.4, C.2, dosya kapsamı. Not: #105 karar günlüğüne ana sayfa yazacak; devrilmiş kurt/sendeleyen yağmacı o hâldeyken eve dönüşe geçmez (uygulandı) |
-| testçi | Deneme setini iş sayfası koştu: 2 tur 47/47; GitHub dal denemesi (deneme.yml) koşu **#13 yeşil** | — |
+| testçi | Deneme setini iş sayfası koştu: 2 tur 47/47; GitHub dal denemesi (deneme.yml) koşu #13 yeşil, geri dönüş sonrası **#14 yeşil** | — |
 
 ### Açık kalanlar / ana sayfaya sorulacaklar
 - **Kapandı:** #91 sorusu karar #105 ile (kullanıcı: peşi bırakıp nöbet yerine yürüyerek dönmek kaçış sayılmaz). **#105'i karar günlüğüne ana sayfa yazacak** (iş sayfası docs/04'e dokunmaz). E.3 koşup geçme: savaş tasarımcısının kural setiyle ekranda en çok 6 (deneme 47 artık ≤6'yı şart koşuyor). K2 doğuş: uygulandı, deneme 48.
