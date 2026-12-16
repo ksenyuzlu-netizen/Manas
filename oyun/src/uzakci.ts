@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
-import { kisilikUret, type Kisilik } from './kisilik';
+import { kisilikUret, Moral, MORAL, olumBildir, saldiriBagirisi, type Kisilik } from './kisilik';
 
 /** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
 const YARICAP_CARPISMA = 0.3;
@@ -22,7 +22,7 @@ import { TufekciModel } from './tufekciModel';
 // kesilir; beyaz uyarı, savuşturulursa ok seker. Tüfekçi: kırmızı (kaçılır), sonra uzun doldurma: savunmasız.
 
 type Tur = 'okcu' | 'tufekci';
-type Durum = 'bos' | 'farkEtti' | 'konum' | 'ger' | 'nisan' | 'doldur' | 'sarsildi' | 'sendele' | 'olu';
+type Durum = 'bos' | 'farkEtti' | 'konum' | 'ger' | 'nisan' | 'doldur' | 'sarsildi' | 'sendele' | 'duraksa' | 'olu';
 
 const FARK_ETME = 14;
 const UNLEM_SURE = 0.6;
@@ -66,6 +66,9 @@ export class Uzakci implements Hedef {
   private bekleSure = 1;
   /** Kart 07: küçük kişilik farkı (yürüme hızı, atışlar arası bekleme). */
   readonly kisilik: Kisilik = kisilikUret();
+  /** Kart 09 (U4): moral; arkadaşı ölünce kısa durur, düşükken atışlar arası bekleme ×1,4 (uyarı süresi değişmez). */
+  readonly moral = new Moral(this, this.kisilik.cesaret);
+  private duraksaSure = 0;
   private sonVurulma = -Infinity;
   private parlama = 0;
   private itme = new THREE.Vector3();
@@ -204,6 +207,7 @@ export class Uzakci implements Hedef {
   sifirla(): void {
     this.hak.birak(this);
     this.hak.siradanCik(this);
+    this.moral.sifirla();
     this.can = CAN;
     this.denge = DENGE;
     this.durum = 'bos';
@@ -260,6 +264,7 @@ export class Uzakci implements Hedef {
     this.can = 0;
     this.durumaGec('olu');
     this.carp.r = 0;
+    olumBildir(this); // Kart 09
   }
 
   private durumaGec(d: Durum): void {
@@ -270,9 +275,9 @@ export class Uzakci implements Hedef {
     this.t = 0;
     this.nisanCizgi.visible = this.fitil.visible = false;
     if (d === 'farkEtti') for (const y of this.yagmacilar) if (y.canli && y.konum.distanceTo(this.konum) <= ALARM) y.uyandir();
-    if (d === 'konum') this.bekleSure = (OK_BEKLE[0] + Math.random() * (OK_BEKLE[1] - OK_BEKLE[0])) * this.kisilik.bekle;
-    if (d === 'ger') cinSesi();
-    if (d === 'nisan') derinSes();
+    if (d === 'konum') this.bekleSure = (OK_BEKLE[0] + Math.random() * (OK_BEKLE[1] - OK_BEKLE[0])) * this.kisilik.bekle * (this.moral.dusuk ? MORAL.bekleUzak : 1);
+    if (d === 'ger') { cinSesi(); saldiriBagirisi(this.ad); }
+    if (d === 'nisan') { derinSes(); saldiriBagirisi(this.ad); }
   }
 
   guncelle(dt: number, oyuncu: THREE.Vector3): void {
@@ -300,7 +305,18 @@ export class Uzakci implements Hedef {
       this.ic.position.y = yon ? Math.abs(Math.sin(sn * 8)) * 0.03 : 0;
     };
 
+    // Kart 09: moral ve duraksama (yalnız konumdayken; germe/nişan gecikmez).
+    this.moral.guncelle(dt, this.can / CAN);
+    if (this.moral.duraksaIste > 0) {
+      if (this.durum === 'konum') { this.duraksaSure = this.moral.duraksamaBasla(); this.durumaGec('duraksa'); }
+      else this.moral.duraksamaVazgec();
+    }
+
     switch (this.durum) {
+      case 'duraksa':
+        yuz(3);
+        if (this.t >= this.duraksaSure) this.durumaGec('konum');
+        break;
       case 'bos':
         if (uzak <= FARK_ETME && this.savunma.can > 0 && goruyor) this.durumaGec('farkEtti');
         break;
@@ -385,9 +401,9 @@ export class Uzakci implements Hedef {
           this.model.namluYeri.add(this.namluIsigi);
           this.namluIsigi.position.set(0, 0, 0.05);
         }
-        this.model.guncelle(dt, this.durum, this.t, { nisanSure: NISAN, doldurSure: ayar.tufekDoldurma, sarsilSure: SARSILMA, hiz, geri, parlama: this.parlama });
+        this.model.guncelle(dt, this.durum === 'duraksa' ? 'konum' : this.durum, this.t, { nisanSure: NISAN, doldurSure: ayar.tufekDoldurma, sarsilSure: SARSILMA, hiz, geri, parlama: this.parlama });
       } else {
-        this.model.guncelle(dt, this.durum, this.t, { uyariSure: ayar.uyariSure, sarsilSure: SARSILMA, hiz, geri, parlama: this.parlama });
+        this.model.guncelle(dt, this.durum === 'duraksa' ? 'konum' : this.durum, this.t, { uyariSure: ayar.uyariSure, sarsilSure: SARSILMA, hiz, geri, parlama: this.parlama });
       }
     }
     this.oncekiKonum.copy(this.grup.position);

@@ -3,6 +3,7 @@ import { zorluk } from './zorluk';
 import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
 import { savurusSesi, vurusSesi, sesDurumu, kalkanSesi } from './ses';
+import { korkuBildir, MORAL } from './kisilik';
 
 // Adım 7.2 (Karar #45, #46): hafif vuruş zinciri, basılı tut-bırak ağır vuruş, erken basma hafızası,
 // vuruşta kısa donma, travma modeliyle ekran sarsıntısı, yer tutucu ses, deneme kuklaları.
@@ -160,6 +161,7 @@ export class Savas {
   private sarjHalka: THREE.Mesh;
   /** 7.7a (Karar #58): Kut göstergesi 0..100. Vuruş +6, savuşturma +20, darbe +4; kendiliğinden boşalmaz. */
   kut = 0;
+  private oncekiKut = 0; // Kart 09: Kut harcanışını yakalar
   readonly kutEn = 100;
   kutEkle(n: number): void { this.kut = Math.min(this.kutEn, this.kut + n); }
 
@@ -250,6 +252,9 @@ export class Savas {
     gecikme: number[],
   ): SavasCikti {
     const simdi = performance.now();
+    // Kart 09: Kut (Kırk Çilten) harcandıysa (dolu → boş) yakındaki düşmanların morali düşer.
+    if (this.oncekiKut >= this.kutEn && this.kut < this.kutEn * 0.5) korkuBildir(konum, MORAL.kut, MORAL.kutMesafe);
+    this.oncekiKut = this.kut;
     this.travma = Math.max(0, this.travma - TRAVMA_AZALMA * dt);
     for (const k of this.kuklalar) k.guncelle(dt);
     this.izGuncelle(dt, konum);
@@ -409,6 +414,7 @@ export class Savas {
     if (s.bitir && s.hedef && s.hedef.canli && s.hedef.bitirilebilir) {
       const h = s.hedef;
       h.bitir(new THREE.Vector2(h.konum.x - konum.x, h.konum.z - konum.z).normalize());
+      korkuBildir(h.konum, MORAL.bitirici, MORAL.bitiriciMesafe, h); // Kart 09: yakındakilerin morali düşer
       this.isabet++;
       this.sonVurus = 'bitirici';
       this.donma = 0.22;

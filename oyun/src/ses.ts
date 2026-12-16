@@ -254,3 +254,24 @@ export function ruzgarSesi(): void {
   ton(c, 'sine', 180, 120, 0.25, 1.2);
   ton(c, 'sine', 1400, 900, 0.06, 1.0, 0.1);
 }
+
+/** Kart 09 (U4): düşmanın kısa, boğuk bağırışı (yer tutucu; gerçek seslendirme Aşama 12). Tek kaynak: alçak geçiren
+ *  süzgeçten gürültü + inen alçak ton; ses düzeyi düşük. Aynı anda en çok bir bağırış (kisilik.ts bagir). */
+export function bagirisSesi(): void {
+  if (!ctx || !gurultu || ctx.state !== 'running' || ayar.ses <= 0) return;
+  const t = ctx.currentTime;
+  const sure = 0.28;
+  const k = ctx.createBufferSource();
+  k.buffer = gurultu;
+  const s = ctx.createBiquadFilter();
+  s.type = 'lowpass';
+  s.frequency.setValueAtTime(700, t);
+  s.frequency.exponentialRampToValueAtTime(260, t + sure);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.09 * ayar.ses, t + 0.04);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + sure);
+  k.connect(s).connect(g).connect(ctx.destination);
+  k.start(t, Math.random() * 0.5, sure);
+  ton(ctx, 'sawtooth', 170, 115, sure, 0.035);
+}

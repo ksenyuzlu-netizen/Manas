@@ -21,7 +21,7 @@ const TOHUM = 20261215;
 const BUTCE = { cagri: 1000, ucgen: 750_000 }; // Kural E.1
 const UYARI_SURE = 0.7; // dengeli zorluk (zorluk.ts)
 const SAVUSTUR_PENCERE = 0.25; // dengeli zorluk (zorluk.ts): darbeden bu kadar önceye dek basış savuşturur
-const DT = 1 / 30; // sanal kare süresi (oyun sn)
+const DT = 1 / Number(process.env.DENEME_KARE ?? 30); // sanal kare süresi (oyun sn); Kart 09: DENEME_KARE=60 ile 1/60
 const CIZ_ARALIK = Number(process.env.DENEME_CIZ ?? 30); // her N karede bir gerçekten çizilir (oyun mantığı her kare)
 const basla = Date.now();
 // Geliştirirken yalnız bazı maddeler: DENEME_SADECE=3,7 npm run deneme
@@ -811,6 +811,149 @@ async function kurtKalkanli() {
   yaz(19, 'Kurt ve kalkanlı saldırır; kalkan hafifi tutar, ağır vuruş kırar (Kart 08)', kurtAtil && kSaldir && hafifTuttu && kirildi && agir <= 2, notlar.join(' · '));
 }
 
+
+// ---------------------------------------------------------------- 20–23. Kart 09 (U4): düşman tepkileri
+const YAKIN_DUSMAN = `[...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar]`;
+/** 20) Yanındaki yağmacı ölünce kalan yağmacı 0,4–0,6 sn duraksar, sonra yeniden saldırır. */
+async function tepkiDuraksama() {
+  await temiz();
+  await konum(-8.5, 2, -Math.PI / 2);
+  // İki yağmacı oyuncunun çevresinde sırasını beklerken (yaklaş/dolaş/bekle, birbirine ≤10 m) biri ölür.
+  const hazir = await bekle(`o.yagmacilar.filter((y) => ['yaklas', 'dolas', 'bekle'].includes(y.durum)).length >= 2`, null, 10);
+  const r0 = await ev(() => {
+    const o = window.oyun; const d = window.__d;
+    const adaylar = o.yagmacilar.filter((y) => ['yaklas', 'dolas', 'bekle'].includes(y.durum));
+    const olen = adaylar[0];
+    const kalan = adaylar.find((y) => y !== olen && y.konum.distanceTo(olen.konum) <= 10);
+    if (!kalan) return null;
+    d.tk = { izle: true, kalan, bas: -1, son: -1, saldirdi: -1, uyariDurak: false };
+    olen.vurul({ x: 0, y: 1 }, 1, 9999, 0);
+    const f = () => {
+      if (!d.tk.izle) return;
+      const y = d.tk.kalan;
+      if (y.durum === 'duraksa' && d.tk.bas < 0) d.tk.bas = d.saat;
+      if (d.tk.bas >= 0 && d.tk.son < 0 && y.durum !== 'duraksa') d.tk.son = d.saat;
+      if (d.tk.son >= 0 && d.tk.saldirdi < 0 && y.durum === 'uyari') d.tk.saldirdi = d.saat;
+      if (y.durum === 'duraksa' && o.hak.sahipler.has(y)) d.tk.uyariDurak = true; // duraksayan hak tutmamalı
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+    return { olen: olen.ad, kalan: kalan.ad };
+  });
+  if (!r0) { yaz(20, 'Arkadaşı ölünce duraksama (Kart 09)', false, `uygun iki yağmacı bulunamadı (hazır ${hazir})`); return; }
+  // Görsel (DENEME_GORSEL=1): duraksama anında 874×402 kare.
+  if (process.env.DENEME_GORSEL) {
+    await bekle(`window.__d.tk.bas >= 0`, null, 0.3);
+    await sn(0.15);
+    await ev(() => { window.__ciz = true; window.__adim(1); });
+    const yol = path.resolve(OYUN, '..', 'docs', 'kartlar', '09-gorseller');
+    (await import('node:fs')).mkdirSync(yol, { recursive: true });
+    await p.screenshot({ path: path.join(yol, `duraksama-${Math.round(1 / DT)}.png`) });
+    await ev(() => { window.__ciz = false; });
+  }
+  await bekle(`window.__d.tk.saldirdi >= 0`, null, 15);
+  const r = await ev(() => { const t = window.__d.tk; t.izle = false; return { bas: t.bas, son: t.son, saldirdi: t.saldirdi, hak: t.uyariDurak }; });
+  const sure = r.son >= 0 ? r.son - r.bas : -1;
+  // Sanal kare payı: ±1 kare.
+  const ok = r.bas >= 0 && sure >= 0.4 - DT - 1e-6 && sure <= 0.6 + DT + 1e-6 && r.saldirdi >= 0 && !r.hak;
+  yaz(20, 'Arkadaşı ölünce yağmacı 0,4–0,6 sn duraksar, sonra yeniden saldırır (Kart 09)', ok,
+    `${r0.olen} öldü → ${r0.kalan}: duraksama ${sure >= 0 ? sure.toFixed(2) : '—'} sn, ${r.saldirdi >= 0 ? `${(r.saldirdi - r.son).toFixed(1)} sn sonra yeniden uyarı` : 'yeniden saldırmadı'}${r.hak ? ' · ⚠ duraksarken hak tuttu' : ''}`);
+}
+
+/** 21) Morali düşük düşman 8 sn boyunca oyuncunun 25 m'sinden uzaklaşmaz (kaçmaz, #91). Yağmacı ve kalkanlı (yalnız kalır,
+ *  düşük-moral davranışı açık). Kurt sürüsünün yarısı ölünce dağılması (eski davranış, kurt.ts durumKontrol) burada denenmez. */
+async function tepkiKacmaz() {
+  const notlar = [];
+  let ok = true;
+  for (const [ad, x, z, yon, liste] of [['yağmacı', -8.5, 2, -Math.PI / 2, 'yagmacilar'], ['kalkanlı', 3, -6, Math.PI, 'kalkanlilar']]) {
+    await temiz();
+    await konum(x, z, yon);
+    await sn(1.5);
+    await ev(({ liste, ad }) => {
+      const o = window.oyun; const d = window.__d;
+      const l = liste === 'kurtlar' ? o.suru.kurtlar : o[liste];
+      // Önder olmayan kurt seçilir (önder ölünce sürü dağılır; o ayrı, eski davranış).
+      const y = l.find((e) => e.canli && !e.onder);
+      for (const e of [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar]) if (e !== y && e.canli && !e.onder) e.vurul({ x: 0, y: 1 }, 1, 9999, 0);
+      y.moral.dusur(1);
+      d.kc = { izle: true, y, enUzak: 0, dusuk: true, cember: 0, n: 0 };
+      const f = () => {
+        if (!d.kc.izle) return;
+        const u = y.konum.distanceTo(o.govde.position);
+        d.kc.enUzak = Math.max(d.kc.enUzak, u);
+        if (!y.moral.dusuk) d.kc.dusuk = false;
+        d.kc.cember += u; d.kc.n++;
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }, { liste, ad });
+    await sn(8);
+    const r = await ev(() => { const k = window.__d.kc; k.izle = false; return { enUzak: k.enUzak, dusuk: k.dusuk, ort: k.cember / Math.max(1, k.n), canli: k.y.canli, gorunur: k.y.grup.visible }; });
+    const bu = r.enUzak <= 25 && r.canli && r.gorunur && r.dusuk;
+    ok = ok && bu;
+    notlar.push(`${ad}: en uzak ${r.enUzak.toFixed(1)} m, ortalama ${r.ort.toFixed(1)} m${r.dusuk ? '' : ' · ⚠ moral düşük kalmadı'}${r.canli && r.gorunur ? '' : ' · ⚠ dövüşten ayrıldı'}`);
+  }
+  yaz(21, 'Morali düşük düşman 8 sn boyunca 25 m içinde kalır, kaçmaz (Kart 09, #91)', ok, notlar.join(' · '));
+}
+
+/** 22) İki uyarı başlangıcı arası ≥0,35 sn kuralı tepkilerle de korunur: yağmacı sahnesinde 3. ve 7. sn'de birer ölüm. */
+async function tepkiUyariAra() {
+  await temiz();
+  await konum(-8.5, 2, -Math.PI / 2);
+  const bas = await ev(() => performance.now() / 1000);
+  const oldur = () => ev(() => {
+    // Ölecek: yanında (≤10 m) duraksayabilecek (yaklaş/dolaş/bekle) bir arkadaşı olan yağmacı.
+    const o = window.oyun; const l = o.yagmacilar.filter((e) => e.canli && e.durumu !== 'bos');
+    const uygun = (z) => ['yaklas', 'dolas', 'bekle'].includes(z.durum);
+    const y = l.find((e) => e.durum !== 'uyari' && l.some((z) => z !== e && uygun(z) && z.konum.distanceTo(e.konum) <= 10)) ?? l.find((e) => e.durum !== 'uyari');
+    y?.vurul({ x: 0, y: 1 }, 1, 9999, 0); return y?.ad;
+  });
+  await sn(3);
+  const a = await oldur();
+  await sn(4);
+  const b = await oldur();
+  await sn(8);
+  const r = await ev((bas) => {
+    const o = window.oyun;
+    const g = o.hak.gunluk.filter((e) => e.t >= bas);
+    let az = Infinity;
+    for (let i = 1; i < g.length; i++) az = Math.min(az, g[i].t - g[i - 1].t);
+    return { n: g.length, az, duraksa: window.__tepki.filter((e) => e.t >= bas && e.tur === 'duraksa').length, bagir: window.__tepki.filter((e) => e.t >= bas && e.tur === 'bagir').map((e) => e.t) };
+  }, bas);
+  let bagirAz = Infinity;
+  for (let i = 1; i < r.bagir.length; i++) bagirAz = Math.min(bagirAz, r.bagir[i] - r.bagir[i - 1]);
+  const ok = r.n >= 3 && r.az >= 0.35 && r.duraksa >= 1 && bagirAz >= 1.2 - 1e-6;
+  yaz(22, 'Tepkilerle de iki uyarı başlangıcı arası ≥0,35 sn; bağırışlar arası ≥1,2 sn (Kart 09)', ok,
+    `ölen: ${a}, ${b} · ${r.n} uyarı, en kısa ara ${Number.isFinite(r.az) ? r.az.toFixed(2) : '—'} sn · ${r.duraksa} duraksama · ${r.bagir.length} bağırış${Number.isFinite(bagirAz) ? `, en kısa ara ${bagirAz.toFixed(2)} sn` : ''}`);
+}
+
+/** 23) (Kart 08'den) Kalkanlı önden vurulunca bloklar, arkadan vurulunca can kaybeder. */
+async function kalkanliYon() {
+  await temiz();
+  await ev(() => { const o = window.oyun; const k = o.kalkanlilar[0]; for (const e of [...o.yagmacilar, ...o.suru.kurtlar, ...o.uzakcilar]) e.ol(); for (const g of o.gozculer) g.vurul?.({ x: 0, y: 1 }, 1, 9999, 0); k.durumaGec('farkEtti'); });
+  await konum(3, -6, Math.PI);
+  await sn(1);
+  const vur = async (arkadan) => {
+    const h0 = await ev((arkadan) => {
+      const o = window.oyun; const k = o.kalkanlilar[0]; const b = k.bakis + (arkadan ? Math.PI : 0);
+      o.konumKoy({ x: k.konum.x + Math.sin(b) * 1.6, z: k.konum.z + Math.cos(b) * 1.6, yon: b + Math.PI });
+      o.savas.hedef = k; o.savas.dokunarakSecildi = true;
+      return { kalkan: k.kalkanDayanik, can: k.can };
+    }, arkadan);
+    await dokun('.tus-vurus');
+    await sn(0.8);
+    const h1 = await ev(() => { const k = window.oyun.kalkanlilar[0]; return { kalkan: k.kalkanDayanik, can: k.can }; });
+    return { h0, h1 };
+  };
+  const on = await vur(false);
+  await sn(1.5);
+  const ark = await vur(true);
+  const onBlok = on.h1.can === on.h0.can && on.h1.kalkan < on.h0.kalkan;
+  const arkaCan = ark.h1.can < ark.h0.can;
+  yaz(23, 'Kalkanlı önden vurulunca bloklar, arkadan vurulunca can kaybeder (Kart 08)', onBlok && arkaCan,
+    `önden: can ${Math.round(on.h0.can)}→${Math.round(on.h1.can)}, kalkan ${Math.round(on.h0.kalkan)}→${Math.round(on.h1.kalkan)} · arkadan: can ${Math.round(ark.h0.can)}→${Math.round(ark.h1.can)}`);
+}
+
 // ---------------------------------------------------------------- ana akış
 let sunucu, tarayici;
 try {
@@ -865,12 +1008,12 @@ try {
   p.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
   p.on('pageerror', (e) => hatalar.push(String(e)));
   if (await acilis()) {
-    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli]]) {
+    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon]]) {
       if (SADECE && no && !SADECE.includes(no)) continue;
       try { await f(); } catch (e) { yaz(no, ad, false, `deneme çöktü: ${String(e.message ?? e).split('\n')[0]}`); }
     }
     if (hatalar.length) yaz(2, 'Açılış: deneme boyunca konsol hatası', false, hatalar.slice(0, 3).join(' | '));
-  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19]) yaz(no, 'denenemedi (açılış düştü)', false);
+  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23]) yaz(no, 'denenemedi (açılış düştü)', false);
 } catch (e) {
   yaz(0, 'Deneme seti kurulamadı', false, String(e.message ?? e));
 } finally {

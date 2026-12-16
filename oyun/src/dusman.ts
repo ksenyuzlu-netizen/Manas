@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
-import { kisilikUret, TakilmaOlcer, UYARI_ARA, yanasmaYonu, type Kisilik } from './kisilik';
+import { kisilikUret, Moral, MORAL, olumBildir, saldiriBagirisi, TakilmaOlcer, UYARI_ARA, yanasmaYonu, type Kisilik } from './kisilik';
 
 /** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
 const YARICAP_CARPISMA = 0.3;
@@ -103,7 +103,7 @@ export class SaldiriHakki {
 
 const YAKLAS_HAK = 5;
 
-type Durum = 'bos' | 'farkEtti' | 'yaklas' | 'dolas' | 'bekle' | 'uyari' | 'savur' | 'toparlan' | 'sarsildi' | 'sendele' | 'olu';
+type Durum = 'bos' | 'farkEtti' | 'yaklas' | 'dolas' | 'bekle' | 'uyari' | 'savur' | 'toparlan' | 'sarsildi' | 'sendele' | 'duraksa' | 'olu';
 
 function aciFark(a: number, b: number): number {
   const f = a - b;
@@ -159,6 +159,10 @@ export class Yagmaci implements Hedef {
   /** Kart 07: küçük kişilik farkı (hız, cesaret, bekleme, çember, yanaşma açısı, klip fazı). */
   readonly kisilik: Kisilik = kisilikUret();
   private takilma = new TakilmaOlcer();
+  /** Kart 09 (U4): moral (arkadaş ölümü, düşük can, Kut, bitirici düşürür); düşükken çember büyür, sıra uzar. Kaçmaz. */
+  readonly moral = new Moral(this, this.kisilik.cesaret);
+  private duraksaSure = 0;
+  private oncekiDusuk = false;
 
   private unlem: THREE.Mesh;
   private beyaz: THREE.Group;
@@ -258,6 +262,8 @@ export class Yagmaci implements Hedef {
     this.carp.r = 0.3;
     this.itme.set(0, 0, 0);
     this.hak.birak(this);
+    this.moral.sifirla();
+    this.oncekiDusuk = false;
   }
 
   /** Grup: biri fark edince yakındakiler de fark eder. */
@@ -305,6 +311,7 @@ export class Yagmaci implements Hedef {
     this.can = 0;
     this.durumaGec('olu');
     this.carp.r = 0; // yolu tıkamasın
+    olumBildir(this); // Kart 09: yakındaki arkadaşlar duraksar, morali düşer
   }
 
   private durumaGec(d: Durum): void {
@@ -316,9 +323,9 @@ export class Yagmaci implements Hedef {
     // Önce kendi durumu değişir, sonra yakındakileri uyandırır (yoksa birbirini sonsuz uyandırır).
     if (d === 'farkEtti') for (const y of this.grup2) if (y !== this && y.canli && y.konum.distanceTo(this.konum) <= ALARM) y.uyandir();
     if (d === 'bekle') this.bekleSure = (BEKLE[0] + Math.random() * (BEKLE[1] - BEKLE[0])) * this.kisilik.bekle;
-    if (d === 'dolas') this.bekleSure = (SIRA_BEKLE[0] + Math.random() * (SIRA_BEKLE[1] - SIRA_BEKLE[0])) * this.kisilik.bekle;
+    if (d === 'dolas') this.bekleSure = (SIRA_BEKLE[0] + Math.random() * (SIRA_BEKLE[1] - SIRA_BEKLE[0])) * this.kisilik.bekle * (this.moral.dusuk ? MORAL.bekle : 1);
     if (d === 'yaklas') this.takilma.sifirla();
-    if (d === 'uyari') cinSesi();
+    if (d === 'uyari') { cinSesi(); saldiriBagirisi(this.ad); }
     if (d === 'savur') savurusSesi(1);
   }
 
@@ -341,6 +348,23 @@ export class Yagmaci implements Hedef {
       this.denge = Math.min(ayar.yagmaciDenge, this.denge + DENGE_DOLMA.hiz * dt);
     }
     const yuz = (hiz: number) => { this.bakis += aciFark(oyuncuYon, this.bakis) * Math.min(1, hiz * dt); };
+
+    // Kart 09: moral; arkadaşı ölünce kısa duraksama (yalnız yaklaş/dolaş/bekle; uyarı hiç gecikmez), hak bırakılır.
+    this.moral.guncelle(dt, this.can / ayar.yagmaciCan);
+    if (this.moral.duraksaIste > 0) {
+      if (this.durum === 'yaklas' || this.durum === 'dolas' || this.durum === 'bekle') { // Almambet'le oyalanırken de
+        this.duraksaSure = this.moral.duraksamaBasla();
+        this.durumaGec('duraksa');
+      } else this.moral.duraksamaVazgec();
+    }
+    const dusuk = this.moral.dusuk;
+    // Düşük morale geçerken saldırıya hazırlanıyorsa hakkı bırakır, büyük çembere geri çekilir.
+    if (dusuk && !this.oncekiDusuk && (this.durum === 'yaklas' || this.durum === 'bekle')) {
+      this.cemberAci = Math.atan2(k.x - oyuncu.x, k.z - oyuncu.z);
+      this.durumaGec('dolas');
+    }
+    this.oncekiDusuk = dusuk;
+    const cemberEk = dusuk ? MORAL.cember : 0;
 
     // 7.7b: Almambet oyalıyorsa sırasını bırakır, onunla karşılıklı dövüşür (Manas'a saldırmaz).
     const oyalaniyor = !!this.oyalayan && (this.durum === 'yaklas' || this.durum === 'dolas' || this.durum === 'bekle');
@@ -375,7 +399,7 @@ export class Yagmaci implements Hedef {
         if (this.savunma.can <= 0) { this.durumaGec('bos'); break; }
         // Koşarken hak tutulmaz; oyuncuya 5 m'den yakınken alınır (uzakçılar aç kalmasın; savaş tasarımcısı).
         const hakli = uzak < YAKLAS_HAK ? this.hak.iste(this) : this.hak.yerVar(this);
-        const hedefMesafe = hakli ? SALDIRI_MESAFE : BEKLEME_MESAFE + this.kisilik.cember;
+        const hedefMesafe = hakli ? SALDIRI_MESAFE : BEKLEME_MESAFE + this.kisilik.cember + cemberEk;
         if (uzak > hedefMesafe + 0.1) { // pay: itişme yüzünden tam mesafeye inemeyen yağmacı "yaklaş"ta takılı kalıp hakkı tutuyordu
           const adim = Math.min(uzak - hedefMesafe, KOSMA * this.kisilik.hiz * dt);
           const y = yanasmaYonu(dx / uzak, dz / uzak, uzak - hedefMesafe, this.kisilik); // Kart 07: düz değil, kendi yayından gelir
@@ -397,7 +421,7 @@ export class Yagmaci implements Hedef {
         this.kolHedef(0.4, dt);
         if (this.savunma.can <= 0) { this.durumaGec('bos'); break; }
         this.cemberAci += this.kaymaYonu * DOLAS_KAYMA * dt;
-        const r = BEKLEME_MESAFE + this.kisilik.cember;
+        const r = BEKLEME_MESAFE + this.kisilik.cember + cemberEk;
         const hx = oyuncu.x + Math.sin(this.cemberAci) * r;
         const hz = oyuncu.z + Math.cos(this.cemberAci) * r;
         const ex = hx - k.x;
@@ -452,6 +476,12 @@ export class Yagmaci implements Hedef {
         this.ic.rotation.x = -0.25 * Math.sin(Math.min(1, this.t / SARSILMA) * Math.PI);
         if (this.t >= SARSILMA) { this.ic.rotation.x = 0; this.durumaGec('bekle'); }
         break;
+      case 'duraksa':
+        // Kart 09: arkadaşı öldü; yerinde durur, şaşkın bakınır (model: sendele klibi), sonra sırasına döner.
+        this.kolHedef(0.2, dt);
+        this.ic.position.y = 0;
+        if (this.t >= this.duraksaSure) { this.cemberAci = Math.atan2(k.x - oyuncu.x, k.z - oyuncu.z); this.durumaGec('dolas'); }
+        break;
       case 'sendele':
         this.kolHedef(-1.2, dt);
         this.ic.rotation.x = -0.3 - 0.08 * Math.sin(this.t * 6); // geriye sallanır
@@ -475,7 +505,7 @@ export class Yagmaci implements Hedef {
       this.ic.position.y = 0;
       const anlik = Math.hypot(k.x - this.oncekiKonum.x, k.z - this.oncekiKonum.z) / Math.max(dt, 1e-3);
       this.hiz += (Math.min(anlik, 10) - this.hiz) * Math.min(1, dt * 10);
-      this.model.guncelle(dt, this.durum, this.t, {
+      this.model.guncelle(dt, this.durum === 'duraksa' ? 'sendele' : this.durum, this.t, {
         uyariSure: ayar.uyariSure * UYARI_CARPAN, savurSure: SAVURMA, toparlanSure: TOPARLAN, sarsilSure: SARSILMA,
         hiz: this.hiz, yan: this.kaymaYonu, bitirildi: this.bitirildi, parlama: this.parlama,
         oyalaVur: oyalaniyor ? this.oyalaKol % 1.8 : -1,

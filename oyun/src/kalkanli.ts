@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
-import { kisilikUret, TakilmaOlcer, type Kisilik } from './kisilik';
+import { kisilikUret, Moral, MORAL, olumBildir, saldiriBagirisi, TakilmaOlcer, type Kisilik } from './kisilik';
 
 /** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
 const YARICAP_CARPISMA = 0.4;
@@ -46,7 +46,7 @@ const CUBUK_GORUNUR = 3;
 const OLUM_KAYBOL = 3;
 const ALARM = 8;
 
-type Durum = 'bos' | 'farkEtti' | 'yaklas' | 'bekle' | 'uyari' | 'saldir' | 'toparlan' | 'sarsildi' | 'sendele' | 'olu';
+type Durum = 'bos' | 'farkEtti' | 'yaklas' | 'bekle' | 'uyari' | 'saldir' | 'toparlan' | 'sarsildi' | 'sendele' | 'duraksa' | 'olu';
 
 function aciFark(a: number, b: number): number {
   const f = a - b;
@@ -67,6 +67,11 @@ export class Kalkanli implements Hedef {
   /** Kart 07: küçük kişilik farkı (adım hızı, bekleme, durduğu mesafe). */
   readonly kisilik: Kisilik = kisilikUret();
   private takilma = new TakilmaOlcer();
+  /** Kart 09 (U4): moral; arkadaşı ölünce kısa durur, düşükken bekleme halkası büyür ve bir süre hak istemez. Kaçmaz. */
+  readonly moral = new Moral(this, this.kisilik.cesaret);
+  private duraksaSure = 0;
+  private oncekiDusuk = false;
+  private cekil = 0; // sn: düşük morale geçince bu süre hak istemez (geri çekilir)
   private dolan = 0; // sn: takılınca yana dolanma süresi (hak istemez)
   private dolanYon = 1;
   private modelKuruldu = false;
@@ -217,6 +222,9 @@ export class Kalkanli implements Hedef {
     this.carp.r = 0.4;
     this.itme.set(0, 0, 0);
     this.hak.birak(this);
+    this.moral.sifirla();
+    this.oncekiDusuk = false;
+    this.cekil = 0;
   }
 
   durumSatiri(): string {
@@ -297,6 +305,7 @@ export class Kalkanli implements Hedef {
     this.can = 0;
     this.durumaGec('olu');
     this.carp.r = 0;
+    olumBildir(this); // Kart 09
   }
 
   private durumaGec(d: Durum): void {
@@ -305,9 +314,9 @@ export class Kalkanli implements Hedef {
     this.durum = d;
     this.t = 0;
     if (d === 'farkEtti') for (const y of this.yagmacilar) if (y.canli && y.konum.distanceTo(this.konum) <= ALARM) y.uyandir();
-    if (d === 'bekle') this.bekleSure = (0.4 + Math.random() * 0.6) * this.kisilik.bekle;
+    if (d === 'bekle') this.bekleSure = (0.4 + Math.random() * 0.6) * this.kisilik.bekle * (this.moral.dusuk ? MORAL.bekle : 1);
     if (d === 'yaklas') this.takilma.sifirla();
-    if (d === 'uyari') { if (this.kirmizi) derinSes(); else cinSesi(); }
+    if (d === 'uyari') { if (this.kirmizi) derinSes(); else cinSesi(); saldiriBagirisi(this.ad); }
     if (d === 'saldir') savurusSesi(this.kirmizi ? 2 : 1);
   }
 
@@ -332,6 +341,23 @@ export class Kalkanli implements Hedef {
     };
     let kalkanYuksek = this.kalkanVar;
     let yuruyor = false;
+    // Kart 09: moral ve duraksama (yalnız yaklaş/bekle; uyarı gecikmez), hak bırakılır.
+    this.moral.guncelle(dt, this.can / CAN);
+    if (this.moral.duraksaIste > 0) {
+      if (this.durum === 'yaklas' || this.durum === 'bekle') {
+        this.duraksaSure = this.moral.duraksamaBasla();
+        this.durumaGec('duraksa');
+      } else this.moral.duraksamaVazgec();
+    }
+    const dusuk = this.moral.dusuk;
+    if (dusuk && !this.oncekiDusuk) {
+      this.cekil = 1.5;
+      if (this.durum === 'bekle') this.durumaGec('yaklas');
+      this.hak.birak(this);
+    }
+    this.oncekiDusuk = dusuk;
+    this.cekil = Math.max(0, this.cekil - dt);
+    const cemberEk = dusuk ? MORAL.cember : 0;
 
     switch (this.durum) {
       case 'bos':
@@ -357,8 +383,8 @@ export class Kalkanli implements Hedef {
           if (this.dolan <= 0) this.takilma.sifirla();
           break;
         }
-        const hakli = this.hak.iste(this);
-        const hedef = hakli ? DURMA_MESAFE : 4.6 + this.kisilik.cember;
+        const hakli = this.cekil <= 0 && this.hak.iste(this);
+        const hedef = hakli ? DURMA_MESAFE : 4.6 + this.kisilik.cember + cemberEk;
         if (uzak > hedef + 0.1 && Math.abs(aciFark(oyuncuYon, this.bakis)) < 0.6) {
           const adim = Math.min(uzak - hedef, YURUME * this.kisilik.hiz * dt);
           // Yalnız baktığı yöne doğru yürür (yan yan kaymaz): ağır ve dönmesi yavaş.
@@ -434,6 +460,11 @@ export class Kalkanli implements Hedef {
         this.ic.rotation.x = -0.2 * Math.sin(Math.min(1, this.t / SARSILMA) * Math.PI);
         if (this.t >= SARSILMA) { this.ic.rotation.x = 0; this.durumaGec('yaklas'); }
         break;
+      case 'duraksa':
+        // Kart 09: arkadaşı öldü; yerinde kısa durur (kalkan yukarıda), sonra yeniden yaklaşır.
+        yuz(0.5);
+        if (this.t >= this.duraksaSure) this.durumaGec('yaklas');
+        break;
       case 'sendele':
         kalkanYuksek = false;
         this.uc.visible = false;
@@ -501,7 +532,7 @@ export class Kalkanli implements Hedef {
     const donus = dt > 0 ? Math.atan2(Math.sin(this.bakis - this.oncekiBakis), Math.cos(this.bakis - this.oncekiBakis)) / dt : 0;
     const sure = this.durum === 'uyari' ? ayar.uyariSure * (this.kirmizi ? 1.15 : 0.9)
       : this.durum === 'saldir' ? SALDIRI : this.durum === 'toparlan' ? TOPARLAN : SARSILMA;
-    m.guncelle(dt, this.durum, this.t, {
+    m.guncelle(dt, this.durum === 'duraksa' ? 'bekle' : this.durum, this.t, {
       kirmizi: this.kirmizi, p: Math.min(1, this.t / sure), kalkanYuksek: kalkanYuksek && this.kalkanVar,
       hiz: this.itme.lengthSq() > 0.25 ? 0 : hiz, geri, donus, sendeleSure: SENDELE, parlama: this.parlama,
     });

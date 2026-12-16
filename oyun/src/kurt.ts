@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
-import { kisilikUret, TakilmaOlcer, yanasmaYonu, type Kisilik } from './kisilik';
+import { kisilikUret, Moral, MORAL, olumBildir, saldiriBagirisi, TakilmaOlcer, yanasmaYonu, type Kisilik } from './kisilik';
 
 /** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
 const YARICAP_CARPISMA = 0.35;
@@ -46,7 +46,7 @@ const SICRAMA_SURE = 0.35;
 const SICRAMA_MENZIL = 2.0;
 const KIRMIZI_ORAN = 0.4;
 
-type Durum = 'bos' | 'farkEtti' | 'yaklas' | 'dolas' | 'bekle' | 'uyari' | 'atil' | 'toparlan' | 'yerde' | 'sarsildi' | 'kacis' | 'olu';
+type Durum = 'bos' | 'farkEtti' | 'yaklas' | 'dolas' | 'bekle' | 'uyari' | 'atil' | 'toparlan' | 'yerde' | 'sarsildi' | 'kacis' | 'duraksa' | 'olu';
 
 function aciFark(a: number, b: number): number {
   const f = a - b;
@@ -105,6 +105,10 @@ export class Kurt implements Hedef {
   /** Kart 07: küçük kişilik farkı; kurtlar aynı çemberde, aynı hızda dönmesin. */
   readonly kisilik: Kisilik = kisilikUret();
   private takilma = new TakilmaOlcer();
+  /** Kart 09 (U4): moral; arkadaşı ölünce kısa durur (klip yok: yalnız durma), düşükken çember büyür. Kaçmaz. */
+  readonly moral = new Moral(this, this.kisilik.cesaret);
+  private duraksaSure = 0;
+  private oncekiDusuk = false;
   private kirmizi: boolean | null = null; // null: bu saldırı için henüz seçilmedi
   private atilmaBas = new THREE.Vector3();
   private atilmaSon = new THREE.Vector3();
@@ -210,6 +214,8 @@ export class Kurt implements Hedef {
     this.carp.r = 0.35;
     this.itme.set(0, 0, 0);
     this.hak.birak(this);
+    this.moral.sifirla();
+    this.oncekiDusuk = false;
   }
 
   uyandir(): void { if (this.durum === 'bos') this.durumaGec('farkEtti'); }
@@ -258,6 +264,7 @@ export class Kurt implements Hedef {
     this.can = 0;
     this.durumaGec('olu');
     this.carp.r = 0;
+    olumBildir(this); // Kart 09
     this.suru.durumKontrol();
   }
 
@@ -272,11 +279,12 @@ export class Kurt implements Hedef {
     this.durum = d;
     this.t = 0;
     if (d === 'farkEtti') for (const k of this.suru.kurtlar) if (k !== this) k.uyandir(); // sürü birlikte uyanır
-    if (d === 'dolas') this.bekleSure = (SIRA_BEKLE[0] + Math.random() * (SIRA_BEKLE[1] - SIRA_BEKLE[0])) * this.kisilik.bekle;
+    if (d === 'dolas') this.bekleSure = (SIRA_BEKLE[0] + Math.random() * (SIRA_BEKLE[1] - SIRA_BEKLE[0])) * this.kisilik.bekle * (this.moral.dusuk ? MORAL.bekle : 1);
     if (d === 'yaklas') this.takilma.sifirla();
     if (d === 'uyari') {
       this.kirmizi ??= false;
       if (this.kirmizi) derinSes(); else cinSesi();
+      saldiriBagirisi(this.ad);
     }
     if (d === 'dolas' || d === 'sarsildi' || d === 'yerde' || d === 'kacis' || d === 'bos') this.kirmizi = null;
     if (d === 'atil') savurusSesi(this.kirmizi ? 2 : 1);
@@ -314,6 +322,18 @@ export class Kurt implements Hedef {
       return e;
     };
     let adimHiz = 0; // bacak sallanması için
+    // Kart 09: moral ve duraksama (yalnız yaklaş/dolaş/bekle; uyarı gecikmez), hak bırakılır.
+    this.moral.guncelle(dt, this.can / this.azamiCan);
+    if (this.moral.duraksaIste > 0) {
+      if (this.durum === 'yaklas' || this.durum === 'dolas' || this.durum === 'bekle') {
+        this.duraksaSure = this.moral.duraksamaBasla();
+        this.durumaGec('duraksa');
+      } else this.moral.duraksamaVazgec();
+    }
+    const dusuk = this.moral.dusuk;
+    if (dusuk && !this.oncekiDusuk && (this.durum === 'yaklas' || this.durum === 'bekle')) { this.cemberAci = benimAcim; this.durumaGec('dolas'); }
+    this.oncekiDusuk = dusuk;
+    const cemberEk = dusuk ? MORAL.cember : 0;
 
     switch (this.durum) {
       case 'bos':
@@ -332,7 +352,7 @@ export class Kurt implements Hedef {
         const hakli = (yandan || this.t > SABIR) && this.hak.iste(this);
         // Önder sırayı alınca bir kez seçer: kırmızı uzun sıçrama mı, beyaz atılma mı.
         if (hakli && this.kirmizi === null) this.kirmizi = this.onder && Math.random() < KIRMIZI_ORAN;
-        const hedef = hakli ? (this.kirmizi ? SICRAMA_MESAFE : SALDIRI_MESAFE) : CEMBER + this.kisilik.cember;
+        const hedef = hakli ? (this.kirmizi ? SICRAMA_MESAFE : SALDIRI_MESAFE) : CEMBER + this.kisilik.cember + cemberEk;
         if (uzak > hedef + 0.3) {
           const adim = Math.min(uzak - hedef, KOSMA * this.kisilik.hiz * dt);
           const y = yanasmaYonu(dx / uzak, dz / uzak, uzak - hedef, this.kisilik); // Kart 07: kendi yayından gelir
@@ -362,7 +382,7 @@ export class Kurt implements Hedef {
           const fark = aciFark(arka, this.cemberAci);
           this.cemberAci += Math.sign(fark || this.kaymaYonu) * Math.min(Math.abs(fark), CEMBER_KAYMA * this.kisilik.hiz * dt) + this.kaymaYonu * 0.15 * dt;
         }
-        const r = (ondeki ? ONDEN_CEMBER : CEMBER) + this.kisilik.cember * (ondeki ? 0.5 : 1); // Kart 07: herkesin çemberi biraz farklı
+        const r = (ondeki ? ONDEN_CEMBER : CEMBER) + this.kisilik.cember * (ondeki ? 0.5 : 1) + cemberEk; // Kart 07: herkesin çemberi biraz farklı
         const e = kos(oyuncu.x + Math.sin(this.cemberAci) * r, oyuncu.z + Math.cos(this.cemberAci) * r, KOSMA * this.kisilik.hiz);
         adimHiz = e > 0.1 ? Math.min(KOSMA * this.kisilik.hiz, e * 4) : 0;
         yuz(10);
@@ -437,6 +457,12 @@ export class Kurt implements Hedef {
           this.durumaGec('dolas');
         }
         break;
+      case 'duraksa':
+        // Kart 09: arkadaşı öldü; kısa durur (kurt için yalnız durma), sonra sırasına döner.
+        yuz(4);
+        this.comel(0.05, dt);
+        if (this.t >= this.duraksaSure) { this.cemberAci = benimAcim; this.durumaGec('dolas'); }
+        break;
       case 'kacis': {
         if (this.t < dt * 1.5) this.kacisYon.set(-dx / uzak, 0, -dz / uzak);
         this.comel(0, dt);
@@ -467,7 +493,7 @@ export class Kurt implements Hedef {
     this.bacaklar.forEach((b, i) => { b.rotation.x = (i === 0 || i === 3 ? 1 : -1) * sal; });
     this.kuyruk.rotation.x = this.durum === 'uyari' ? 0.1 : 0.5 + sal * 0.3;
     this.model.guncelle(dt, {
-      durum: this.durum, t: this.t, hiz: adimHiz, uyariOran: this.uyariOran, atilOran: this.atilOran,
+      durum: this.durum === 'duraksa' ? 'bekle' : this.durum, t: this.t, hiz: adimHiz, uyariOran: this.uyariOran, atilOran: this.atilOran,
       onder: this.onder, parlama: this.parlama,
     });
 
