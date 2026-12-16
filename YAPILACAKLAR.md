@@ -6,7 +6,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - 🔒 Aşama 7 onay kapısı geçti (#85). 9.1 mekân listesi onaylandı (#86). Sırada 9.2: Bölüm 4 Sarı-Bel kuşbakışı haritası (kullanıcının kotası cuma yenilenince). Aşama 8'in kalanları (kılıklar, Albarstı, 8.5 performans) yanında sürer.
 
 ## ⏭️ Sırada (Kural F, #87)
-0. ✅ Deneme seti (#89), ✅ yapım verileri listesi (Kart 02), ✅ ilk indirme (#90). Düşman planı onaylandı (#91). ✅ U2a duvar çarpışması (#92). ✅ efekt kareleri (Kart 06, 6 atlas, CC0). ✅ U1 kişilik (#93). ✅ deneme seti kararlı (#94, 19 madde, ~55 sn). Sırada Kart 09: U4 tepkiler; sonra U3, U5; efektleri oyuna bağlama kartı. Kar, kıvılcım, ince toz kodla yapılacak (kullanıcı onayı 2026-12-15; gerçekçi bulunmazsa CC0 kaynak aranır). Bekleyen sorular (Aşama 12): müzisyen bütçesi, seslendirme dili.
+0. ✅ Deneme seti (#89), ✅ yapım verileri listesi (Kart 02), ✅ ilk indirme (#90). Düşman planı onaylandı (#91). ✅ U2a duvar çarpışması (#92). ✅ efekt kareleri (Kart 06, 6 atlas, CC0). ✅ U1 kişilik (#93). ✅ deneme seti kararlı (#94). ✅ U4 tepkiler (#95, deneme 23 madde). Sırada U3 hareket doğallığı (+ Almambet'in yada taşı morale bağlanacak), sonra U5; efektleri oyuna bağlama kartı. Kar, kıvılcım, ince toz kodla yapılacak (kullanıcı onayı 2026-12-15; gerçekçi bulunmazsa CC0 kaynak aranır). Bekleyen sorular (Aşama 12): müzisyen bütçesi, seslendirme dili.
 0b. Sonra iş sayfaları sırayla: düşman davranışı → mekân (Sarı-Bel) → model → animasyon → sinematik → ses → test ve yayın
 1. Aşama 9.2: Bölüm 4 Sarı-Bel haritası (dağ yolu + Malgun arenası); önce düşman yol bulma sorunu
 2. 8.3 Manas modeli oyunda: 15 hareket, aybalta elinde, çömelme ve sürünme. 
