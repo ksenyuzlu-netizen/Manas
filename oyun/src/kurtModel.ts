@@ -15,8 +15,13 @@ const KLIP: Record<string, string> = {
   sicra: 'wolf_jump_start',
 };
 const DONGU = ['yuru', 'kos', 'bekle'];
-const KOS_HIZ = 6.5; // m/sn: Running klibinin oyundaki karşılığı
-const YURU_HIZ = 1.6; // m/sn
+/** Kart 12 (rig-animasyon): kliplerin ayak izinden ölçülen doğal hızı (m/sn) ve oynatma sınırları. Yürü 0,93–2,1 m/sn,
+ * koşu 3,7–8 m/sn; arada (2,1–3,7) iki klip hıza göre doğrusal karışır, her biri kendi sınırında. */
+const KOS_HIZ = 6.18;
+const YURU_HIZ = 1.33;
+const YURU_SINIR = [0.7, 1.6] as const, KOS_SINIR = [0.6, 1.3] as const;
+const KARISIM = [YURU_HIZ * YURU_SINIR[1], KOS_HIZ * KOS_SINIR[0]] as const;
+const YURU_ESIK = 0.35, DUR_ESIK = 0.25;
 /** Yan yatınca gövdenin yerden kalkması (m, önder ölçeği hariç): gövdenin yarı genişliği. */
 export const KURT_YAN_YUKSEK = 0.13;
 
@@ -119,18 +124,24 @@ export class KurtModel {
   guncelle(dt: number, d: KurtDurumu): void {
     const k = this.k;
     if (!k) return;
-    let hedef = 'bekle';
+    let hedef: string | Record<string, number> = 'bekle';
     let tek: { ad: string; zaman: number; ani?: boolean } | null = null;
     const agir = d.onder ? 0.85 : 1; // önder ağır başlı
     switch (d.durum) {
       case 'yaklas':
       case 'dolas':
       case 'kacis':
-        // Kart 11 (rig-animasyon): klip hızı 0,7–1,3×; 0,3 altı duruş, 0,35 üstü hareket (histerezis).
-        this.yuruyor = this.yuruyor ? d.hiz >= 0.3 : d.hiz > 0.35;
-        if (d.hiz > 3) { hedef = 'kos'; k.hizAyarla('kos', THREE.MathUtils.clamp(d.hiz / KOS_HIZ, 0.7, 1.3)); }
-        else if (this.yuruyor) { hedef = 'yuru'; k.hizAyarla('yuru', THREE.MathUtils.clamp(d.hiz / YURU_HIZ, 0.7, 1.3)); }
-        else k.hizAyarla('bekle', agir);
+      case 'bos':
+      case 'farkEtti':
+      case 'bekle':
+        // Kart 12 (rig-animasyon): 0,25 altı duruş, 0,35 üstü hareket (histerezis); hareket ederken bekleme klibinde kalmaz.
+        this.yuruyor = this.yuruyor ? d.hiz >= DUR_ESIK : d.hiz > YURU_ESIK;
+        if (this.yuruyor) {
+          k.hizAyarla('yuru', THREE.MathUtils.clamp(d.hiz / YURU_HIZ, YURU_SINIR[0], YURU_SINIR[1]));
+          k.hizAyarla('kos', THREE.MathUtils.clamp(d.hiz / KOS_HIZ, KOS_SINIR[0], KOS_SINIR[1]));
+          const w = THREE.MathUtils.clamp((d.hiz - KARISIM[0]) / (KARISIM[1] - KARISIM[0]), 0, 1);
+          hedef = { yuru: 1 - w, kos: w };
+        } else k.hizAyarla('bekle', d.durum === 'bos' ? 0.5 * agir : agir);
         break;
       case 'uyari':
         // Dövüş bekleyişi yavaşlar, gerilir (sıçrama klibinin ilk karesi zaten havalanıyor); uyarıyı işaret taşır.

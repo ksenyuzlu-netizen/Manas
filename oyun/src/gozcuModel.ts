@@ -11,7 +11,24 @@ const KLIP = {
 const DONGU = ['yuru', 'durak', 'supheli', 'ara'];
 /** Stand_and_Drink: elin ağza kalkışı (sn). */
 const KALDIR = [1.5, 3.0]; // 3.0'da ağızlık ağızda (yakın çekimle seçildi)
-const DOGAL_YURU = 1.0; // m/sn (yaklaşık)
+/** Kart 12 (rig-animasyon): yürüme klibinin ayak izinden ölçülen doğal hızı (m/sn, kırpılmış döngü) ve oynatma sınırı.
+ * Eski 1,0 sabiti yanlıştı (ölçülen ~0,3): devriyede ayaklar gövdeden 3,6 kat yavaş kalıyor, gözcü "kayıyordu". */
+const DOGAL_YURU = 0.3;
+const YURU_HIZ = [0.7, 3] as const;
+/** Kart 12: aramada (1,5 m/sn) gözcünün kendi tarayarak yürüme klibi (ölçülen 0,66 m/sn); yavaş devriye klibi 3×'e sığmıyor. */
+const DOGAL_ARA = 0.66;
+/** Walk_Slowly_and_Look_Around başında ~2,2 sn ve sonunda ~1,3 sn ayakta durur: döngü yalnız yürüyen bölüm (aynı pozda
+ * birleşen iki an, ayak izinden seçildi). */
+const YURU_DONGU = [2.18, 22.51] as const;
+/** Kart 12: hareket eşiği (0,35 üstü yürür, 0,25 altına inince durur). */
+const YURU_ESIK = 0.35, DUR_ESIK = 0.25;
+
+function kirp(k: THREE.AnimationClip, bas: number, son: number): THREE.AnimationClip {
+  const c = k.clone();
+  for (const t of c.tracks) { t.trim(bas, son); t.shift(-bas); }
+  c.duration = son - bas;
+  return c;
+}
 
 const AGAC = new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.85 });
 const DEMIR = new THREE.MeshStandardMaterial({ color: 0x6f7176, metalness: 0.75, roughness: 0.45 });
@@ -80,10 +97,15 @@ export class GozcuModel {
   private beldeBoru: THREE.Object3D | null = null;
   private mizrak: THREE.Object3D | null = null;
   private mizrakYeri: { ana: THREE.Object3D; m: THREE.Matrix4 } | null = null;
+  private yuruyor = false;
   private dusen: { hiz: number; hedef: THREE.Quaternion; yer: THREE.Vector3 } | null = null;
 
   constructor(kap: THREE.Group, yerTutucu: THREE.Object3D[]) {
-    kaynak ??= ortakYukle('gozcu.glb', 1.75, KLIP, { sag: true, sol: true });
+    kaynak ??= ortakYukle('gozcu.glb', 1.75, KLIP, { sag: true, sol: true }).then((k) => {
+      const y = k.klipler.get('yuru');
+      if (y) k.klipler.set('yuru', kirp(y, YURU_DONGU[0], YURU_DONGU[1]));
+      return k;
+    });
     kaynak.then((k) => {
       this.k = new Karistirici(k, kap, yerTutucu, DONGU);
       this.mizrak = mizrakYap();
@@ -108,11 +130,12 @@ export class GozcuModel {
     if (!k) return;
     let hedef = 'durak';
     let tek: { ad: string; zaman: number; ani?: boolean } | null = null;
-    const yuruyor = o.hiz > 0.3;
+    this.yuruyor = this.yuruyor ? o.hiz >= DUR_ESIK : o.hiz > YURU_ESIK;
+    const yuruyor = this.yuruyor;
     switch (durum) {
       case 'devriye': hedef = yuruyor ? 'yuru' : 'durak'; break;
       case 'supheli': hedef = 'supheli'; break;
-      case 'ariyor': hedef = yuruyor ? 'yuru' : 'ara'; break;
+      case 'ariyor': hedef = yuruyor ? 'supheli' : 'ara'; break;
       case 'alarm': tek = { ad: 'boru', zaman: KALDIR[0] + (KALDIR[1] - KALDIR[0]) * Math.min(1, t / o.boruHazirlik) }; break;
       // Boru çalındıktan sonra tetikte kollar (Shouting_Angrily mızrakla iki büklüm görünüyordu, çıkarıldı).
       case 'tetik': hedef = 'supheli'; break;
@@ -124,7 +147,9 @@ export class GozcuModel {
     if (this.eldeBoru) this.eldeBoru.visible = elde;
     // Yere yatınca beldeki boru toprağa giriyordu: düşüşün sonunda gizlenir.
     if (this.beldeBoru) this.beldeBoru.visible = !elde && !(durum === 'olu' && t > 0.8);
-    k.hizAyarla('yuru', THREE.MathUtils.clamp(o.hiz / DOGAL_YURU, 0.7, 2));
+    k.hizAyarla('yuru', THREE.MathUtils.clamp(o.hiz / DOGAL_YURU, YURU_HIZ[0], YURU_HIZ[1]));
+    // Şüpheli/tetikteyken yerinde dururken bugünkü hızında; aramada yürürken gerçek hıza bağlı.
+    k.hizAyarla('supheli', durum === 'ariyor' && yuruyor ? THREE.MathUtils.clamp(o.hiz / DOGAL_ARA, YURU_HIZ[0], YURU_HIZ[1]) : 1);
     k.guncelle(dt, hedef, tek, o.parlama);
     this.mizrakDusur(dt, durum === 'olu');
   }

@@ -23,7 +23,7 @@ import { MalgunModel } from './malgunModel';
 
 const CAN = 300;
 const BOY = 4.3;
-const YURUME = 1.3;
+const YURUME = 1.04; // Kart 12: yürüme klibinin doğal hızı (savaş tasarımcısı onayı; eski 1,3)
 const DONUS = 1.2;
 const SUPURME_MENZIL = 4.2;
 const SUPURME_HASAR = 20;

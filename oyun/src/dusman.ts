@@ -36,7 +36,7 @@ const CUBUK_GORUNUR = 3; // sn: vurulduktan sonra çubuk görünür kalır
 const OLUM_KAYBOL = 3;
 
 const BEKLEME_MESAFE = 3.6; // m: sırası gelmeyenlerin çember yarıçapı
-const DOLAS_HIZ = 1.8; // m/sn
+const DOLAS_HIZ = 2.6; // m/sn (Kart 12: koşarak-dolaş klibi en az 0,5× = 2,65 m/sn; savaş tasarımcısı onayı)
 const DOLAS_KAYMA = 0.35; // rad/sn: çember üzerinde yavaşça kayar
 const SIRA_BEKLE = [0.8, 1.8]; // sn: saldırdıktan sonra tekrar sıra istemeden önce
 const ARA_MESAFE = 1.2; // m: yağmacılar birbirine bundan fazla yaklaşmaz
@@ -115,7 +115,9 @@ export const HAREKET = {
 } satisfies Record<string, HareketAyar>;
 /** Uyarıya girerken sert fren (savaş tasarımcısı: 0,15 sn'de durur; uyarı süresi değişmez). */
 export const SERT_FREN = 22;
-const AYRISMA = { kazanc: 4, tepe: 1.5, tau: 0.15 }; // m/sn per m, m/sn, sn
+const AYRISMA = { kazanc: 4, tepe: 1.5, tau: 0.15, olu: 0.3 }; // m/sn per m, m/sn, sn, m/sn (Kart 12 ölü bölge)
+/** Kart 12 (rig-animasyon): bu hızın altında kendi hız sıfırlanır. */
+const DUR_HIZ = 0.25;
 /** Çok iç içe girmeye karşı son güvenlik (bu yakınlıkta eskisi gibi konumdan itilir). */
 export const AYRISMA_SERT = 0.55;
 
@@ -142,6 +144,7 @@ export class Hareket {
   frenle(dt: number, fren = this.a.fren): { x: number; z: number } {
     if (this.yurudu) { this.yurudu = false; return { x: 0, z: 0 }; }
     this.yaklas(dt, 0, 0, fren);
+    if (this.v.length() < DUR_HIZ) this.v.set(0, 0); // Kart 12: yavaşlama durarak biter (sürünme ayak kaydırır)
     return { x: this.v.x * dt, z: this.v.y * dt };
   }
   private yaklas(dt: number, hx: number, hz: number, ivme: number): void {
@@ -166,11 +169,18 @@ export class Hareket {
     this.ayr.x += (hx - this.ayr.x) * k;
     this.ayr.y += (hz - this.ayr.y) * k;
     this.ex = this.ez = 0;
+    // Kart 12: yavaş itme ölü bölgede (duruş klibiyle sürünmesin); 0,55 m güvenlik itmesi ayrıca durur.
+    if (this.ayr.length() < AYRISMA.olu) return { x: 0, z: 0 };
     return { x: this.ayr.x * dt, z: this.ayr.y * dt };
   }
   /** Anında durur (ölüm, sıfırlama). */
   dur(): void { this.v.set(0, 0); this.ayr.set(0, 0); this.ex = this.ez = 0; this.yurudu = false; }
   get hiz(): number { return this.v.length(); }
+  /** Kart 12: kendi hız + (ölü bölge dışındaki) ayrışma hızı: yerdeki gerçek hareket, animasyon için. */
+  get yerHiz(): number {
+    const a = this.ayr.length() < AYRISMA.olu ? 0 : 1;
+    return Math.hypot(this.v.x + this.ayr.x * a, this.v.y + this.ayr.y * a);
+  }
 }
 
 /** Gövde dönüşünü °/sn ile sınırlar (önceki → istenen). */
@@ -620,7 +630,8 @@ export class Yagmaci implements Hedef {
       this.hiz += (Math.min(anlik, 10) - this.hiz) * Math.min(1, dt * 10);
       this.model.guncelle(dt, this.durum === 'duraksa' ? 'sendele' : this.durum, this.t, {
         uyariSure: ayar.uyariSure * UYARI_CARPAN, savurSure: SAVURMA, toparlanSure: TOPARLAN, sarsilSure: SARSILMA,
-        hiz: this.hiz, yan: this.kayma.deger, bas: aciFark(this.bakHedef, this.bakis), bitirildi: this.bitirildi, parlama: this.parlama,
+        // Kart 12: yumuşatılmış hız kalkışta geride kalıyordu; yerdeki anlık hızla birlikte.
+        hiz: Math.max(this.hiz, this.hr.yerHiz), yan: this.kayma.deger, bas: aciFark(this.bakHedef, this.bakis), bitirildi: this.bitirildi, parlama: this.parlama,
         oyalaVur: oyalaniyor ? this.oyalaKol % 1.8 : -1,
       });
     }

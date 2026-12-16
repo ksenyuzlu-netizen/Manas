@@ -20,7 +20,9 @@ const IT_HAZIR = [0.15, 0.9]; // itiş klibinde hazırlık (sn)
 const IT_VUR = 1.45; // omuz verip ittiği an
 const SARS = [0, 0.43]; // geri savuşturma: geri sarsılış
 const SENDELE = [0.6, 2.4]; // tokat tepkisi: gövde yana burulup geri döner (Kural E.6: yağmacının yüz yumruğu tepkisinden ayrı)
-const DOGAL_YURU = 1.2;
+/** Kart 12: ayak izinden ölçülen doğal hızlar (m/sn) ve oynatma sınırı (rig-animasyon). */
+const DOGAL_YURU = 1.47, DOGAL_GERI = 1.03;
+const YURU_SINIR = [0.5, 1.3] as const;
 const BOY = 1.85; // iri gövde
 
 const DERI = new THREE.MeshStandardMaterial({ color: 0x2f2b27, roughness: 0.85 });
@@ -110,6 +112,7 @@ export class KalkanliModel {
   readonly kalkanMat = DERI.clone();
   readonly kalkan: THREE.Group;
   private k: Karistirici | null = null;
+  private yuruyor = false;
   private mizrak: Mizrak | null = null;
   private solKavrama = new THREE.Object3D();
   private sagKavrama = new THREE.Object3D();
@@ -158,7 +161,8 @@ export class KalkanliModel {
     if (!k) return;
     let hedef = 'yuru';
     let tek: { ad: string; zaman: number; ani?: boolean } | null = null;
-    const yuruyor = o.hiz > 0.25;
+    this.yuruyor = this.yuruyor ? o.hiz >= 0.25 : o.hiz > 0.35; // Kart 12: histerezis (rig-animasyon)
+    const yuruyor = this.yuruyor;
     const durRu = { ad: 'dur', zaman: DUR_KARE };
     let lunge = 0;
     switch (durum) {
@@ -185,9 +189,9 @@ export class KalkanliModel {
       case 'sendele': tek = { ad: 'sendele', zaman: SENDELE[0] + (SENDELE[1] - SENDELE[0]) * Math.min(1, t / o.sendeleSure) }; break;
       case 'olu': tek = { ad: 'olum', zaman: t, ani: true }; break;
     }
-    const yh = THREE.MathUtils.clamp(yuruyor ? o.hiz / DOGAL_YURU : 0.7, 0.7, 1.3); // Kart 11: 0,7–1,3×
-    k.hizAyarla('yuru', yh);
-    k.hizAyarla('geri', yh);
+    // Kart 12: klip hızı gerçek hıza bağlı (0,5–1,3×); yerinde dönerken yürüme klibi en alt hızda.
+    k.hizAyarla('yuru', THREE.MathUtils.clamp(yuruyor ? o.hiz / DOGAL_YURU : 0, YURU_SINIR[0], YURU_SINIR[1]));
+    k.hizAyarla('geri', THREE.MathUtils.clamp(yuruyor ? o.hiz / DOGAL_GERI : 0, YURU_SINIR[0], YURU_SINIR[1]));
     k.guncelle(dt, hedef, tek, o.parlama);
     k.m.position.z += (lunge - k.m.position.z) * Math.min(1, dt * 20);
     this.silahlar(dt, durum, o);

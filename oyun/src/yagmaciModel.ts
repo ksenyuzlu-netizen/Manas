@@ -20,11 +20,12 @@ const KLIP = {
 } as const;
 type Ad = keyof typeof KLIP;
 const DONGU: Ad[] = ['bos', 'alarm', 'kos', 'solDolas', 'sagDolas', 'sendele'];
-/** Koşu kliplerinin doğal hızı (m/sn); oyundaki hıza göre oynatma hızı ayarlanır. */
-const DOGAL = { kos: 3.4, dolas: 3 };
-/** Kart 11 (rig-animasyon): klip hızı 0,7–1,3×; 0,3 m/sn altı duruş, 0,35 üstü hareket; döngüler arası 0,2 sn doğrusal geçiş. */
-const KLIP_HIZ = [0.7, 1.3] as const;
-const DUR_ESIK = 0.3, YURU_ESIK = 0.35, GECIS = 0.2;
+/** Koşu kliplerinin doğal hızı (m/sn); oyundaki hıza göre oynatma hızı ayarlanır. Kart 12: ayak izinden ölçüldü
+ * (eski 3,4 / 3,0 sabitleri ayakları gövdeden hızlı oynatıyordu). */
+const DOGAL = { kos: 4.96, dolas: 5.3 };
+/** Kart 11/12 (rig-animasyon): klip hızı 0,5–1,3×; 0,25 m/sn altı duruş, 0,35 üstü hareket; döngüler arası 0,2 sn doğrusal geçiş. */
+const KLIP_HIZ = [0.5, 1.3] as const;
+const DUR_ESIK = 0.25, YURU_ESIK = 0.35, GECIS = 0.2;
 /** Kafa gövdeden önce döner: kalan açının %40'ı gövde üstü (koşuda ±15°, duruşta ±30°; kılıç eli az kaysın),
  * gerisi kafa (±60°). Rig-animasyon E.7 denetimi. */
 const BAS = { govde: 0.4, govdeKos: (15 * Math.PI) / 180, govdeDur: (30 * Math.PI) / 180, kafaEn: Math.PI / 3 };
@@ -165,7 +166,8 @@ export class YagmaciModel {
     const v = this.vurus;
     switch (durum) {
       case 'bos': hedef = 'bos'; break;
-      case 'farkEtti': case 'bekle': hedef = 'alarm'; break;
+      // Kart 12: hareket ederken (fren, itme) duruş klibinde kalmaz.
+      case 'farkEtti': case 'bekle': hedef = this.yuruyor ? 'kos' : 'alarm'; break;
       case 'yaklas': hedef = this.yuruyor ? 'kos' : 'alarm'; break;
       case 'dolas': hedef = this.yuruyor ? (o.yan < 0 ? 'solDolas' : 'sagDolas') : 'alarm'; break;
       case 'sendele': hedef = 'sendele'; break;
@@ -178,7 +180,8 @@ export class YagmaciModel {
     // Kart 09 (rig-animasyon): duraksama/sendeleme başında şaşkın bakınma klibi baştan başlar (döngünün ortasından girmesin).
     if (durum === 'sendele' && t < dt * 1.5) { const e = this.eylem.get('sendele'); if (e) e.time = 0; }
     // Almambet'le oyalanırken ara sıra savurur (yer tutucudaki kol vuruşunun karşılığı).
-    if (!tek && o.oyalaVur >= 0 && o.oyalaVur < 0.6) tek = { ad: 'vurus', zaman: v.an - 0.3 + o.oyalaVur };
+    // Kart 12: koşarken savurmaz (ayaklar savuruş klibinde dururken gövde kayıyordu).
+    if (!tek && !this.yuruyor && o.oyalaVur >= 0 && o.oyalaVur < 0.6) tek = { ad: 'vurus', zaman: v.an - 0.3 + o.oyalaVur };
 
     const hiz = Math.min(1, dt * 10);
     const dogrusal = dt / GECIS; // Kart 11: döngüler arası 0,2 sn doğrusal çapraz geçiş

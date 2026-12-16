@@ -26,9 +26,12 @@ type Durum = 'bos' | 'farkEtti' | 'konum' | 'ger' | 'nisan' | 'doldur' | 'sarsil
 
 const FARK_ETME = 14;
 const UNLEM_SURE = 0.6;
-const YAKIN = 8; // m: bundan yakınsa geri çekilir
+/** m: bundan yakınsa geri çekilir. Kart 12: okçu 7 (yavaşlayan geri çekilmeyi telafi; savaş tasarımcısı). */
+const YAKIN = { okcu: 7, tufekci: 8 };
 const UZAK = 14; // m: bundan uzaksa yaklaşır
-const HIZ = 2.4; // m/sn: oyuncudan yavaş (koşu 5,5)
+/** m/sn: oyuncudan yavaş (koşu 5,5). Kart 12: eski 2,4 yürüme kliplerini aşıyordu (ayak kayması); okçu 1,6 (rig + savaş
+ * tasarımcısı), tüfekçi 1,4 (savaş tasarımcısının alt sınırı; klip yetmiyor, KLİP GEREKLİ). */
+const HIZ = { okcu: 1.6, tufekci: 1.4 };
 const OK_BEKLE = [2.2, 3.2]; // sn: oklar arası (savaş tasarımcısı: uyarıyla ~3–4 sn)
 const OK_ERIM = 30; // m: ok bu kadar gidince düşer
 const OK_CARPMA = 0.7; // m
@@ -304,9 +307,9 @@ export class Uzakci implements Hedef {
     // Mesafe koru: yakınsa geri çekil, uzaksa yaklaş (oyuncudan yavaş; 4.3).
     const mesafeKoru = (carpan = 1) => {
       let yon = 0;
-      if (uzak < YAKIN) yon = -1;
+      if (uzak < YAKIN[this.tur === 'okcu' ? 'okcu' : 'tufekci']) yon = -1;
       else if (uzak > UZAK) yon = 1;
-      if (yon) { const m = this.hr.yuru(dt, (dx / uzak) * yon, (dz / uzak) * yon, HIZ * this.kisilik.hiz * carpan); this.tasi(k.x + m.x, k.z + m.z); } // Kart 11: ivmeli
+      if (yon) { const m = this.hr.yuru(dt, (dx / uzak) * yon, (dz / uzak) * yon, HIZ[this.tur === 'okcu' ? 'okcu' : 'tufekci'] * this.kisilik.hiz * carpan); this.tasi(k.x + m.x, k.z + m.z); } // Kart 11: ivmeli
       this.ic.position.y = yon ? Math.abs(Math.sin(sn * 8)) * 0.03 : 0;
     };
 

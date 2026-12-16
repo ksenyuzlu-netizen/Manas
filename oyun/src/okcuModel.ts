@@ -13,7 +13,8 @@ const AL = [0.3, 3.65], GER = [3.65, 5.4];
 const AL_HIZ = 1.6;
 /** Klipte yay kolunun baktığı yön (derece, ön = 0; ölçüm: sağ elden sol ele). Gövde ters yöne döndürülür ki ok öne gitsin. */
 const NISAN_ACI: Record<string, number> = { fark: 96, nisan: 95, atis: 53, ileri: 9, geri: 9, sarsil: 0 };
-const DOGAL_YURU = 1.1; // m/sn (yürüme kliplerinin doğal hızı, yaklaşık)
+/** Kart 12: ayak izinden ölçülen doğal hızlar (m/sn); oynatma 0,6–2,2×. */
+const DOGAL_ILERI = 1.04, DOGAL_GERI = 0.88;
 
 const AGAC = new THREE.MeshStandardMaterial({ color: 0x5a3c22, roughness: 0.8 });
 const BOYNUZ = new THREE.MeshStandardMaterial({ color: 0x2c2620, roughness: 0.6 });
@@ -115,6 +116,7 @@ export type OkcuDurum = 'bos' | 'farkEtti' | 'konum' | 'ger' | 'nisan' | 'doldur
 export class OkcuModel {
   hazir = false;
   private k: Karistirici | null = null;
+  private yuruyor = false;
   private oncekiDurum: OkcuDurum = 'bos';
   private alT = 99; // sn: atıştan sonra sırttan yeni ok alma
   private yay: Yay | null = null;
@@ -147,7 +149,8 @@ export class OkcuModel {
     this.alT += dt;
     let hedef = 'bos';
     let tek: { ad: string; zaman: number; ani?: boolean } | null = null;
-    const yuruyor = o.hiz > 0.3;
+    this.yuruyor = this.yuruyor ? o.hiz >= 0.25 : o.hiz > 0.35; // Kart 12: histerezis (rig-animasyon)
+    const yuruyor = this.yuruyor;
     switch (durum) {
       case 'bos': hedef = 'bos'; break;
       case 'farkEtti': hedef = 'fark'; break;
@@ -162,9 +165,8 @@ export class OkcuModel {
       case 'sendele': hedef = 'sendele'; break;
       case 'olu': tek = { ad: 'olum', zaman: t, ani: true }; break;
     }
-    const yh = THREE.MathUtils.clamp(o.hiz / DOGAL_YURU, 0.6, 2.2);
-    k.hizAyarla('ileri', yh);
-    k.hizAyarla('geri', yh);
+    k.hizAyarla('ileri', THREE.MathUtils.clamp(o.hiz / DOGAL_ILERI, 0.6, 2.2));
+    k.hizAyarla('geri', THREE.MathUtils.clamp(o.hiz / DOGAL_GERI, 0.6, 2.2));
     k.guncelle(dt, hedef, tek, o.parlama);
     k.m.rotation.y = -THREE.MathUtils.degToRad(k.ortalama(NISAN_ACI));
     this.yayiCevir(dt, durum === 'nisan' || durum === 'ger' || durum === 'konum' || durum === 'farkEtti' || durum === 'doldur');

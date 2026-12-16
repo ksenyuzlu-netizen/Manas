@@ -9,6 +9,8 @@ import { yumrukYap } from './manasModel';
 /** Yağmacı gövdesinin eli (kemik uzayı, ~1 cm). Sol el aynalıdır. */
 export const BOZKIR_EL = { eklem: 10.8, basUst: 12.5, basY: 6, parmakZ: -0.8 };
 const YUMRUK_R = 2.6, PARMAK_X = 1.4, SAP_Z = 0.2;
+/** Kart 12 (rig-animasyon, Kart 11'deki gibi): döngü klipleri arası doğrusal çapraz geçiş süresi (sn). */
+const GECIS = 0.2;
 
 export interface Kaynak { sahne: THREE.Group; klipler: Map<string, THREE.AnimationClip> }
 const onbellek = new Map<string, Promise<Kaynak>>();
@@ -85,6 +87,7 @@ export class Karistirici {
   private mixer: THREE.AnimationMixer;
   private eylem = new Map<string, THREE.AnimationAction>();
   private agirlik = new Map<string, number>();
+  private hedefOnce = new Map<string, number>();
   private malzemeler: THREE.MeshStandardMaterial[] = [];
 
   constructor(k: Kaynak, kap: THREE.Group, yerTutucu: THREE.Object3D[], dongu: string[]) {
@@ -122,14 +125,23 @@ export class Karistirici {
   sure(ad: string): number { return this.eylem.get(ad)?.getClip().duration ?? 1; }
   hizAyarla(ad: string, h: number): void { const e = this.eylem.get(ad); if (e) e.timeScale = h; }
 
-  /** hedef: döngü klibi; tek: zamanı verilen klip (ani: ağırlık hemen 1). */
-  guncelle(dt: number, hedef: string, tek: { ad: string; zaman: number; ani?: boolean } | null, parlama: number): void {
+  /** hedef: döngü klibi ya da (Kart 12) klip → ağırlık karışımı; tek: zamanı verilen klip (ani: ağırlık hemen 1). */
+  guncelle(dt: number, hedef: string | Record<string, number>, tek: { ad: string; zaman: number; ani?: boolean } | null, parlama: number): void {
     const hiz = Math.min(1, dt * 10);
+    const dogrusal = dt / GECIS; // Kart 12: döngüler arası doğrusal çapraz geçiş (yağmacıdaki gibi, Kart 11)
     for (const [ad, e] of this.eylem) {
-      const h = tek ? (ad === tek.ad ? 1 : 0) : ad === hedef ? 1 : 0;
-      const w = tek && tek.ani && ad === tek.ad ? 1 : (this.agirlik.get(ad) ?? 0) + (h - (this.agirlik.get(ad) ?? 0)) * hiz;
+      const h = tek ? (ad === tek.ad ? 1 : 0) : typeof hedef === 'string' ? (ad === hedef ? 1 : 0) : (hedef[ad] ?? 0);
+      let w0 = this.agirlik.get(ad) ?? 0;
+      // Kart 12: hıza göre karışımda (kurt yürü↔koşu) ağırlık hedefin değişimini hemen izler; hız zaten ivmeyle sürekli,
+      // gecikme ayak kaydırır. Kalan fark (klip seti değişince) doğrusal söner.
+      if (!tek && typeof hedef !== 'string' && ad in hedef && this.hedefOnce.has(ad)) w0 = THREE.MathUtils.clamp(w0 + h - this.hedefOnce.get(ad)!, 0, 1);
+      // Tek seferlik klipler bugünkü hızlı girişte kalır (E.2: uyarı/saldırı zamanlaması değişmez).
+      const w = tek && tek.ani && ad === tek.ad ? 1
+        : tek ? w0 + (h - w0) * hiz
+        : w0 + Math.max(-dogrusal, Math.min(dogrusal, h - w0));
       this.agirlik.set(ad, w);
       e.weight = w;
+      if (!tek && typeof hedef !== 'string' && ad in hedef) this.hedefOnce.set(ad, h); else this.hedefOnce.delete(ad);
     }
     if (tek) { const e = this.eylem.get(tek.ad); if (e) e.time = Math.min(tek.zaman, e.getClip().duration - 0.01); }
     for (const m of this.malzemeler) m.emissiveIntensity = parlama * 0.5;

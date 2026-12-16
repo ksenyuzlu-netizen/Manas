@@ -15,7 +15,10 @@ const KALDIR = [4.42, 5.15];
 const NISAN_KARE = 1.86;
 /** Klipte tüfek kollarının baktığı yön (derece; sağ elden sol ele). Gövde ters yöne döndürülür ki namlu öne baksın. */
 const NISAN_ACI: Record<string, number> = { bos: 34, ileri: 24, geri: 24, nisan: 24, doldur: 27 };
-const DOGAL_YURU = 1.1; // m/sn (yürüme klibinin doğal hızı, yaklaşık)
+/** Kart 12: ayak izinden ölçülen doğal hız (m/sn; eski 1,1 sabiti yanlıştı). Klip çok yavaş: oynatma en çok 3× (rig-animasyon);
+ * tüfekçi 1,4 m/sn yürür, ayak hâlâ ~1,4 kat geride kalır. KLİP GEREKLİ: tüfekçiye özel yürüyüş (Kart 12 Sonuç). */
+const DOGAL_YURU = 0.33;
+const YURU_SINIR = [0.6, 3] as const;
 const GERI_TEPME = 0.18; // sn
 
 const AGAC = new THREE.MeshStandardMaterial({ color: 0x5a3a20, roughness: 0.8 });
@@ -108,6 +111,7 @@ export class TufekciModel {
   readonly fitilYeri = new THREE.Object3D();
   readonly namluYeri = new THREE.Object3D();
   private k: Karistirici | null = null;
+  private yuruyor = false;
   private kap: THREE.Group;
   private tufek: Tufek | null = null;
   private harbi: THREE.Mesh | null = null;
@@ -145,7 +149,8 @@ export class TufekciModel {
     if (!k) return;
     let hedef = 'bos';
     let tek: { ad: string; zaman: number; ani?: boolean } | null = null;
-    const yuruyor = o.hiz > 0.3;
+    this.yuruyor = this.yuruyor ? o.hiz >= 0.25 : o.hiz > 0.35; // Kart 12: histerezis (rig-animasyon)
+    const yuruyor = this.yuruyor;
     switch (durum) {
       case 'bos': hedef = 'bos'; break;
       case 'farkEtti': tek = { ad: 'bos', zaman: KALDIR[0] + (KALDIR[1] - KALDIR[0]) * Math.min(1, t / 0.6) }; break;
@@ -165,7 +170,7 @@ export class TufekciModel {
       // Vurulup geri sendeler, sırtüstü düşer (Kural E.6: Manas'ın ölümünden ayrı klip); 1,6 kat hızlı, ilk sarsılış atlanır.
       case 'olu': tek = { ad: 'olum', zaman: 0.6 + t * 1.6, ani: true }; break;
     }
-    const yh = THREE.MathUtils.clamp(o.hiz / DOGAL_YURU, 0.6, 2.2);
+    const yh = THREE.MathUtils.clamp(o.hiz / DOGAL_YURU, YURU_SINIR[0], YURU_SINIR[1]);
     k.hizAyarla('ileri', yh);
     k.hizAyarla('geri', -yh);
     k.guncelle(dt, hedef, tek, o.parlama);

@@ -93,6 +93,7 @@ export class Kurt implements Hedef {
   can = 30;
   denge = 20;
   private durum: Durum = 'bos';
+  private oncekiKonum = new THREE.Vector3(); // Kart 12: yer hızı ölçümü
   private t = 0;
   private bekleSure = 1;
   private bakis = 0;
@@ -495,7 +496,7 @@ export class Kurt implements Hedef {
     else {
       const m = this.hr.frenle(dt, this.durum === 'uyari' ? SERT_FREN : HAREKET.kurt.fren);
       if (m.x || m.z) this.tasi(k.x + m.x, k.z + m.z);
-      if (this.durum !== 'yerde') adimHiz = Math.max(adimHiz, this.hr.hiz);
+      if (this.durum !== 'yerde') adimHiz = Math.max(adimHiz, this.hr.yerHiz); // Kart 12: ayrışma itmesi dahil
     }
     this.bakis = donusSinirla(this.oncekiBakis, this.bakis, HAREKET.kurt.donus, dt);
     this.oncekiBakis = this.bakis;
@@ -510,6 +511,10 @@ export class Kurt implements Hedef {
     const sal = adimHiz > 0.2 ? Math.sin(sn * (8 + adimHiz)) * Math.min(0.7, adimHiz * 0.12) : 0;
     this.bacaklar.forEach((b, i) => { b.rotation.x = (i === 0 || i === 3 ? 1 : -1) * sal; });
     this.kuyruk.rotation.x = this.durum === 'uyari' ? 0.1 : 0.5 + sal * 0.3;
+    // Kart 12: klip hızı yerdeki gerçek hıza bağlı (çarpışma/itişme yüzünden istenen hızdan yavaş kalabilir).
+    const yerde = dt > 0 ? Math.min(15, Math.hypot(k.x - this.oncekiKonum.x, k.z - this.oncekiKonum.z) / dt) : 0;
+    this.oncekiKonum.copy(k);
+    if (adimHiz > 0) adimHiz = yerde;
     this.model.guncelle(dt, {
       durum: this.durum === 'duraksa' ? 'bekle' : this.durum, t: this.t, hiz: adimHiz, uyariOran: this.uyariOran, atilOran: this.atilOran,
       onder: this.onder, parlama: this.parlama, bas: aciFark(this.bakHedef, this.bakis),

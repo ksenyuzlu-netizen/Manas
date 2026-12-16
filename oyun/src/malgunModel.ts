@@ -22,9 +22,9 @@ const DUR_KARE = 0; // ağır yürüyüşün ilk karesi: dizler bükük, gövde 
 const VUR_KALK = [0.35, 1.15]; // yere vurma: gürzü başın üstüne kaldırış
 const VUR_IN = [1.15, 1.65]; // iniş ve yere çarpma
 const VUR_SON = 1.83; // eğik kalış (diz çökme duruşu da bu)
-const DOGAL_YURU = 1.3;
+const DOGAL_YURU = 1.04; // Kart 12: ayak izinden ölçüldü (eski 1,3)
 const DIZ_IN = 0.9; // diz çökünce kalça bu kadar iner (m): uyluk boyu kadar yerde kalır
-const DOGAL_HUCUM = 12.8; // klibin kök hızı (m/sn, 4,3 m boyda)
+const DOGAL_HUCUM = 11.56; // klibin ayak hızı (m/sn, 4,3 m boyda; Kart 12 ölçümü, eski 12,8)
 
 const AGAC = new THREE.MeshStandardMaterial({ color: 0x5a3e24, roughness: 0.9 });
 const KUTUK = new THREE.MeshStandardMaterial({ color: 0x4a3420, roughness: 0.95 });
