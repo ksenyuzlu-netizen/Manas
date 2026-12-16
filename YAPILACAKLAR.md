@@ -3,7 +3,7 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Sırada: Aşama 9.2 Sarı-Bel haritası (önce plan, kullanıcıya sunulur).
+- Kart 16 (iş sayfasında): 9.2 Sarı-Bel kuşbakışı harita planı (yalnız plan; seçenekler kullanıcıya sorulacak).
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
 1. Aşama 9.2: Bölüm 4 Sarı-Bel kuşbakışı haritası (dağ yolu + Malgun arenası), kod klasörü `oyun/src/bolumler/4-saribel/` (#88). Gerekirse U2b navmesh.
