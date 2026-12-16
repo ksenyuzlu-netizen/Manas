@@ -3,7 +3,7 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Kart 17 (iş sayfasında): bölüm altyapısı + Sarı-Bel Parça 1 (çayır, rampa) bloklarla. Sonra Kart 18 Parça 2, Kart 19 Parça 3; destan parçası metinleri ayrı iş (kültür + kullanıcı onayı).
+- Sırada: Kart 18 Sarı-Bel Parça 2 (balbal düzlüğü, Beejin ara sahnesi, sırt geçidi; Kart 17 Sonuç'undaki notlar), sonra Kart 19 Parça 3; destan parçası metinleri ayrı iş (kültür + kullanıcı onayı).
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
 1. Aşama 9.3–9.4: Sarı-Bel'i bloklarla kurup oynamak (plan #104), kod klasörü `oyun/src/bolumler/4-saribel/` (#88). Navmesh gerekmez (yol düğümleri).
@@ -14,14 +14,14 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - Aşama 7 kapısı (#85), 9.1 mekân listesi (#86), Kural F sayfa düzeni (#87, #88)
 - Deneme seti (#89) ve sanal saatle kararlı hâli (#94): 23 madde, ~1 dk; GitHub'da otomatik yayın kapısı (#97)
 - Yapım verileri listesi (Kart 02), ilk indirme (#90): Sarı-Bel dokuları, gökyüzü, 4 kaya, 6 efekt atlası (CC0)
-- Düşman planı (#91); U2a duvar çarpışması (#92); U1 kişilik (#93); U4 tepkiler (#95); kurtlar kaçabilir istisnası (#96); U3 hareket doğallığı + yada taşı morale (#98); ayak kayması (#99); yeni yürüme klipleri, kurt kemikleri (#100); U5 gizlenme + tüfekçi dipçik (#102); efektler (#103); 9.2 Sarı-Bel planı (#104)
+- Düşman planı (#91); U2a duvar çarpışması (#92); U1 kişilik (#93); U4 tepkiler (#95); kurtlar kaçabilir istisnası (#96); U3 hareket doğallığı + yada taşı morale (#98); ayak kayması (#99); yeni yürüme klipleri, kurt kemikleri (#100); U5 gizlenme + tüfekçi dipçik (#102); efektler (#103); 9.2 Sarı-Bel planı (#104); bölüm altyapısı + Sarı-Bel Parça 1 (#106)
 - Aşama 8'den: Almambet, yağmacı, okçu, gözcü, tüfekçi, kurt sürüsü, kalkanlı oyunda (#72, #73); Malgun, Kocacaş, Albarstı, patron kamerası (#79–#82); Manas zinciri (#83); okçu ve tüfekçi saldırıyor (#84). Manas modeli 15 hareketle oyunda; iPhone'da denendi (#85).
 
 ## 📱 iPhone denemesi (Aşama 7 kapısı) ✅ 2026-12-15
 - Kullanıcı: dövüş, düşmanlar, patronlar çalışıyor; karakterler "fena değil". Ses denenmedi (gerçek sesler Aşama 12'de).
 
 ## ❓ Kullanıcıdan beklenenler
-- iPhone denemesi (2026-12-16 yayını): düşman davranışı (U1–U5), ayak kayması, efektler; FPS ve ısınma
+- iPhone denemesi (2026-12-16 yayını): açılışta "Sarı-Bel (yapımda)" seçilip çayır ve rampa denenebilir; düşman davranışı (U1–U5), ayak kayması, efektler; FPS ve ısınma
 - Aşama 12 soruları: müzisyen bütçesi, seslendirme dili
 - Albarstı'da neyin kötü olduğu (kılıklardan önce sorulacak)
 - Bekleyen karar B: iş modeli (öneri: Perde I ücretsiz, tam oyun tek seferlik ücret)
