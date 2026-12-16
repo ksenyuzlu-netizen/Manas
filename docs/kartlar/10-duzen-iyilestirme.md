@@ -1,5 +1,5 @@
 # Kart 10: Düzen iyileştirme (otomatik yayın kapısı, kart kabul betiği)
-Durum: açık
+Durum: bitti
 Dal: claude/is-duzen   (yayın dalına dokunulmaz, F.2)
 Dayanak: kullanıcı isteği 2026-12-16 ("kurduğumuz düzende yapılabilecek her şeyi daha iyi yap"); Kural F.6 (yayından önce deneme seti), F.7
 
@@ -41,12 +41,20 @@ Bugün deneme seti yalnız ana sayfa elle çalıştırınca koşuyor. Unutulursa
 - `kural-bekcisi`: iş akışı, betik ve KALIP eklerini Kural F ve kesin kurallarla karşılaştırır → ONAY/RET.
 
 ## Bitti sayılması için
-- [ ] `deneme.yml` bu kartın dalında GitHub'da çalıştı ve 23/23 geçti (koşu numarası Sonuç'a yazılır)
-- [ ] Bilerek bozulmuş geçici bir commit ile `deneme.yml`'in BAŞARISIZ verdiği bir kez gösterildi, sonra o commit geri alındı (dalda bozuk kod kalmaz)
-- [ ] `oyun-pages.yml` değişikliği sözdizimi olarak geçerli; deneme adımı yüklemeden önce
-- [ ] `araclar/kart-kabul.sh` Kart 09 dalıyla (`claude/is-u4-tepkiler`, kart `docs/kartlar/09-u4-tepkiler.md`) denendi → izinli dosya denetimi doğru çalışıyor (birleştirme yapmadan)
-- [ ] `cd oyun && npx tsc --noEmit && npm run build` geçti; `npm run deneme` 1 tur 23/23
-- [ ] Uzman onayları Sonuç'a yazıldı
+- [x] `deneme.yml` bu kartın dalında GitHub'da çalıştı ve 23/23 geçti (koşu numarası Sonuç'a yazılır)
+- [x] Bilerek bozulmuş geçici bir commit ile `deneme.yml`'in BAŞARISIZ verdiği bir kez gösterildi, sonra o commit geri alındı (dalda bozuk kod kalmaz)
+- [x] `oyun-pages.yml` değişikliği sözdizimi olarak geçerli; deneme adımı yüklemeden önce
+- [x] `araclar/kart-kabul.sh` Kart 09 dalıyla (`claude/is-u4-tepkiler`, kart `docs/kartlar/09-u4-tepkiler.md`) denendi → izinli dosya denetimi doğru çalışıyor (birleştirme yapmadan)
+- [x] `cd oyun && npx tsc --noEmit && npm run build` geçti; `npm run deneme` 1 tur 23/23
+- [x] Uzman onayları Sonuç'a yazıldı
 
 ## Sonuç (iş sayfası doldurur)
-- Ne yapıldı, uzman onayları, açık kalanlar, ana sayfaya sorulacaklar
+- **Yayın kapısı:** `oyun-pages.yml` derleme işinde `npm ci` → tsc → Playwright 1.63.0 (`--no-save`, `install --with-deps chromium`) → `npm run deneme` → build → yükleme. Biri düşerse yükleme ve yayın olmaz. Tetikleyici değişmedi (docs/** yok).
+- **Dal denemesi:** yeni `deneme.yml` (`claude/is-*`, `oyun/**` ya da kendisi değişince; tsc + build + deneme; yayın yok; aynı dalda eski koşu iptal edilir).
+  - Koşu #1 (d7c5723): success, 23/23. Koşu #2 (00dbd5e, kasıtlı tür hatası `oyun/src/_kapi_denemesi.ts`): **failure**, tsc adımında düştü, sonraki adımlar atlandı. Koşu #3 (9c02452, geri alma): success, 23/23. Dalda bozuk kod yok (net fark oyun/src'ye dokunmuyor).
+- **Kart kabul betiği:** `araclar/kart-kabul.sh <dal> <kart>`: izinli dosya (tam yol, klasör/, `*` kalıbı; kart ve `NN-gorseller/` serbest), Durum (dalın kendi kart kopyasından), deneme.yml sonucu (dalın son commit'i). Birleştirme/push yok; son satır KABUL / RET: neden. CI "yok" ise yalnız `oyun/` değişmediyse kabul edilir (belge kartları için).
+  - Kart 09 denemesi (birleşme öncesi taban 0a4df2d'den): 18 değişen dosya, izinsiz 0, Durum bitti; sonuç `RET: oyun/ değişti ama deneme.yml koşusu yok` (beklenen: Kart 09 zamanında deneme.yml yoktu). Yanlış kartla (07) denenince izinsiz dosyaları doğru listeledi. Bugünkü yayın dalından çalıştırılınca (zaten birleşmiş) 0 değişiklik → KABUL.
+- **KALIP:** "İş sayfası açılış metni" ve "Ana sayfa kabul adımları" (9 adım) eklendi.
+- **Deneme (yerel):** tsc + build geçti; deneme 23/23 (testçi 2 tur daha: 23/23, 23/23, parmak izi iki turda aynı 07da4ca82d73).
+- **Uzman onayları:** testci ONAY (CI #1/#2/#3 kayıtları, yerel 2 tur, YAML sözdizimi, deneme adımı yüklemeden önce). kural-bekcisi ONAY (yayın dalı dokunulmadı, docs/** tetikleyicide yok, Playwright package.json'da yok, sır/model adı yok, oyun/src değişmedi, betik birleştirme/push yapmıyor; bekçinin git'le doğrulayamadığı 1 ve 5. maddeler iş sayfasınca `git diff --stat f2422f9 HEAD` ile doğrulandı: yalnız 4 izinli dosya).
+- **Ana sayfaya sorulacak:** (1) kural-bekçisi notu: betik ve KALIP'taki `gh api` komutları depo sahibinin hesap adını içeriyor (depo zaten herkese açık; istenirse `gh repo view --json nameWithOwner` ile alınabilir). (2) `deneme.mjs` değişmedi; CI'da tarayıcı yolu ayarı gerekmedi. (3) CI'da deneme ~120-160 sn sürüyor; Pages yayını bu kadar gecikir.
