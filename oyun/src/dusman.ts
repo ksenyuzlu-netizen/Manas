@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
+import { algiUzak, uyuyor, yolYonu, zeminVar } from './bolumler/zemin';
 import { kisilikUret, Moral, MORAL, olumBildir, saldiriBagirisi, TakilmaOlcer, UYARI_ARA, yanasmaYonu, type Kisilik } from './kisilik';
 
 /** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
@@ -129,9 +130,23 @@ export class Hareket {
   private yurudu = false;
   private ex = 0;
   private ez = 0;
-  constructor(readonly a: HareketAyar) {}
+  /** Kart 17: yol izleme yönü (histerezis: seçilen yön ~0,5 sn tutulur, kıvrımda titremesin). */
+  private yolYon: { x: number; z: number } | null = null;
+  private yolSure = 0;
+  /** konum: sahibinin yeri (bölüm yol izlemesi için; deneme alanında kullanılmaz). */
+  constructor(readonly a: HareketAyar, private konum: { x: number; z: number } | null = null) {}
   /** İstenen yön (birim) ve hızla yürür; kalan: hedefe kalan yol (arrive). Döner: bu karenin yer değiştirmesi. */
   yuru(dt: number, yx: number, yz: number, hiz: number, kalan = Infinity): { x: number; z: number } {
+    if (this.konum && zeminVar()) {
+      // Kart 17: doğrudan gidiş yürünebilir alandan çıkıyorsa yol düğümüne yönel (navmesh yok, #104).
+      this.yolSure -= dt;
+      if (this.yolYon && this.yolYon.x * yx + this.yolYon.z * yz < 0) this.yolSure = 0; // istenen yön tersine döndüyse önbellek atılır
+      if (this.yolSure <= 0) {
+        this.yolYon = yolYonu(this.konum.x, this.konum.z, yx, yz, Math.min(kalan, 25));
+        this.yolSure = 0.5;
+      }
+      if (this.yolYon) { yx = this.yolYon.x; yz = this.yolYon.z; kalan = Math.max(kalan, 2); }
+    }
     const h = kalan < this.a.arrive ? Math.min(hiz, Math.max(this.a.enAz, (hiz * kalan) / this.a.arrive)) : hiz;
     this.yaklas(dt, yx * h, yz * h, this.a.ivme);
     this.yurudu = true;
@@ -260,7 +275,7 @@ export class Yagmaci implements Hedef {
   /** Kart 11: dolaşma yönü (ani ters dönmez). */
   private kayma = new KaymaYonu(Math.random() < 0.5 ? -1 : 1);
   /** Kart 11: ivmeli hareket, yumuşak ayrışma; gövde dönüşü sınırlı. */
-  private hr = new Hareket(HAREKET.yagmaci);
+  private hr = new Hareket(HAREKET.yagmaci, this.grup.position);
   private oncekiBakis = 0;
   private bakHedef = 0;
   /** 8.4: Meshy modeli; yüklenince yer tutucu gizlenir. */
@@ -387,6 +402,7 @@ export class Yagmaci implements Hedef {
 
   /** Grup: biri fark edince yakındakiler de fark eder. */
   uyandir(): void {
+    if (uyuyor(this)) return; // Kart 17: uyku kapısı kapalıyken uyandırılmaz
     if (this.durum === 'bos' || this.durum === 'ara' || this.durum === 'don') this.durumaGec('farkEtti');
   }
 
@@ -455,7 +471,7 @@ export class Yagmaci implements Hedef {
     const k = this.konum;
     const uzakGercek = Math.hypot(oyuncuGercek.x - k.x, oyuncuGercek.z - k.z);
     // Kart 14 (U5): algı. Otta eğik oyuncu yalnız yakında (6 m), koşarsa 10 m; açıkta 10 m (savaş tasarımcısı).
-    const al = algi(ALGI_YAGMACI, iz ?? { konum: oyuncuGercek, gorunurluk: 1, kosuyor: false, can: this.savunma.can, gizli: false }, uzakGercek);
+    const al = algi(ALGI_YAGMACI, iz ?? { konum: oyuncuGercek, gorunurluk: 1, kosuyor: false, can: this.savunma.can, gizli: false }, algiUzak(this, k.y, oyuncuGercek.y, uzakGercek)); // Kart 17: uyku kapısı ve yükseklik
     const izliyor = this.durum === 'yaklas' || this.durum === 'dolas' || this.durum === 'bekle';
     if (izliyor) {
       // Fark ettikten sonra: oyuncu otta eğik ve eşik dışındaysa görülmez; 2,5 sn görülmezse son görülen yere gider.
@@ -715,10 +731,11 @@ export class Yagmaci implements Hedef {
     // Kart 14: "?" yalnız fark etmeden önce (boşta, ararken, dönerken) şüpheyle dolar; "!" fark edince 1,2 sn.
     const algida = this.durum === 'bos' || this.durum === 'ara' || this.durum === 'don';
     this.isaret.guncelle(dt, p, algida ? this.suphe : 0, false, _uzak, !this.canli);
+    this.isaret.sprite.position.y += p.y; // Kart 17: yükseltide yerden ölçülür (deneme alanında p.y = 0)
     this.beyaz.visible = this.durum === 'uyari';
     if (this.beyaz.visible) {
       const o = Math.min(1, this.t / (ayar.uyariSure * UYARI_CARPAN));
-      this.beyaz.position.set(p.x, 2.75, p.z); // hedef işaretinin üstünde
+      this.beyaz.position.set(p.x, p.y + 2.75, p.z); // hedef işaretinin üstünde
       this.beyaz.quaternion.copy(q);
       this.beyaz.scale.setScalar(0.7 + 0.6 * o + (o > 0.85 ? 0.25 : 0));
       uyariOklari.bildir(p, false, o); // ekran dışındaysa kenarda ok (4.7)
@@ -726,7 +743,7 @@ export class Yagmaci implements Hedef {
     // Çubuklar: yalnız hedefteyken ya da vurulduktan sonra 3 sn (karışıklık olmasın).
     this.cubuklar.visible = this.canli && (this.savas.hedef === this || sn - this.sonVurulma < CUBUK_GORUNUR);
     if (this.cubuklar.visible) {
-      this.cubuklar.position.set(p.x, 2.05, p.z);
+      this.cubuklar.position.set(p.x, p.y + 2.05, p.z);
       this.cubuklar.quaternion.copy(q);
       this.canCubuk.oran(this.can / ayar.yagmaciCan);
       this.dengeCubuk.oran(this.denge / ayar.yagmaciDenge);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
+import { algiUzak } from './bolumler/zemin';
 import { kisilikUret, Moral, MORAL, olumBildir, saldiriBagirisi, TakilmaOlcer, type Kisilik } from './kisilik';
 
 /** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
@@ -88,7 +89,7 @@ export class Kalkanli implements Hedef {
   private t = 0;
   private bakis = 0;
   /** Kart 11: ivmeli yürüyüş (dönüşü zaten ~92°/sn ile sınırlı). */
-  private hr = new Hareket(HAREKET.kalkanli);
+  private hr = new Hareket(HAREKET.kalkanli, this.grup.position);
   private kirmizi = false;
   private bekleSure = 0.5;
   private sonVurulma = -Infinity;
@@ -364,7 +365,7 @@ export class Kalkanli implements Hedef {
 
     switch (this.durum) {
       case 'bos':
-        if (uzak <= FARK_ETME && this.savunma.can > 0) this.durumaGec('farkEtti');
+        if (algiUzak(this, this.konum.y, oyuncu.y, uzak) <= FARK_ETME && this.savunma.can > 0) this.durumaGec('farkEtti'); // Kart 17: uyku kapısı
         break;
       case 'farkEtti':
         yuz();
@@ -555,7 +556,7 @@ export class Kalkanli implements Hedef {
     const q = this.kamera.quaternion;
     this.unlem.visible = this.durum === 'farkEtti';
     if (this.unlem.visible) {
-      this.unlem.position.set(p.x, 2.45, p.z);
+      this.unlem.position.set(p.x, p.y + 2.45, p.z);
       this.unlem.quaternion.copy(q);
     }
     const uyari = this.durum === 'uyari';
@@ -564,14 +565,14 @@ export class Kalkanli implements Hedef {
     if (uyari) {
       const o = Math.min(1, this.t / (ayar.uyariSure * (this.kirmizi ? 1.15 : 0.9)));
       const isaret = this.kirmizi ? this.kirmiziIsaret : this.beyaz;
-      isaret.position.set(p.x, 2.85, p.z);
+      isaret.position.set(p.x, p.y + 2.85, p.z);
       isaret.quaternion.copy(q);
       isaret.scale.setScalar(0.7 + 0.6 * o + (o > 0.85 ? 0.25 : 0));
       uyariOklari.bildir(p, this.kirmizi, o);
     }
     this.cubuklar.visible = this.canli && (this.savas.hedef === this || sn - this.sonVurulma < CUBUK_GORUNUR);
     if (this.cubuklar.visible) {
-      this.cubuklar.position.set(p.x, 2.25, p.z);
+      this.cubuklar.position.set(p.x, p.y + 2.25, p.z);
       this.cubuklar.quaternion.copy(q);
       this.canCubuk.oran(this.can / CAN);
       this.dengeCubuk.oran(this.denge / DENGE);

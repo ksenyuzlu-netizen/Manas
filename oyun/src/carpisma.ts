@@ -1,4 +1,5 @@
 import type { Carpisma } from './sahne';
+import { alanSinirla, zeminVar, zeminY } from './bolumler/zemin';
 
 /**
  * Kart 05 (U2a): sahnenin sabit engelleri (duvar, kaya, yurt, siper). Düşmanlar yalnız bunlara çarpar;
@@ -11,7 +12,7 @@ export const statikEngeller: Carpisma[] = [];
  * Yukarıdan bakışta r yarıçaplı daireyi engellerin dışına iter (daire-daire, daire-kutu; iki tur).
  * p yerinde değişir (THREE.Vector3 de olur). Yeni nesne yaratmaz: kare başı çöp yok.
  */
-export function carpismaCoz(p: { x: number; z: number }, r: number, liste: readonly Carpisma[]): void {
+export function carpismaCoz(p: { x: number; y?: number; z: number }, r: number, liste: readonly Carpisma[]): void {
   for (let tur = 0; tur < 2; tur++) {
     for (const c of liste) {
       if (c.tur === 'daire') {
@@ -47,5 +48,10 @@ export function carpismaCoz(p: { x: number; z: number }, r: number, liste: reado
         }
       }
     }
+  }
+  // Kart 17: bölüm kancası (deneme alanında yok): yürünebilir alanın dışına çıkmaz, yere oturur.
+  if (zeminVar()) {
+    alanSinirla(p, r);
+    if (p.y !== undefined) p.y = zeminY(p.x, p.z);
   }
 }

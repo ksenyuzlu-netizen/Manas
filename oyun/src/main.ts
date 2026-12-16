@@ -11,6 +11,11 @@ import { sesHazirla } from './ses';
 import { Hud } from './hud';
 import { zorluk, zorlukBolumu, zorlukSor } from './zorluk';
 import { uyariOklari } from './uyariOklari';
+import { bolumSec } from './bolumler/bolum';
+import { DENEME_BOLUMU } from './bolumler/0-deneme/deneme';
+import { SaribelBolumu } from './bolumler/4-saribel/saribel';
+import { ISIK, saribelSahneKur } from './bolumler/4-saribel/sahne';
+import { bolumBolumu } from './gosterge';
 
 const tuval = document.getElementById('tuval') as HTMLCanvasElement;
 const ipucu = document.getElementById('ipucu') as HTMLDivElement;
@@ -30,7 +35,12 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoft bu sürümde kaldırıldı; ilk karede PCF'ye dönüp gölgelendiricileri yeniden derletiyordu (takılma)
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
-const { scene, manas, engeller, carpismalar, otlar, gunes } = sahneKur();
+// Kart 17: bölüm seçimi (adres ?bolum=saribel ya da saklanan seçim; varsayılan deneme alanı). Bir anda tek bölüm yüklü.
+const bolumKimlik = bolumSec();
+const saribel = bolumKimlik === 'saribel' ? new SaribelBolumu() : null;
+const sbSahne = saribel ? saribelSahneKur() : null;
+const { scene, manas, engeller, carpismalar, otlar, gunes } = sbSahne ?? sahneKur();
+const gunesOfset = sbSahne ? ISIK.gunes.ofset : new THREE.Vector3(10, 14, 6);
 const kamera = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
 
 function boyutla(): void {
@@ -47,11 +57,13 @@ surumKontrol(__SURUM__);
 const gosterge = new Gosterge(renderer, scene, `sürüm ${__SURUM__} · ${__TARIH__}`);
 
 const kontrol = new Kontrol();
-const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar, otlar);
+const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar, otlar, saribel ?? DENEME_BOLUMU);
+if (sbSahne && saribel) { sbSahne.ortamKur(renderer); saribel.piriltiKoy(sbSahne.pirilti); }
 
 // 7.8: zorluk; ilk açılışta sorulur.
 gosterge.bolumEkle(zorlukBolumu());
-zorlukSor();
+gosterge.bolumEkle(bolumBolumu(bolumKimlik)); // Kart 17: bölüm seçimi (panel)
+zorlukSor(bolumKimlik);
 
 // Adım 7.1: ayar sürgüleri ve dövüş modu düğmesi panelde; değerler rapora girer.
 gosterge.bolumEkle(ayarBolumu([
@@ -61,22 +73,22 @@ gosterge.bolumEkle(ayarBolumu([
   { ad: 'Kurtları yeniden getir', eylem: () => oyuncu.suru.sifirla() },
   { ad: 'Kalkanlıyı yeniden getir', eylem: () => { for (const k of oyuncu.kalkanlilar) k.sifirla(); } },
   { ad: 'Okçu ve tüfekçiyi yeniden getir', eylem: () => { for (const u of oyuncu.uzakcilar) u.sifirla(); } },
-  { ad: 'Malgun\'u yeniden getir', eylem: () => { oyuncu.malgun.sifirla(); for (const y of oyuncu.malgunKorumalari) y.sifirla(); } },
-  { ad: 'Malgun: aşama 2\'ye geç', eylem: () => oyuncu.malgun.asamayaGec(2) },
-  { ad: 'Malgun: aşama 3\'e geç', eylem: () => oyuncu.malgun.asamayaGec(3) },
+  { ad: 'Malgun\'u yeniden getir', eylem: () => { oyuncu.malgun?.sifirla(); for (const y of oyuncu.malgunKorumalari) y.sifirla(); } },
+  { ad: 'Malgun: aşama 2\'ye geç', eylem: () => oyuncu.malgun?.asamayaGec(2) },
+  { ad: 'Malgun: aşama 3\'e geç', eylem: () => oyuncu.malgun?.asamayaGec(3) },
   { ad: 'Malgun arenasına git', eylem: () => oyuncu.konumKoy({ x: -30, z: 16, yon: 0 }) },
   { ad: 'Kocacaş arenasına git', eylem: () => oyuncu.konumKoy({ x: 25, z: 18, yon: 0 }) },
-  { ad: 'Kocacaş\'ı yeniden getir', eylem: () => oyuncu.kocacas.sifirla() },
-  { ad: 'Kocacaş: aşama 3\'e geç', eylem: () => oyuncu.kocacas.asamayaGec(3) },
+  { ad: 'Kocacaş\'ı yeniden getir', eylem: () => oyuncu.kocacas?.sifirla() },
+  { ad: 'Kocacaş: aşama 3\'e geç', eylem: () => oyuncu.kocacas?.asamayaGec(3) },
   { ad: 'Kut\'u doldur', eylem: () => { oyuncu.savas.kut = oyuncu.savas.kutEn; } },
   { ad: 'Albarstı geçidine git', eylem: () => oyuncu.konumKoy({ x: -5, z: 44, yon: 0 }) },
-  { ad: 'Albarstı\'yı yeniden getir', eylem: () => oyuncu.albarsti.sifirla() },
-  { ad: 'Albarstı: aşama 2\'ye geç', eylem: () => oyuncu.albarsti.asamayaGec(2) },
+  { ad: 'Albarstı\'yı yeniden getir', eylem: () => oyuncu.albarsti?.sifirla() },
+  { ad: 'Albarstı: aşama 2\'ye geç', eylem: () => oyuncu.albarsti?.asamayaGec(2) },
   { ad: 'Gözcüleri yeniden getir', eylem: () => { for (const g of oyuncu.gozculer) g.sifirla(); } },
   { ad: 'Canı doldur', eylem: () => oyuncu.savunma.yenile() },
 ]));
 const hud = new Hud(oyuncu.savunma, oyuncu.savas, () => oyuncu.kirkCilten());
-gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), `Gizlenme: ${oyuncu.gizli ? 'otta, eğik' : 'açıkta'}`, ...oyuncu.gozculer.map((g) => g.durumSatiri()), ...oyuncu.kalkanlilar.map((k) => k.durumSatiri()), ...oyuncu.uzakcilar.map((u) => u.durumSatiri()), oyuncu.malgun.durumSatiri(), oyuncu.kocacas.durumSatiri(), oyuncu.albarsti.durumSatiri(), oyuncu.cilten.durum(), oyuncu.almambet.durumSatiri(), zorluk.satir(), ayarSatiri()];
+gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), `Gizlenme: ${oyuncu.gizli ? 'otta, eğik' : 'açıkta'}`, ...oyuncu.gozculer.map((g) => g.durumSatiri()), ...oyuncu.kalkanlilar.map((k) => k.durumSatiri()), ...oyuncu.uzakcilar.map((u) => u.durumSatiri()), oyuncu.malgun?.durumSatiri() ?? '', oyuncu.kocacas?.durumSatiri() ?? '', oyuncu.albarsti?.durumSatiri() ?? '', oyuncu.cilten.durum(), oyuncu.almambet.durumSatiri(), zorluk.satir(), ayarSatiri(), saribel?.satir() ?? ''];
 sesHazirla();
 const saat = new THREE.Clock();
 
@@ -86,12 +98,19 @@ let kayit: Kayit = yeniKayit();
 let oturumBasi = performance.now();
 void (async () => {
   kayit = await kayitci.yukle();
-  oyuncu.konumKoy(kayit.deneme);
+  if (saribel) {
+    // Kart 17: Sarı-Bel son kayıt noktasından başlar (K1/K2); gizli yerler hatırlanır.
+    saribel.kayitNoktasi = kayit.saribel.kayitNoktasi === 'K2' ? 'K2' : 'K1';
+    saribel.buluntular = [...kayit.saribel.buluntular];
+    if (sbSahne) saribel.piriltiKoy(sbSahne.pirilti);
+    oyuncu.yenidenBasla();
+  } else oyuncu.konumKoy(kayit.deneme);
   await kayitci.izinIste();
 })();
 
 function kaydet(): void {
-  kayit.deneme = oyuncu.konumAl();
+  if (saribel) kayit.saribel = { kayitNoktasi: saribel.kayitNoktasi, buluntular: [...saribel.buluntular] };
+  else kayit.deneme = oyuncu.konumAl();
   const simdi = performance.now();
   kayit.ayarlar.zorluk = zorluk.adi;
   kayit.oynamaSn += Math.round((simdi - oturumBasi) / 1000);
@@ -101,6 +120,7 @@ function kaydet(): void {
 document.addEventListener('visibilitychange', () => { if (document.hidden) kaydet(); });
 window.addEventListener('pagehide', kaydet);
 
+if (saribel) saribel.kaydetIste = kaydet;
 gosterge.kayitSatiri = () => {
   const zaman = kayitci.sonKayit ? new Date(kayitci.sonKayit).toLocaleTimeString('tr-TR') : 'henüz yok';
   const k = oyuncu.konumAl();
@@ -111,6 +131,7 @@ gosterge.yeniOyun = () => {
   void (async () => {
     await kayitci.sifirla();
     kayit = yeniKayit();
+    if (saribel) { saribel.kayitNoktasi = 'K1'; saribel.buluntular = []; if (sbSahne) saribel.piriltiKoy(sbSahne.pirilti); }
     oyuncu.yenidenBasla();
     oturumBasi = performance.now();
   })();
@@ -121,7 +142,7 @@ function dongu(): void {
   oyuncu.guncelle(dt, kontrol);
   hud.guncelle();
   gunes.target.position.copy(manas.position);
-  gunes.position.set(manas.position.x + 10, 14, manas.position.z + 6);
+  gunes.position.copy(manas.position).add(gunesOfset); // Kart 17: yükseltide de oyuncuyu izler (deneme alanında y = 14, aynı)
 
   efekt.guncelle(dt, kamera, renderer); // Kart 15: efekt düzeni
   uyariOklari.ciz(kamera);
@@ -154,4 +175,4 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Yalnız geliştirme sunucusunda: denemeler için oyun nesnesine erişim (yayın sürümüne girmez).
-if (import.meta.env.DEV) { (window as unknown as { oyun: unknown }).oyun = oyuncu; (window as unknown as { cizer: unknown }).cizer = renderer; (window as unknown as { efekt: unknown }).efekt = efekt; }
+if (import.meta.env.DEV) { (window as unknown as { bolum: unknown }).bolum = saribel; (window as unknown as { kontrol: unknown }).kontrol = kontrol; (window as unknown as { oyun: unknown }).oyun = oyuncu; (window as unknown as { cizer: unknown }).cizer = renderer; (window as unknown as { efekt: unknown }).efekt = efekt; }

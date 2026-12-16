@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BOLUM_ADLARI, bolumeGec, type BolumKimlik } from './bolumler/bolum';
 
 // Adım 6.3: FPS ve performans göstergesi + yük testi (Karar #40).
 // Sınırlar 5.4 stil kurallarında (Karar #41).
@@ -412,4 +413,22 @@ export class Gosterge {
         alan.select();
       });
   }
+}
+
+/** Kart 17: panelde bölüm seçimi (Deneme alanı / Sarı-Bel yapımda). Seçilen bölümle sayfa yeniden açılır. */
+export function bolumBolumu(etkin: BolumKimlik): HTMLElement {
+  const bolum = document.createElement('details');
+  bolum.open = true;
+  bolum.innerHTML = '<summary>Bölüm (Kart 17)</summary>';
+  const d = document.createElement('div');
+  d.className = 'dugmeler';
+  for (const b of Object.keys(BOLUM_ADLARI) as BolumKimlik[]) {
+    const dg = document.createElement('button');
+    dg.dataset.bolum = b;
+    dg.textContent = `${BOLUM_ADLARI[b]}${b === etkin ? ' ✓' : ''}`;
+    dg.addEventListener('click', () => { if (b !== etkin) bolumeGec(b); });
+    d.append(dg);
+  }
+  bolum.append(d);
+  return bolum;
 }

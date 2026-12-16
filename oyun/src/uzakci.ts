@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { efekt } from './efektler';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
+import { algiUzak, zeminVar, zeminY } from './bolumler/zemin';
 import { kisilikUret, Moral, MORAL, olumBildir, saldiriBagirisi, type Kisilik } from './kisilik';
 
 /** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
@@ -71,7 +72,7 @@ export class Uzakci implements Hedef {
   private t = 0;
   private bakis = 0;
   /** Kart 11: ivmeli hareket, sınırlı dönüş. */
-  private hr = new Hareket(HAREKET.uzakci);
+  private hr = new Hareket(HAREKET.uzakci, this.grup.position);
   private oncekiBakis = 0;
   private bekleSure = 1;
   /** Kart 07: küçük kişilik farkı (yürüme hızı, atışlar arası bekleme). */
@@ -249,11 +250,15 @@ export class Uzakci implements Hedef {
     return `${this.ad}: can ${Math.round(this.can)}/${CAN} · denge ${Math.round(this.denge)}/${DENGE} · ${this.durum} · ${ek}`;
   }
 
+  /** Kart 17 (savaş tasarımcısı): bölümde okçu bu dikdörtgende kalır (yamaca yürümez); deneme alanında yok. */
+  capa: { x1: number; x2: number; z1: number; z2: number } | null = null;
+
   private tasi(x: number, z: number): void {
     // Kart 05: duvar ve kayaların içine girmez, sürtünerek kayar.
     const p = this.grup.position;
     p.x = x;
     p.z = z;
+    if (this.capa) { p.x = Math.min(Math.max(p.x, this.capa.x1), this.capa.x2); p.z = Math.min(Math.max(p.z, this.capa.z1), this.capa.z2); }
     carpismaCoz(p, YARICAP_CARPISMA, statikEngeller);
     this.carp.x = p.x;
     this.carp.z = p.z;
@@ -316,7 +321,7 @@ export class Uzakci implements Hedef {
     }
     if (this.durum !== 'sendele' && this.canli && sn - this.sonVurulma > 3) this.denge = Math.min(DENGE, this.denge + 10 * dt);
     const yuz = (h: number) => { this.bakis += aciFark(oyuncuYon, this.bakis) * Math.min(1, h * dt); };
-    const goruyor = !gorusKesilir(this.carpismalar, k.x, k.z, oyuncu.x, oyuncu.z);
+    const goruyor = !gorusKesilir(this.carpismalar, k.x, k.z, oyuncu.x, oyuncu.z) && algiUzak(this, k.y, oyuncu.y, 0) === 0; // Kart 17: uyku kapısı ve yükseklik farkı
     // Mesafe koru: yakınsa geri çekil, uzaksa yaklaş (oyuncudan yavaş; 4.3).
     const mesafeKoru = (carpan = 1) => {
       let yon = 0;
@@ -490,8 +495,8 @@ export class Uzakci implements Hedef {
   private okAt(oyuncu: THREE.Vector3): void {
     yaySesi();
     this.atis++;
-    const bas = new THREE.Vector3(this.konum.x + Math.sin(this.bakis) * 0.5, 1.3, this.konum.z + Math.cos(this.bakis) * 0.5);
-    const hedef = new THREE.Vector3(oyuncu.x, 1.1, oyuncu.z); // bırakıldığı andaki yere (yürüyerek yana çıkılırsa ıskalar)
+    const bas = new THREE.Vector3(this.konum.x + Math.sin(this.bakis) * 0.5, this.konum.y + 1.3, this.konum.z + Math.cos(this.bakis) * 0.5);
+    const hedef = new THREE.Vector3(oyuncu.x, oyuncu.y + 1.1, oyuncu.z); // bırakıldığı andaki yere (yürüyerek yana çıkılırsa ıskalar)
     const hiz = hedef.sub(bas).normalize().multiplyScalar(ayar.okHiz);
     const mesh = new THREE.Group();
     const sap = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.75, 5), new THREE.MeshStandardMaterial({ color: 0x8a6a3a }));
@@ -517,7 +522,7 @@ export class Uzakci implements Hedef {
         o.hiz.y -= 12 * dt;
         o.mesh.position.addScaledVector(o.hiz, dt);
         o.mesh.rotation.x += 14 * dt;
-        if (o.seker <= 0 || o.mesh.position.y < 0) { this.sahne.remove(o.mesh, o.isaret); this.oklar.splice(i, 1); }
+        if (o.seker <= 0 || o.mesh.position.y < zeminY(o.mesh.position.x, o.mesh.position.z)) { this.sahne.remove(o.mesh, o.isaret); this.oklar.splice(i, 1); }
         continue;
       }
       const adim = o.hiz.length() * dt;
@@ -542,7 +547,7 @@ export class Uzakci implements Hedef {
         o.isaret.visible = false;
         continue;
       }
-      if (o.gitti > OK_ERIM || gorusKesilir(this.carpismalar, p.x - o.hiz.x * dt, p.z - o.hiz.z * dt, p.x, p.z)) {
+      if (o.gitti > OK_ERIM || (zeminVar() && p.y < zeminY(p.x, p.z)) || gorusKesilir(this.carpismalar, p.x - o.hiz.x * dt, p.z - o.hiz.z * dt, p.x, p.z)) {
         this.sahne.remove(o.mesh, o.isaret);
         this.oklar.splice(i, 1);
       }
@@ -578,7 +583,7 @@ export class Uzakci implements Hedef {
     const q = this.kamera.quaternion;
     this.unlem.visible = this.durum === 'farkEtti';
     if (this.unlem.visible) {
-      this.unlem.position.set(p.x, 2.35, p.z);
+      this.unlem.position.set(p.x, p.y + 2.35, p.z);
       this.unlem.quaternion.copy(q);
     }
     this.beyaz.visible = this.durum === 'ger' || this.durum === 'uyari';
@@ -586,7 +591,7 @@ export class Uzakci implements Hedef {
     const o = this.durum === 'ger' ? Math.min(1, this.t / ayar.uyariSure) : this.durum === 'uyari' ? Math.min(1, this.t / (ayar.uyariSure * DIPCIK.uyariCarpan)) : Math.min(1, this.t / NISAN);
     if (this.beyaz.visible || this.kirmiziIsaret.visible) {
       const isaret = this.beyaz.visible ? this.beyaz : this.kirmiziIsaret;
-      isaret.position.set(p.x, 2.75, p.z);
+      isaret.position.set(p.x, p.y + 2.75, p.z);
       isaret.quaternion.copy(q);
       isaret.scale.setScalar(0.7 + 0.6 * o + (o > 0.85 ? 0.25 : 0));
       if (this.kirmiziIsaret.visible) uyariOklari.bildir(p, true, o); // okun kenar oku okun kendisinden gelir
@@ -594,7 +599,7 @@ export class Uzakci implements Hedef {
     }
     this.cubuklar.visible = this.canli && (this.savas.hedef === this || sn - this.sonVurulma < CUBUK_GORUNUR);
     if (this.cubuklar.visible) {
-      this.cubuklar.position.set(p.x, 2.05, p.z);
+      this.cubuklar.position.set(p.x, p.y + 2.05, p.z);
       this.cubuklar.quaternion.copy(q);
       this.canCubuk.oran(this.can / CAN);
       this.dengeCubuk.oran(this.denge / DENGE);
