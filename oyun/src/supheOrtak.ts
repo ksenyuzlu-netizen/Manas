@@ -50,6 +50,8 @@ export const ARAMA = { kaybet: 2.5, sure: 4, hizi: { yagmaci: 1.6, kurt: 2.2 }, 
 
 /** Rüzgârın estiği yön (birim, XZ). Bölüm başında sabit; ileride hava durumuna bağlanabilir. */
 export const ruzgar = { x: Math.sin(-2.2), z: Math.cos(-2.2) };
+/** Kart 17: bölüm kendi rüzgârını koyar (aci: estiği yön, atan2(x, z)). Deneme alanında çağrılmaz. */
+export function ruzgarKoy(aci: number): void { ruzgar.x = Math.sin(aci); ruzgar.z = Math.cos(aci); }
 
 /** 0..1: oyuncunun kokusu kurda ne kadar gidiyor (1: tam rüzgâr üstü ±30°, 0: yan ya da rüzgâr altı). */
 export function kokuPayi(oyuncu: THREE.Vector3, kurt: THREE.Vector3): number {

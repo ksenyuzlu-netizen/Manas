@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { efekt } from './efektler';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
+import { algiUzak } from './bolumler/zemin';
 import { kisilikUret, Moral, MORAL, olumBildir, saldiriBagirisi, TakilmaOlcer, yanasmaYonu, type Kisilik } from './kisilik';
 
 /** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
@@ -107,7 +108,7 @@ export class Kurt implements Hedef {
   private cemberAci = 0;
   /** Kart 11: dolaşma yönü (ani ters dönmez), ivmeli hareket, sınırlı dönüş. */
   private kayma = new KaymaYonu(Math.random() < 0.5 ? -1 : 1);
-  private hr = new Hareket(HAREKET.kurt);
+  private hr = new Hareket(HAREKET.kurt, this.grup.position);
   private oncekiBakis = Math.PI;
   private bakHedef = Math.PI;
   /** Kart 07: küçük kişilik farkı; kurtlar aynı çemberde, aynı hızda dönmesin. */
@@ -288,6 +289,9 @@ export class Kurt implements Hedef {
     if (this.durum === 'farkEtti' || this.durum === 'ara' || this.durum === 'don') this.durumaGec('yaklas');
   }
 
+  /** Kart 17 (bölüm peşi bırakma kuralı, #105): son görülen yere bakmadan, yürüyerek nöbet yerine döner; can korunur. */
+  nobeteDon(): void { if (this.canli && this.durum !== 'bos' && this.durum !== 'don' && this.durum !== 'yerde' && this.durum !== 'atil' && this.durum !== 'sarsildi' && this.durum !== 'kacis' ) this.durumaGec('don'); }
+
   private durumaGec(d: Durum): void {
     if (d !== 'bekle' && d !== 'uyari' && d !== 'atil' && d !== 'toparlan' && d !== 'yaklas') this.hak.birak(this);
     if (d === 'yerde') this.savunma.metin('Devrildi! Vuruş\'a dokun', '#f2c85b');
@@ -315,7 +319,7 @@ export class Kurt implements Hedef {
     const uzakGercek = Math.hypot(oyuncuGercek.x - k.x, oyuncuGercek.z - k.z) || 1e-4;
     // Kart 14 (#91): koku ve rüzgâr. Rüzgâr üstündeki oyuncu (koku kurda gidiyor) otta da 14 m'den koklanır;
     // rüzgâr altında yalnız görüş ve ses (açıkta 9 m, otta eğik 6 m).
-    const al = algi(ALGI_KURT, iz ?? { konum: oyuncuGercek, gorunurluk: 1, kosuyor: false, can: this.savunma.can, gizli: false }, uzakGercek, kokuPayi(oyuncuGercek, k));
+    const al = algi(ALGI_KURT, iz ?? { konum: oyuncuGercek, gorunurluk: 1, kosuyor: false, can: this.savunma.can, gizli: false }, algiUzak(this, k.y, oyuncuGercek.y, uzakGercek), kokuPayi(oyuncuGercek, k)); // Kart 17
     if (this.durum === 'yaklas' || this.durum === 'dolas' || this.durum === 'bekle') {
       if (al.algiliyor || !iz?.gizli) { this.gorulmeyen = 0; this.sonGorulen.copy(oyuncuGercek); } else this.gorulmeyen += dt;
     }
@@ -607,6 +611,7 @@ export class Kurt implements Hedef {
     const q = this.kamera.quaternion;
     const algida = this.durum === 'bos' || this.durum === 'ara' || this.durum === 'don';
     this.isaret.guncelle(dt, p, algida ? this.suphe : 0, false, Math.hypot(p.x - oyuncu.x, p.z - oyuncu.z), !this.canli);
+    this.isaret.sprite.position.y += p.y; // Kart 17: yükseltide yerden ölçülür (deneme alanında p.y = 0)
     const uyariyor = this.durum === 'uyari' || this.durum === 'atil';
     this.beyaz.visible = uyariyor && !this.kirmizi;
     this.kirmiziIsaret.visible = uyariyor && this.kirmizi === true;
@@ -614,14 +619,14 @@ export class Kurt implements Hedef {
       const sure = ayar.uyariSure * (this.kirmizi ? 1.15 : UYARI_CARPAN);
       const o = this.durum === 'atil' ? 1 : Math.min(1, this.t / sure);
       const isaret = this.kirmizi ? this.kirmiziIsaret : this.beyaz;
-      isaret.position.set(p.x, 2.75, p.z);
+      isaret.position.set(p.x, p.y + 2.75, p.z);
       isaret.quaternion.copy(q);
       isaret.scale.setScalar(0.7 + 0.6 * o + (o > 0.85 ? 0.25 : 0));
       uyariOklari.bildir(p, this.kirmizi === true, o);
     }
     this.cubuklar.visible = this.canli && (this.savas.hedef === this || sn - this.sonVurulma < CUBUK_GORUNUR);
     if (this.cubuklar.visible) {
-      this.cubuklar.position.set(p.x, 1.6, p.z);
+      this.cubuklar.position.set(p.x, p.y + 1.6, p.z);
       this.cubuklar.quaternion.copy(q);
       this.canCubuk.oran(this.can / this.azamiCan);
       this.dengeCubuk.oran(this.denge / this.azamiDenge);

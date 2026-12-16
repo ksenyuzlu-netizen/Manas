@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ruzgar } from './supheOrtak';
+import { zeminY } from './bolumler/zemin';
 import { ayar } from './ayarlar';
 
 // Kart 15: ortak efekt düzeni. Atlaslı (flipbook) ve kodla parçacıklar için tek havuz.
@@ -348,7 +349,7 @@ class Efektler {
         const i = h.yuva(this.etkin(h));
         if (i < 0) break;
         h.dogur(i);
-        this.yerKoy(h, i, konum.x + (rs() - 0.5) * 0.3, 0.3, konum.z + (rs() - 0.5) * 0.3);
+        this.yerKoy(h, i, konum.x + (rs() - 0.5) * 0.3, zeminY(konum.x, konum.z) + 0.3, konum.z + (rs() - 0.5) * 0.3); // Kart 17: yerden
         h.boy0[i] = 0.5; h.boy1[i] = 0.8; h.omur[i] = 1.0; h.alfa[i] = 0.35;
         h.kare0[i] = Math.floor(rs() * h.kareSay); h.fps[i] = 30; h.donus[i] = rs() * 6.28; h.donusHiz[i] = (rs() - 0.5) * 0.6;
         h.hiz[i * 3] = ruzgar.x * 0.4; h.hiz[i * 3 + 1] = 0.25; h.hiz[i * 3 + 2] = ruzgar.z * 0.4;
@@ -411,7 +412,7 @@ class Efektler {
     if (i < 0) return;
     h.dogur(i);
     h.tabandan[i] = 1;
-    this.yerKoy(h, i, x, -boy * 0.08, z);
+    this.yerKoy(h, i, x, zeminY(x, z) - boy * 0.08, z); // Kart 17: yerden
     h.boy0[i] = boy * 0.55; h.boy1[i] = boy; h.omur[i] = sure; h.alfa[i] = alfa;
     h.kare0[i] = 0; h.fps[i] = 0; h.donus[i] = (this.rs() - 0.5) * 0.4; h.donusHiz[i] = 0;
     this.tozRengi(h, i, kuru);
@@ -491,7 +492,7 @@ class Efektler {
         if (ilk || ox * ruzgar.x + oz * ruzgar.z < 0) break;
       }
       kon[i * 3] = p.x + ox;
-      kon[i * 3 + 1] = 0.3 + rs() * 1.5;
+      kon[i * 3 + 1] = p.y + 0.3 + rs() * 1.5; // Kart 17: oyuncunun yerinden
       kon[i * 3 + 2] = p.z + oz;
       omur[i] = 3 + rs();
       yas[i] = ilk ? rs() * omur[i] : 0;

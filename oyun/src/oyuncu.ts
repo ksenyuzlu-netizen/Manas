@@ -7,19 +7,22 @@ import { ayar } from './ayarlar';
 import { Savas, type Hedef } from './savas';
 import { Savunma } from './savunma';
 import { Yagmaci, SaldiriHakki } from './dusman';
-import { Kurt, Suru } from './kurt';
-import { Gozcu } from './gozcu';
+import { Suru } from './kurt';
+import type { Gozcu } from './gozcu';
 import type { OyuncuIzi } from './supheOrtak';
-import { Kalkanli } from './kalkanli';
-import { Uzakci } from './uzakci';
-import { Malgun } from './malgun';
-import { Kocacas } from './kocacas';
-import { Albarsti } from './albarsti';
+import type { Kalkanli } from './kalkanli';
+import type { Uzakci } from './uzakci';
+import type { Malgun } from './malgun';
+import type { Kocacas } from './kocacas';
+import type { Albarsti } from './albarsti';
 import { KirkCilten } from './cilten';
 import { ManasModel } from './manasModel';
 import type { OtAlani } from './sahne';
 import { Almambet } from './almambet';
 import { zorluk } from './zorluk';
+import { zeminVar, zeminY } from './bolumler/zemin';
+import { DENEME_BOLUMU } from './bolumler/0-deneme/deneme';
+import type { Bolum } from './bolumler/bolum';
 
 // Deneme oyuncusu. Adım 7.1 (Karar #44): yürüme/koşma, hızlanma-durma, dönüş,
 // yaylı kamera takibi, duvar çarpışması ve dövüş modunda geri çekilen kamera (4.7).
@@ -111,9 +114,10 @@ export class Oyuncu {
   readonly kalkanlilar: Kalkanli[] = [];
   readonly uzakcilar: Uzakci[] = [];
   readonly malgunKorumalari: Yagmaci[] = [];
-  readonly malgun: Malgun;
-  readonly kocacas: Kocacas;
-  readonly albarsti: Albarsti;
+  /** Patronlar yalnız deneme alanında kurulur (Kart 17); başka bölümde null. */
+  malgun: Malgun | null = null;
+  kocacas: Kocacas | null = null;
+  albarsti: Albarsti | null = null;
   readonly cilten: KirkCilten;
   readonly almambet: Almambet;
   /** 7.5b: uzun otta kendiliğinden eğilir (4.1); gözcüler daha zor görür. */
@@ -131,6 +135,8 @@ export class Oyuncu {
     private engeller: THREE.Object3D[],
     private carpismalar: Carpisma[],
     private otlar: OtAlani[] = [],
+    /** Kart 17: etkin bölüm (düşman yerleşimi, başlangıç, kayıt noktası). */
+    readonly bolum: Bolum = DENEME_BOLUMU,
   ) {
     this.halka = new THREE.Mesh(
       new THREE.RingGeometry(0.6, 0.75, 48),
@@ -153,37 +159,8 @@ export class Oyuncu {
     this.hak = new SaldiriHakki(2);
     zorluk.dinle(() => { this.hak.enCok = zorluk.deger.saldiran; }); // 7.8
     this.yagmacilar = [];
-    for (const [i, ev] of ([[-11, 2], [-12.2, 3.8], [-12.2, 0.2]] as const).entries()) {
-      this.yagmacilar.push(new Yagmaci(`yağmacı ${i + 1}`, { x: ev[0], z: ev[1] }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
-    }
-    // 7.5a: kurt sürüsü, başlangıcın önünde ~16 m ötede (kuklaların arkasında). Hak yağmacılarla ortak.
-    for (const [i, ev] of ([[-1.5, 19], [1.5, 19.5], [0, 21], [0, 19.8]] as const).entries()) {
-      new Kurt(i === 3 ? 'boz önder' : `kurt ${i + 1}`, i === 3, { x: ev[0], z: ev[1] }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.suru);
-    }
-    // 7.5b: ot tarlasının ötesinde iki gözcü devriye gezer; boru sesine kamptaki iki yağmacı koşar.
-    for (const [i, ev] of ([[28, -1], [28, 2]] as const).entries()) {
-      this.yagmacilar.push(new Yagmaci(`kamp yağmacısı ${i + 1}`, { x: ev[0], z: ev[1] }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
-    }
-    new Gozcu('gözcü 1', { x: 17.5, z: -6 }, { x: 17.5, z: 3 }, sahne, carpismalar, this.savas, this.yagmacilar, this.gozculer);
-    new Gozcu('gözcü 2', { x: 10, z: -9.5 }, { x: 16, z: -9.5 }, sahne, carpismalar, this.savas, this.yagmacilar, this.gozculer);
-    // 7.5c: kalkanlı mızrakçı ve yanında bir yağmacı (birbirinin zayıf yanını kapatsınlar). Başlangıcın arkasında.
-    this.yagmacilar.push(new Yagmaci('yağmacı (kalkanlının yanında)', { x: 5, z: -10.5 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
-    this.kalkanlilar.push(new Kalkanli('kalkanlı mızrakçı', { x: 3, z: -9 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
-    // 7.5d: okçu ve tüfekçi, önlerinde bir yağmacı. Yurdun arkasında (−x, −z).
-    this.yagmacilar.push(new Yagmaci('yağmacı (okçuların önünde)', { x: -9, z: -12 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.yagmacilar));
-    this.uzakcilar.push(new Uzakci('okçu', 'okcu', { x: -10, z: -17 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.yagmacilar, this.hak));
-    this.uzakcilar.push(new Uzakci('tüfekçi', 'tufekci', { x: -13.5, z: -14 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.yagmacilar, this.hak));
-    // 7.6a: Malgun arenası (sağ önde, ~35 m). Önce 3 koruma (destandaki kırk gözcünün yerine), dev arkada bekler.
-    for (const [i, ev] of ([[-27, 21], [-30, 20.5], [-33, 21]] as const).entries()) {
-      const y = new Yagmaci(`Malgun'un koruması ${i + 1}`, { x: ev[0], z: ev[1] }, sahne, carpismalar, this.savas, this.savunma, kamera, this.hak, this.malgunKorumalari);
-      this.malgunKorumalari.push(y);
-      this.yagmacilar.push(y);
-    }
-    this.malgun = new Malgun({ x: -30, z: 28 }, sahne, carpismalar, this.savas, this.savunma, kamera, this.malgunKorumalari);
-    // 7.6b: Kocacaş arenası (sol önde, sur boyu; giriş 25, 18).
-    this.kocacas = new Kocacas(sahne, carpismalar, engeller, this.savas, this.savunma, kamera);
-    // 7.6c: Albarstı, karlı geçit (ileride; giriş -5, 44).
-    this.albarsti = new Albarsti(sahne, carpismalar, this.savas, this.savunma, kamera);
+    // Kart 17: düşmanları bölüm kurar (deneme alanında bugünkü yerleşim, aynı sırayla).
+    bolum.dusmanKur({ oyuncu: this, sahne, carpismalar, engeller, kamera });
     this.gizliYazi = document.createElement('div');
     this.gizliYazi.id = 'gizli';
     this.gizliYazi.textContent = 'Gizlisin';
@@ -198,13 +175,16 @@ export class Oyuncu {
     this.savunma.olunce = () => { if (this.olumSure <= 0) this.olumSure = 2; }; // denetim: düşerken süre uzamasın
   }
 
+  /** Kart 17: oyuncunun canlı konum nesnesi (bölüm yol izlemesi). */
+  get yer(): THREE.Vector3 { return this.govde.position; }
+
   /** Kayıt için: kapsülün yeri ve yönü. */
   konumAl(): { x: number; z: number; yon: number } {
     return { x: this.govde.position.x, z: this.govde.position.z, yon: this.yon };
   }
 
   konumKoy(k: { x: number; z: number; yon: number }): void {
-    this.govde.position.set(k.x, 0, k.z);
+    this.govde.position.set(k.x, zeminY(k.x, k.z), k.z);
     this.carpismaCoz();
     this.yon = k.yon;
     this.kamYaw = k.yon + Math.PI;
@@ -237,24 +217,27 @@ export class Oyuncu {
     // 4.4: patron dövüşünde düşülürse o aşamanın başından devam (arena girişinde).
     // Denetim: yalnız düşülen yerdeki patron sürer; yenilen patron dirilmez; yarım kalan başka patron baştan kurulur.
     const p = this.govde.position;
-    const patronlar = [
-      { b: this.malgun, giris: { x: -30, z: 16, yon: 0 } },
-      { b: this.kocacas, giris: { x: 25, z: 18, yon: 0 } },
-      { b: this.albarsti, giris: { x: -5, z: 44, yon: 0 } },
-    ];
+    type Patron = { b: Malgun | Kocacas | Albarsti; giris: { x: number; z: number; yon: number } };
+    const patronlar: Patron[] = [];
+    if (this.malgun) patronlar.push({ b: this.malgun, giris: { x: -30, z: 16, yon: 0 } });
+    if (this.kocacas) patronlar.push({ b: this.kocacas, giris: { x: 25, z: 18, yon: 0 } });
+    if (this.albarsti) patronlar.push({ b: this.albarsti, giris: { x: -5, z: 44, yon: 0 } }); // Kart 17: patronsuz bölümde boş
     const burada = patronlar.find(({ b }) => b.asama >= 2 && b.canli && (b.savasta(p) || b.konum.distanceTo(p) < 30));
     for (const { b } of patronlar) if (b !== burada?.b && b.canli) b.sifirla();
     if (burada) {
       this.konumKoy(burada.giris);
       burada.b.asamadanDevam();
-    } else this.konumKoy({ x: 0, z: 3, yon: 0 });
+    } else this.konumKoy(this.bolum.dogusYeri());
     // Malgun'un korumaları: Malgun yenildiyse ya da dövüşü sürüyorsa ölü kalır.
-    const korumaDiril = this.malgun.canli && burada?.b !== this.malgun;
-    for (const y of this.yagmacilar) if (korumaDiril || !this.malgunKorumalari.includes(y)) y.sifirla();
-    this.suru.sifirla();
+    const korumaDiril = !!this.malgun?.canli && burada?.b !== this.malgun;
+    // Kart 17: bölüm, kayıt noktasının arkasındaki ölüleri diriltmeyebilir (deneme alanında hep dirilir).
+    const diril = (d: { canli: boolean } | { kurtlar: { canli: boolean }[] }) => this.bolum.diril?.(d) ?? true;
+    for (const y of this.yagmacilar) if ((korumaDiril || !this.malgunKorumalari.includes(y)) && diril(y)) y.sifirla();
+    if (diril(this.suru)) this.suru.sifirla();
     for (const g of this.gozculer) g.sifirla();
-    for (const k of this.kalkanlilar) k.sifirla();
-    for (const u of this.uzakcilar) u.sifirla();
+    for (const k of this.kalkanlilar) if (diril(k)) k.sifirla();
+    for (const u of this.uzakcilar) if (diril(u)) u.sifirla();
+    this.bolum.sifirla?.();
   }
 
   /** Panel satırı. */
@@ -301,7 +284,7 @@ export class Oyuncu {
     // 7.3–7.4a: saldıranlar; darbe alınırsa geri itilir.
     this.savunma.guncelle(dt, this.govde.position, k.basiliMi('savustur'));
     // 7.7b: Almambet; hava taşıyla donanlar bu karede güncellenmez (3 sn).
-    const patronda = this.malgun.savasta(this.govde.position) || this.kocacas.savasta(this.govde.position) || this.albarsti.savasta(this.govde.position);
+    const patronda = !!this.malgun?.savasta(this.govde.position) || !!this.kocacas?.savasta(this.govde.position) || !!this.albarsti?.savasta(this.govde.position);
     const gizliOnce = this.gizli;
     // Kart 14 (U5): oyuncu izi (görünürlük, koşma, konum) düşmanların güncellemesinden önce; yağmacı ve kurt da okur.
     const iz = this.izGuncelle(sv.saldiriyor, sersem);
@@ -311,9 +294,10 @@ export class Oyuncu {
     for (const k of this.suru.kurtlar) if (!ab.donuk(k)) k.guncelle(dt, this.govde.position, this.yon, iz);
     for (const k of this.kalkanlilar) if (!ab.donuk(k)) k.guncelle(dt, this.govde.position);
     for (const u of this.uzakcilar) if (!ab.donuk(u)) u.guncelle(dt, this.govde.position);
-    this.malgun.guncelle(dt, this.govde.position);
-    this.kocacas.guncelle(dt, this.govde.position, sersem ? null : k.basiliMi('guc'));
-    this.albarsti.guncelle(dt, this.govde.position, this.yon, sersem ? null : k.basiliMi('guc'));
+    this.malgun?.guncelle(dt, this.govde.position);
+    this.kocacas?.guncelle(dt, this.govde.position, sersem ? null : k.basiliMi('guc'));
+    this.albarsti?.guncelle(dt, this.govde.position, this.yon, sersem ? null : k.basiliMi('guc'));
+    this.bolum.guncelle?.(dt, this);
     this.cilten.guncelle(dt, this.govde.position);
     {
       for (const g of this.gozculer) g.guncelle(dt, iz);
@@ -390,6 +374,14 @@ export class Oyuncu {
       this.kamPitch = yay(this.kamPitch, pkY ? pkY.ayar.egim + this.egimEk : (this.dovus ? EGIM.dovus : EGIM.kesif), this.egimHiz, ayar.kamGecis / 2.5, dt);
     }
 
+    if (zeminVar()) {
+      // Kart 17 (sinematograf): yokuşa bakarken kamera eğimi yamaç eğimi + 8°'nin altına inmez (yamaçla aynı hizaya düşmesin).
+      const p = this.govde.position;
+      const gx = Math.sin(this.kamYaw), gz = Math.cos(this.kamYaw);
+      const yamac = Math.atan2(zeminY(p.x + gx * 3, p.z + gz * 3) - p.y, 3);
+      const enAz = yamac + (8 * Math.PI) / 180;
+      if (this.kamPitch < enAz) this.kamPitch += (enAz - this.kamPitch) * Math.min(1, 4 * dt);
+    }
     this.tepkiler(dt);
     this.modelGuncelle(dt);
     this.kameraGuncelle(dt);
@@ -520,6 +512,16 @@ export class Oyuncu {
       const d = this.isinAt(cikis, geri, this.uzak + KAM_PAY);
       if (d !== null) engel = Math.min(engel, d - KAM_PAY);
     }
+    // Kart 17 (sinematograf): yamaç kamerayı kapatmasın: ışın boyunca zeminY örneklemesi (en çok 12 örnek, ≥0,5 m adım);
+    // zemin ışının üstüne çıkarsa kamera o noktanın 0,3 m önüne gelir. Deneme alanında çalışmaz.
+    if (zeminVar()) {
+      const boy = this.uzak + KAM_PAY;
+      const adim = Math.max(0.5, boy / 12);
+      for (let d = adim; d <= boy + 1e-6; d += adim) {
+        const x = kok.x + geri.x * d, z = kok.z + geri.z * d;
+        if (kok.y + geri.y * d < zeminY(x, z) + 0.3) { engel = Math.min(engel, d - 0.3 - KAM_PAY); break; }
+      }
+    }
     engel = Math.max(KAM_EN_YAKIN, engel);
     this.carpti = engel < this.uzak - 0.05;
     // Yaklaşmak anında (duvarın içi görünmesin), uzaklaşmak yumuşak (titreme olmasın).
@@ -537,7 +539,7 @@ export class Oyuncu {
     });
 
     const kp = kok.clone().addScaledVector(geri, this.gercekUzak);
-    kp.y = Math.max(0.3, kp.y);
+    kp.y = Math.max(zeminY(kp.x, kp.z) + 0.3, kp.y); // Kart 17: yükseltide zeminin altına inmez (deneme alanında zeminY = 0)
     this.kamera.position.copy(kp);
     this.kamera.lookAt(kok);
     this.basSiniri(pk, dt);
@@ -548,9 +550,9 @@ export class Oyuncu {
   /** Dövüşteki patron (Malgun, Kocacaş, Albarstı): kamera ayarı, konumu ve oyuncuya uzaklığı. */
   private patronKam(): { tur: keyof typeof PATRON_KAM; ayar: (typeof PATRON_KAM)[keyof typeof PATRON_KAM]; konum: THREE.Vector3; mesafe: number } | null {
     const p = this.govde.position;
-    const b = this.malgun.savasta(p) ? { tur: 'malgun' as const, k: this.malgun.konum }
-      : this.kocacas.savasta(p) ? { tur: 'kocacas' as const, k: this.kocacas.konum }
-      : this.albarsti.savasta(p) ? { tur: 'albarsti' as const, k: this.albarsti.konum } : null;
+    const b = this.malgun?.savasta(p) ? { tur: 'malgun' as const, k: this.malgun.konum }
+      : this.kocacas?.savasta(p) ? { tur: 'kocacas' as const, k: this.kocacas.konum }
+      : this.albarsti?.savasta(p) ? { tur: 'albarsti' as const, k: this.albarsti.konum } : null;
     if (!b) return null;
     return { tur: b.tur, ayar: PATRON_KAM[b.tur], konum: b.k, mesafe: Math.hypot(b.k.x - p.x, b.k.z - p.z) };
   }
@@ -606,21 +608,21 @@ export class Oyuncu {
     if (this.halkaSure > 0) {
       this.halkaSure -= dt;
       const t = 1 - this.halkaSure / 0.3;
-      this.halka.position.set(this.govde.position.x, 0.05, this.govde.position.z);
+      this.halka.position.set(this.govde.position.x, this.govde.position.y + 0.05, this.govde.position.z);
       this.halka.scale.setScalar(1 + t * 1.5);
       (this.halka.material as THREE.MeshBasicMaterial).opacity = 1 - t;
       (this.halka.material as THREE.MeshBasicMaterial).color.set(0xffffff);
     } else if (this.savunma.sersemSure > 0) {
       // Korunma kırıldı: kızıl, titreyen halka; gövde sallanır (Karar #52).
       this.halka.visible = true;
-      this.halka.position.set(this.govde.position.x, 0.05, this.govde.position.z);
+      this.halka.position.set(this.govde.position.x, this.govde.position.y + 0.05, this.govde.position.z);
       this.halka.scale.setScalar(1.1 + 0.08 * Math.sin(performance.now() / 40));
       (this.halka.material as THREE.MeshBasicMaterial).opacity = 0.8;
       (this.halka.material as THREE.MeshBasicMaterial).color.set(0xff5a2a);
     } else if (this.koruyor) {
       // Aybaltayla korunma (basılı tut): sabit beyaz halka.
       this.halka.visible = true;
-      this.halka.position.set(this.govde.position.x, 0.05, this.govde.position.z);
+      this.halka.position.set(this.govde.position.x, this.govde.position.y + 0.05, this.govde.position.z);
       this.halka.scale.setScalar(1.1);
       (this.halka.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.35 * this.savunma.korunmaYuk;
       // Karar #52: halka doldukça kızarır (beyaz → turuncu-kızıl).
@@ -628,7 +630,7 @@ export class Oyuncu {
     } else this.halka.visible = false;
     if (this.pariltiSure > 0) {
       this.pariltiSure -= dt;
-      this.parilti.position.set(this.govde.position.x, 1.5, this.govde.position.z);
+      this.parilti.position.set(this.govde.position.x, this.govde.position.y + 1.5, this.govde.position.z);
       this.parilti.intensity = 40 * (this.pariltiSure / 0.5);
     } else this.parilti.intensity = 0;
   }

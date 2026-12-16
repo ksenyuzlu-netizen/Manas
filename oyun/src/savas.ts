@@ -145,6 +145,11 @@ export class Savas {
 
   /** Her kare sallanması güncellenen kuklalar. */
   kuklalar: Kukla[];
+  /** Kart 17: deneme kuklaları yalnız deneme alanında; başka bölümde gizlenir, hedef ve engel olmaz. */
+  kuklalariKaldir(): void {
+    for (const k of this.kuklalar) { k.grup.visible = false; k.carp.r = 0; k.tasi(-9999, -9999); }
+    this.hedefler = this.hedefler.filter((h) => !(this.kuklalar as Hedef[]).includes(h));
+  }
   /** Hedef alınabilen her şey (kuklalar + düşmanlar). */
   hedefler: Hedef[];
   /** Seçili hedef (görünür işaretli). */
