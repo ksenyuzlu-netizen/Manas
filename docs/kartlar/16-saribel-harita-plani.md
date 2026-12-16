@@ -1,5 +1,5 @@
 # Kart 16: Aşama 9.2 Bölüm 4 Sarı-Bel kuşbakışı harita planı (yalnız plan, kod yok)
-Durum: açık
+Durum: bitti
 Dal: claude/is-saribel-plan   (yayın dalına dokunulmaz, F.2)
 Dayanak: Karar #86 (9.1 mekân listesi; ilk bölüm Sarı-Bel), #88 (bölüm kod klasörü `oyun/src/bolumler/4-saribel/`, bu kartta açılmaz)
 
@@ -43,11 +43,15 @@ Bu kart **yalnız plan** üretir: belge + kuşbakışı çizim. Oyun koduna doku
 - `kural-bekcisi`: belgeyi kesin kurallarla karşılaştırır → ONAY/RET.
 
 ## Bitti sayılması için
-- [ ] `docs/mekan/9.2-saribel-harita.md`: akış tablosu (dakika), alanlar ve ölçüleri, düşman yerleşimi, gizli yerler, kayıt noktaları, teknik sınırlar, kaynaklar
-- [ ] Kuşbakışı çizim PNG (ölçekli, Türkçe etiketli) + üreten betik
-- [ ] "Kullanıcıya sorulacaklar" bölümü: her soru 2–4 seçenek, önerilen işaretli, gerekçesi tek satır
-- [ ] Beş uzmanın onayı belgede
-- [ ] Kod değişmedi (`git diff --name-only` yalnız izinli dosyalar)
+- [x] `docs/mekan/9.2-saribel-harita.md`: akış tablosu (dakika), alanlar ve ölçüleri, düşman yerleşimi, gizli yerler, kayıt noktaları, teknik sınırlar, kaynaklar
+- [x] Kuşbakışı çizim PNG (ölçekli, Türkçe etiketli) + üreten betik
+- [x] "Kullanıcıya sorulacaklar" bölümü: her soru 2–4 seçenek, önerilen işaretli, gerekçesi tek satır
+- [x] Beş uzmanın onayı belgede
+- [x] Kod değişmedi (`git diff --name-only` yalnız izinli dosyalar)
 
 ## Sonuç (iş sayfası doldurur)
-- Ne yapıldı, uzman onayları, açık kalanlar, ana sayfaya sorulacaklar
+- **Ne yapıldı:** `docs/mekan/9.2-saribel-harita.md` (30 dk akış tablosu, alan ölçüleri, düşman yerleşimi, 3 gizli yer, 3 kayıt noktası, ışık/kamera, teknik sınırlar, kaynaklar, 6 soru). Çizim `docs/mekan/9.2-gorseller/saribel-kusbakisi.png` (1330×980, 1 m = 5 px, Türkçe etiketli, arena ×2,4 ek kutusu), üreten betikler `saribel_ciz.py` + `saribel_png.js` (+ SVG).
+- **Uzman onayları:** savaş tasarımcısı ONAY (ilk RET hesap hatasıydı, geri çekti) · kültür danışmanı ONAY · sinematograf ONAY (arena kamerası 14–16 m plana yazıldı) · teknik sanatçı ONAY (navmesh gerekmez, yol düğümleri) · kural bekçisi ONAY (ilk RET'in üç engelleyicisi giderildi). Ayrıntı: belgede Ek A.
+- **Açık kalanlar (yapım kartına):** `zeminY(x,z)` yükselti işlevi; yol düğümleri + görünmez kenar engelleri; katır hücumu 21 m (kodda `HUCUM_YOL` 11 m); sürü boyutu ayarı (3 kurt); bölüme bağlı sis/ışık; bütçe ölçümü iPhone'da (tahminler doğrulanmadı).
+- **Ana sayfaya sorulacak (belge §9):** 1 yolun şekli · 2 balbalların yeri · 3 Beejin'in ilk görünüş anı · 4 gizli yer sayısı ve ödül türü · 5 Malgun öncesi nefes alanı · 6 katır koşu çizgisi. Her birinde önerilen işaretli.
+- Kod değişmedi; deneme seti koşmadı (beklenen).
