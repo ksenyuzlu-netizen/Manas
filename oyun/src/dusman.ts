@@ -101,6 +101,101 @@ export class SaldiriHakki {
   satir(): string { return `Saldırı hakkı: ${this.sahipler.size}/${this.enCok}${this.sahipler.size ? ' (' + [...this.sahipler].map((y) => y.ad).join(', ') + ')' : ''}${this.bekleyen.size ? ' · sırada: ' + [...this.bekleyen.keys()].map((y) => y.ad).join(', ') : ''}`; }
 }
 
+
+// ---------------------------------------------------------------- Kart 11 (U3): hareket doğallığı
+// Sayılar savaş tasarımcısının kararı (Kart 11 Sonuç). Hız anında değişmez: ivme ve fren sınırlı; hedefe son
+// "arrive" yarıçapında yavaşlar (Reynolds 1999); birbirini itme konuma değil ayrı, yumuşatılmış bir hıza eklenir;
+// gövde dönüşü °/sn ile sınırlı (kalan açıyı kafa alır, modeller).
+export interface HareketAyar { ivme: number; fren: number; donus: number; arrive: number; enAz: number }
+export const HAREKET = {
+  yagmaci: { ivme: 8, fren: 14, donus: 270, arrive: 1.0, enAz: 0.6 },
+  kalkanli: { ivme: 6, fren: 12, donus: 200, arrive: 1.0, enAz: 0.6 },
+  uzakci: { ivme: 8, fren: 14, donus: 240, arrive: 1.0, enAz: 0.6 },
+  kurt: { ivme: 16, fren: 22, donus: 360, arrive: 1.5, enAz: 1.0 },
+} satisfies Record<string, HareketAyar>;
+/** Uyarıya girerken sert fren (savaş tasarımcısı: 0,15 sn'de durur; uyarı süresi değişmez). */
+export const SERT_FREN = 22;
+const AYRISMA = { kazanc: 4, tepe: 1.5, tau: 0.15 }; // m/sn per m, m/sn, sn
+/** Çok iç içe girmeye karşı son güvenlik (bu yakınlıkta eskisi gibi konumdan itilir). */
+export const AYRISMA_SERT = 0.55;
+
+export class Hareket {
+  /** Kendi hızı (m/sn, x/z). */
+  readonly v = new THREE.Vector2();
+  private ayr = new THREE.Vector2();
+  private yurudu = false;
+  private ex = 0;
+  private ez = 0;
+  constructor(readonly a: HareketAyar) {}
+  /** İstenen yön (birim) ve hızla yürür; kalan: hedefe kalan yol (arrive). Döner: bu karenin yer değiştirmesi. */
+  yuru(dt: number, yx: number, yz: number, hiz: number, kalan = Infinity): { x: number; z: number } {
+    const h = kalan < this.a.arrive ? Math.min(hiz, Math.max(this.a.enAz, (hiz * kalan) / this.a.arrive)) : hiz;
+    this.yaklas(dt, yx * h, yz * h, this.a.ivme);
+    this.yurudu = true;
+    let x = this.v.x * dt, z = this.v.y * dt;
+    const l = Math.hypot(x, z);
+    // Hedefi geçmesin; hız da ona göre kısılır (yoksa sonraki karede kayıp geri döner: titreme).
+    if (l > kalan && l > 0) { x *= kalan / l; z *= kalan / l; this.v.set(x / dt, z / dt); }
+    return { x, z };
+  }
+  /** Bu kare yürümediyse frenler; döner: kalan kayma. Karede bir kez, durum işlendikten sonra çağrılır. */
+  frenle(dt: number, fren = this.a.fren): { x: number; z: number } {
+    if (this.yurudu) { this.yurudu = false; return { x: 0, z: 0 }; }
+    this.yaklas(dt, 0, 0, fren);
+    return { x: this.v.x * dt, z: this.v.y * dt };
+  }
+  private yaklas(dt: number, hx: number, hz: number, ivme: number): void {
+    const dx = hx - this.v.x, dz = hz - this.v.y;
+    const d = Math.hypot(dx, dz);
+    // Hızlanırken ivme, yavaşlarken (ya da yön değiştirirken) fren sınırı.
+    const sinir = (Math.hypot(hx, hz) < this.v.length() ? Math.max(ivme, this.a.fren) : ivme) * dt;
+    if (d <= sinir) this.v.set(hx, hz);
+    else this.v.set(this.v.x + (dx / d) * sinir, this.v.y + (dz / d) * sinir);
+  }
+  /** Komşulardan uzaklaşma: itme hızı hedefi ekle (ax, az: komşudan bana; a: uzaklık; ara: istenen ara). */
+  itildi(ax: number, az: number, a: number, ara: number): void {
+    const it = ((ara - a) / a) * AYRISMA.kazanc;
+    this.ex += ax * it; this.ez += az * it;
+  }
+  /** Ayrışma hızı yumuşatılır (0,15 sn); döner: bu karenin ayrışma yer değiştirmesi. */
+  ayris(dt: number): { x: number; z: number } {
+    let hx = this.ex, hz = this.ez;
+    const l = Math.hypot(hx, hz);
+    if (l > AYRISMA.tepe) { hx *= AYRISMA.tepe / l; hz *= AYRISMA.tepe / l; }
+    const k = 1 - Math.exp(-dt / AYRISMA.tau);
+    this.ayr.x += (hx - this.ayr.x) * k;
+    this.ayr.y += (hz - this.ayr.y) * k;
+    this.ex = this.ez = 0;
+    return { x: this.ayr.x * dt, z: this.ayr.y * dt };
+  }
+  /** Anında durur (ölüm, sıfırlama). */
+  dur(): void { this.v.set(0, 0); this.ayr.set(0, 0); this.ex = this.ez = 0; this.yurudu = false; }
+  get hiz(): number { return this.v.length(); }
+}
+
+/** Gövde dönüşünü °/sn ile sınırlar (önceki → istenen). */
+export function donusSinirla(onceki: number, istenen: number, derece: number, dt: number): number {
+  const f = Math.atan2(Math.sin(istenen - onceki), Math.cos(istenen - onceki));
+  const m = (derece * Math.PI / 180) * dt;
+  return onceki + Math.max(-m, Math.min(m, f));
+}
+
+/** Dolaşmada yön değişimi: ani ters dönme yerine 0,4 sn yavaşla-dön; iki değişim arası en az 2,5 sn. */
+export class KaymaYonu {
+  hedef: number;
+  deger: number;
+  private son = 0;
+  constructor(y: number) { this.hedef = this.deger = y; }
+  guncelle(dt: number, degisOlasilik: number): void {
+    this.son += dt;
+    if (this.son >= 2.5 && Math.random() < dt * degisOlasilik) { this.hedef *= -1; this.son = 0; }
+    const m = (2 / 0.4) * dt;
+    this.deger += Math.max(-m, Math.min(m, this.hedef - this.deger));
+  }
+  /** Hemen bir yöne ayarlar (takılınca yana dolanma gibi kararlar). */
+  ayarla(y: number): void { this.hedef = this.deger = y; this.son = 0; }
+}
+
 const YAKLAS_HAK = 5;
 
 type Durum = 'bos' | 'farkEtti' | 'yaklas' | 'dolas' | 'bekle' | 'uyari' | 'savur' | 'toparlan' | 'sarsildi' | 'sendele' | 'duraksa' | 'olu';
@@ -150,7 +245,12 @@ export class Yagmaci implements Hedef {
   private itme = new THREE.Vector3();
   private dusus = 0;
   private cemberAci = 0; // oyuncunun çevresindeki yeri (dolaşırken)
-  private kaymaYonu = Math.random() < 0.5 ? -1 : 1;
+  /** Kart 11: dolaşma yönü (ani ters dönmez). */
+  private kayma = new KaymaYonu(Math.random() < 0.5 ? -1 : 1);
+  /** Kart 11: ivmeli hareket, yumuşak ayrışma; gövde dönüşü sınırlı. */
+  private hr = new Hareket(HAREKET.yagmaci);
+  private oncekiBakis = 0;
+  private bakHedef = 0;
   /** 8.4: Meshy modeli; yüklenince yer tutucu gizlenir. */
   private model: YagmaciModel;
   private bitirildi = false;
@@ -261,6 +361,8 @@ export class Yagmaci implements Hedef {
     this.tasi(this.ev.x, this.ev.z);
     this.carp.r = 0.3;
     this.itme.set(0, 0, 0);
+    this.hr.dur();
+    this.oncekiBakis = this.bakHedef = this.bakis;
     this.hak.birak(this);
     this.moral.sifirla();
     this.oncekiDusuk = false;
@@ -347,6 +449,7 @@ export class Yagmaci implements Hedef {
     if (this.durum !== 'sendele' && this.canli && sn - this.sonVurulma > DENGE_DOLMA.bekle) {
       this.denge = Math.min(ayar.yagmaciDenge, this.denge + DENGE_DOLMA.hiz * dt);
     }
+    this.bakHedef = oyuncuYon;
     const yuz = (hiz: number) => { this.bakis += aciFark(oyuncuYon, this.bakis) * Math.min(1, hiz * dt); };
 
     // Kart 09: moral; arkadaşı ölünce kısa duraksama (yalnız yaklaş/dolaş/bekle; uyarı hiç gecikmez), hak bırakılır.
@@ -374,10 +477,11 @@ export class Yagmaci implements Hedef {
       const ax = a.x - k.x;
       const az = a.z - k.z;
       const au = Math.hypot(ax, az);
-      this.bakis += aciFark(Math.atan2(ax, az), this.bakis) * Math.min(1, 10 * dt);
+      this.bakHedef = Math.atan2(ax, az);
+      this.bakis += aciFark(this.bakHedef, this.bakis) * Math.min(1, 10 * dt);
       if (au > 1.7) {
-        const adim = Math.min(au - 1.7, KOSMA * dt);
-        this.tasi(k.x + (ax / au) * adim, k.z + (az / au) * adim);
+        const m = this.hr.yuru(dt, ax / au, az / au, KOSMA, au - 1.7);
+        this.tasi(k.x + m.x, k.z + m.z);
       }
       this.oyalaKol += dt;
       this.kolHedef(this.oyalaKol % 1.8 < 0.25 ? -1.2 : 0.5, dt); // ara sıra Almambet'e savurur
@@ -401,14 +505,15 @@ export class Yagmaci implements Hedef {
         const hakli = uzak < YAKLAS_HAK ? this.hak.iste(this) : this.hak.yerVar(this);
         const hedefMesafe = hakli ? SALDIRI_MESAFE : BEKLEME_MESAFE + this.kisilik.cember + cemberEk;
         if (uzak > hedefMesafe + 0.1) { // pay: itişme yüzünden tam mesafeye inemeyen yağmacı "yaklaş"ta takılı kalıp hakkı tutuyordu
-          const adim = Math.min(uzak - hedefMesafe, KOSMA * this.kisilik.hiz * dt);
           const y = yanasmaYonu(dx / uzak, dz / uzak, uzak - hedefMesafe, this.kisilik); // Kart 07: düz değil, kendi yayından gelir
-          this.tasi(k.x + y.x * adim, k.z + y.z * adim);
+          const m = this.hr.yuru(dt, y.x, y.z, KOSMA * this.kisilik.hiz, uzak - hedefMesafe); // Kart 11: ivme + arrive
+          const adim = Math.hypot(m.x, m.z);
+          this.tasi(k.x + m.x, k.z + m.z);
           this.ic.position.y = Math.abs(Math.sin(sn * 9)) * 0.05; // koşu sekmesi
           // Kart 07: hak sahibi duvara takılıp 1,5 sn yaklaşamazsa hakkı bırakır, yana dolanmayı dener.
           if (this.hak.sahipler.has(this) && this.takilma.guncelle(dt, adim, uzak - Math.hypot(oyuncu.x - k.x, oyuncu.z - k.z))) {
-            this.kaymaYonu = this.kisilik.aci < 0 ? -1 : 1;
-            this.cemberAci = Math.atan2(k.x - oyuncu.x, k.z - oyuncu.z) + this.kaymaYonu * 0.9;
+            this.kayma.ayarla(this.kisilik.aci < 0 ? -1 : 1);
+            this.cemberAci = Math.atan2(k.x - oyuncu.x, k.z - oyuncu.z) + this.kayma.hedef * 0.9;
             this.durumaGec('dolas'); // hak geri verilir
           }
         } else if (hakli) this.durumaGec('bekle');
@@ -420,7 +525,7 @@ export class Yagmaci implements Hedef {
         yuz(10);
         this.kolHedef(0.4, dt);
         if (this.savunma.can <= 0) { this.durumaGec('bos'); break; }
-        this.cemberAci += this.kaymaYonu * DOLAS_KAYMA * dt;
+        this.cemberAci += this.kayma.deger * DOLAS_KAYMA * dt; // Kart 11: ters dönerken 0,4 sn yavaşlar
         const r = BEKLEME_MESAFE + this.kisilik.cember + cemberEk;
         const hx = oyuncu.x + Math.sin(this.cemberAci) * r;
         const hz = oyuncu.z + Math.cos(this.cemberAci) * r;
@@ -428,11 +533,11 @@ export class Yagmaci implements Hedef {
         const ez = hz - k.z;
         const e = Math.hypot(ex, ez);
         if (e > 0.05) {
-          const adim = Math.min(e, (e > 2 ? KOSMA : DOLAS_HIZ) * this.kisilik.hiz * dt);
-          this.tasi(k.x + (ex / e) * adim, k.z + (ez / e) * adim);
+          const m = this.hr.yuru(dt, ex / e, ez / e, (e > 2 ? KOSMA : DOLAS_HIZ) * this.kisilik.hiz, e);
+          this.tasi(k.x + m.x, k.z + m.z);
           this.ic.position.y = Math.abs(Math.sin(sn * 7)) * 0.03;
         }
-        if (Math.random() < dt * 0.3) this.kaymaYonu *= -1; // ara sıra yön değiştirir
+        this.kayma.guncelle(dt, 0.3); // ara sıra yön değiştirir (Kart 11: en az 2,5 sn arayla, yavaşla-dön)
         if (this.t >= this.bekleSure && this.hak.iste(this)) this.durumaGec('yaklas');
         break;
       }
@@ -498,6 +603,14 @@ export class Yagmaci implements Hedef {
         if (this.t >= OLUM_KAYBOL) this.grup.visible = false;
         break;
     }
+    // Kart 11: yürümediği karede frenler (uyarıya girerken sert), ölünce durur; gövde dönüşü sınırlı.
+    if (this.durum === 'olu') this.hr.dur();
+    else {
+      const m = this.hr.frenle(dt, this.durum === 'uyari' || this.durum === 'savur' ? SERT_FREN : HAREKET.yagmaci.fren);
+      if (m.x || m.z) this.tasi(k.x + m.x, k.z + m.z);
+    }
+    this.bakis = donusSinirla(this.oncekiBakis, this.bakis, HAREKET.yagmaci.donus, dt);
+    this.oncekiBakis = this.bakis;
     this.ic.rotation.y = this.bakis;
     if (this.model.hazir) {
       // 8.4: düşme, sarsılma ve sekme artık hareketlerde (yer tutucu dönüşleri kapalı).
@@ -507,7 +620,7 @@ export class Yagmaci implements Hedef {
       this.hiz += (Math.min(anlik, 10) - this.hiz) * Math.min(1, dt * 10);
       this.model.guncelle(dt, this.durum === 'duraksa' ? 'sendele' : this.durum, this.t, {
         uyariSure: ayar.uyariSure * UYARI_CARPAN, savurSure: SAVURMA, toparlanSure: TOPARLAN, sarsilSure: SARSILMA,
-        hiz: this.hiz, yan: this.kaymaYonu, bitirildi: this.bitirildi, parlama: this.parlama,
+        hiz: this.hiz, yan: this.kayma.deger, bas: aciFark(this.bakHedef, this.bakis), bitirildi: this.bitirildi, parlama: this.parlama,
         oyalaVur: oyalaniyor ? this.oyalaKol % 1.8 : -1,
       });
     }
@@ -521,10 +634,12 @@ export class Yagmaci implements Hedef {
         const az = k.z - y.konum.z;
         const a = Math.hypot(ax, az);
         if (a > 1e-4 && a < ARA_MESAFE) {
-          const it = ((ARA_MESAFE - a) / a) * 0.5;
-          this.tasi(k.x + ax * it, k.z + az * it);
+          this.hr.itildi(ax, az, a, ARA_MESAFE); // Kart 11: konuma değil hıza (titreme biter)
+          if (a < AYRISMA_SERT) { const it = ((AYRISMA_SERT - a) / a) * 0.5; this.tasi(k.x + ax * it, k.z + az * it); }
         }
       }
+      const m = this.hr.ayris(dt);
+      if (m.x || m.z) this.tasi(k.x + m.x, k.z + m.z);
     }
 
     this.parlama = Math.max(0, this.parlama - dt / 0.12);

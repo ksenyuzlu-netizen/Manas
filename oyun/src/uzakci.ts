@@ -8,7 +8,7 @@ const YARICAP_CARPISMA = 0.3;
 import { ayar } from './ayarlar';
 import type { Hedef, Savas } from './savas';
 import type { Savunma } from './savunma';
-import { Cubuk, type Yagmaci, type SaldiriHakki } from './dusman';
+import { Cubuk, donusSinirla, Hareket, HAREKET, type Yagmaci, type SaldiriHakki } from './dusman';
 import { yildiz } from './kurt';
 import { gorusKesilir } from './gozcu';
 import { cinSesi, derinSes, yaySesi, tufekSesi } from './ses';
@@ -63,6 +63,9 @@ export class Uzakci implements Hedef {
   private durum: Durum = 'bos';
   private t = 0;
   private bakis = 0;
+  /** Kart 11: ivmeli hareket, sınırlı dönüş. */
+  private hr = new Hareket(HAREKET.uzakci);
+  private oncekiBakis = 0;
   private bekleSure = 1;
   /** Kart 07: küçük kişilik farkı (yürüme hızı, atışlar arası bekleme). */
   readonly kisilik: Kisilik = kisilikUret();
@@ -219,6 +222,8 @@ export class Uzakci implements Hedef {
     this.ic.position.set(0, 0, 0);
     this.tasi(this.ev.x, this.ev.z);
     this.bakis = 0;
+    this.oncekiBakis = 0;
+    this.hr.dur();
     this.carp.r = 0.3;
     this.itme.set(0, 0, 0);
     for (const o of this.oklar) { this.sahne.remove(o.mesh, o.isaret); }
@@ -301,7 +306,7 @@ export class Uzakci implements Hedef {
       let yon = 0;
       if (uzak < YAKIN) yon = -1;
       else if (uzak > UZAK) yon = 1;
-      if (yon) this.tasi(k.x + (dx / uzak) * yon * HIZ * this.kisilik.hiz * carpan * dt, k.z + (dz / uzak) * yon * HIZ * this.kisilik.hiz * carpan * dt);
+      if (yon) { const m = this.hr.yuru(dt, (dx / uzak) * yon, (dz / uzak) * yon, HIZ * this.kisilik.hiz * carpan); this.tasi(k.x + m.x, k.z + m.z); } // Kart 11: ivmeli
       this.ic.position.y = yon ? Math.abs(Math.sin(sn * 8)) * 0.03 : 0;
     };
 
@@ -382,6 +387,11 @@ export class Uzakci implements Hedef {
         if (this.t >= OLUM_KAYBOL) this.grup.visible = false;
         break;
     }
+    // Kart 11: yürümediği karede frenler, ölünce durur; dönüş sınırlı.
+    if (this.durum === 'olu') this.hr.dur();
+    else { const m = this.hr.frenle(dt); if (m.x || m.z) this.tasi(k.x + m.x, k.z + m.z); }
+    this.bakis = donusSinirla(this.oncekiBakis, this.bakis, HAREKET.uzakci.donus, dt);
+    this.oncekiBakis = this.bakis;
     this.ic.rotation.y = this.bakis;
     if (this.model?.hazir) {
       // Model kendi hareketiyle sarsılır, düşer; yer tutucu eğilmeleri kapatılır.

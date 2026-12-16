@@ -19,6 +19,10 @@ const PORT = Number(process.env.DENEME_PORT ?? 5199);
 const ADRES = `http://localhost:${PORT}/`;
 const TOHUM = 20261215;
 const BUTCE = { cagri: 1000, ucgen: 750_000 }; // Kural E.1
+// Kart 11 eşikleri (savaş tasarımcısı): en hızlı tür kurt 360°/sn; duruştan koşuya ≥0,3 sn; titreme 'önce'den ≥%70 az
+// (önce, tam set içinde: yağmacı 0,16/sn, kurt 0,25/sn → ≤%30'u); uyarı→vuruş Kart 11 öncesiyle aynı (yağmacı 0,600 sn,
+// kurt en az 0,633 sn; ±1 kare).
+const HAREKET = { donus: 360, cikis: 0.3, titreme: { 'yağmacı': 0.048, kurt: 0.075 }, uyari: { 'yağmacı': 0.6, kurt: 0.633 } };
 const UYARI_SURE = 0.7; // dengeli zorluk (zorluk.ts)
 const SAVUSTUR_PENCERE = 0.25; // dengeli zorluk (zorluk.ts): darbeden bu kadar önceye dek basış savuşturur
 const DT = 1 / Number(process.env.DENEME_KARE ?? 30); // sanal kare süresi (oyun sn); Kart 09: DENEME_KARE=60 ile 1/60
@@ -972,6 +976,97 @@ async function kalkanliYon() {
     `önden: can ${Math.round(on.h0.can)}→${Math.round(on.h1.can)}, kalkan ${Math.round(on.h0.kalkan)}→${Math.round(on.h1.kalkan)} · arkadan: can ${Math.round(ark.h0.can)}→${Math.round(ark.h1.can)}`);
 }
 
+
+// ---------------------------------------------------------------- Kart 11 (U3): hareket doğallığı ölçümü
+/** Yağmacı ve kurt sahnesinde 12'şer oyun sn: en büyük dönüş (°/sn), duruştan koşuya çıkış süresi, kalabalık titremesi,
+ * koşu klibi oynatma hızı aralığı, uyarı→vuruş süresi. Döndürür; eşikleri hareketDogalligi() denetler. */
+async function hareketOlc() {
+  const sonuc = {};
+  for (const [ad, x, z, yon] of [['yağmacı', -8.5, 2, -Math.PI / 2], ['kurt', 0, 12, 0]]) {
+    await temiz();
+    await konum(x, z, yon);
+    await ev(() => {
+      const o = window.oyun; const d = window.__d;
+      const yakin = () => [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar];
+      const YURU = ['yaklas', 'dolas', 'konum', 'kacis'];
+      const m = d.hm = { iz: true, donus: 0, donusAd: '', cikis: Infinity, cikisN: 0, ters: 0, sure: 0, ks: [Infinity, -Infinity], uyari: [], tersNe: {}, once: new Map() };
+      let son = performance.now();
+      const f = () => {
+        if (!m.iz) return;
+        const simdi = performance.now(); const dt = (simdi - son) / 1000; son = simdi;
+        if (dt > 0) for (const y of yakin()) {
+          const p = y.konum; const b = y.bakis;
+          let e = m.once.get(y);
+          if (!e) { e = { x: p.x, z: p.z, b, dx: 0, dz: 0, dur: y.durum, dt0: null, ut: null }; m.once.set(y, e); continue; }
+          if (y.canli && e.dur !== 'olu' && y.durum !== 'olu') {
+            const db = Math.abs(Math.atan2(Math.sin(b - e.b), Math.cos(b - e.b))) / dt * 180 / Math.PI;
+            if (db > m.donus) { m.donus = db; m.donusAd = `${y.ad}/${y.durum}`; }
+            const dx = p.x - e.x, dz = p.z - e.z; const v = Math.hypot(dx, dz) / dt;
+            // Duruştan koşuya: yürüme durumunda hız <0,2'den o türün koşusunun %80'ine çıkış süresi.
+            const tam = 0.8 * (y.kisilik?.hiz ?? 1) * (o.suru.kurtlar.includes(y) ? 6.5 : 3.2);
+            if (YURU.includes(y.durum) && o.yagmacilar.concat(o.suru.kurtlar).includes(y)) {
+              if ((y.hr ? y.hr.hiz : v) < 0.2) e.dt0 = 0; else if (e.dt0 !== null) { e.dt0 += dt; if (v >= tam) { m.cikis = Math.min(m.cikis, e.dt0); m.cikisN++; e.dt0 = null; } }
+            } else e.dt0 = null;
+            // Titreme: dolaş/bekle'de art arda iki karenin hareket yönü 90°'den çok değişirse (her ikisi ≥5 mm).
+            if (y.durum === 'dolas' || y.durum === 'bekle') {
+              m.sure += dt;
+              if (Math.hypot(dx, dz) > 0.005 && Math.hypot(e.dx, e.dz) > 0.005 && dx * e.dx + dz * e.dz < 0) { m.ters++; m.tersNe[y.durum] = (m.tersNe[y.durum] ?? 0) + 1; }
+            }
+            e.dx = dx; e.dz = dz;
+            const ks = y.model?.eylem?.get?.('kos');
+            if (ks && ks.weight > 0.5 && o.yagmacilar.includes(y)) { m.ks[0] = Math.min(m.ks[0], ks.timeScale); m.ks[1] = Math.max(m.ks[1], ks.timeScale); }
+            // Uyarı → vuruş: uyarının başından darbe durumuna (savur/atil) geçişe kadar.
+            if (y.durum === 'uyari' && e.dur !== 'uyari') e.ut = 0; else if (y.durum === 'uyari' && e.ut !== null) e.ut += dt;
+            if (e.dur === 'uyari' && (y.durum === 'savur' || y.durum === 'atil') && e.ut !== null) { m.uyari.push(e.ut + dt); e.ut = null; }
+          }
+          e.x = p.x; e.z = p.z; e.b = b; e.dur = y.durum;
+        }
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    await sn(12);
+    sonuc[ad] = await ev(() => {
+      const m = window.__d.hm; m.iz = false;
+      const u = m.uyari; const ort = u.length ? u.reduce((a, b) => a + b, 0) / u.length : null;
+      return { donus: m.donus, donusAd: m.donusAd, cikis: m.cikis, cikisN: m.cikisN, titreme: m.sure ? m.ters / m.sure : 0, tersNe: JSON.stringify(m.tersNe), ks: m.ks, uyariOrt: ort, uyariMin: u.length ? Math.min(...u) : null, uyariN: u.length };
+    });
+  }
+  return sonuc;
+}
+
+async function hareketDogalligi() {
+  const r = await hareketOlc();
+  const f = (v, n = 2) => (v === null || !Number.isFinite(v) ? '—' : v.toFixed(n));
+  const not = Object.entries(r).map(([ad, m]) => `${ad}: dönüş en çok ${f(m.donus, 0)}°/sn (${m.donusAd}) · duruştan koşuya ${f(m.cikis)} sn (${m.cikisN}) · titreme ${f(m.titreme)}/sn ${m.tersNe} · koşu klibi ${f(m.ks[0])}–${f(m.ks[1])}× · uyarı→vuruş ort ${f(m.uyariOrt, 3)} en az ${f(m.uyariMin, 3)} sn (${m.uyariN})`).join(' | ');
+  console.log('   ölçüm:', not);
+  const y = r['yağmacı'], k = r['kurt'];
+  const ok = Math.max(y.donus, k.donus) <= HAREKET.donus + 1 && Math.min(y.cikis, k.cikis) >= HAREKET.cikis && y.cikisN > 0 && k.cikisN > 0
+    && y.titreme <= HAREKET.titreme['yağmacı'] && k.titreme <= HAREKET.titreme.kurt
+    && Math.abs(y.uyariMin - HAREKET.uyari['yağmacı']) <= DT + 1e-3 && Math.abs(k.uyariMin - HAREKET.uyari.kurt) <= DT + 1e-3; // E.2
+  yaz(24, `Hareket doğallığı (Kart 11: dönüş ≤${HAREKET.donus}°/sn, duruştan koşuya ≥${HAREKET.cikis} sn, titreme önceden ≥%70 az; E.2 uyarı→vuruş aynı)`, ok, not);
+}
+
+async function yadaTasiMoral() {
+  // 25) Almambet'in yada taşı (Güç tuşu, dokunuşla) ≤12 m'deki düşmanların moralini düşürür (Kart 11; kurtlar da).
+  const notlar = [];
+  let ok = true;
+  for (const [ad, x, z, yon] of [['yağmacı', -8.5, 2, -Math.PI / 2], ['kurt', 0, 12, 0]]) {
+    await temiz();
+    await konum(x, z, yon);
+    await sn(2);
+    const once = await ev(() => { const o = window.oyun; return [...o.yagmacilar, ...o.suru.kurtlar].map((y) => ({ m: y.moral.deger, u: y.konum.distanceTo(o.govde.position), c: y.canli })); });
+    await basiliTut('.tus-guc', 0.15);
+    const sonra = await ev(() => [...window.oyun.yagmacilar, ...window.oyun.suru.kurtlar].map((y) => y.moral.deger));
+    const yakin = once.map((e, i) => ({ ...e, d: e.m - sonra[i] })).filter((e) => e.c && e.u <= 11.5);
+    const uzak = once.map((e, i) => ({ ...e, d: e.m - sonra[i] })).filter((e) => e.c && e.u > 12.5);
+    const dustu = yakin.filter((e) => e.d >= 0.25).length;
+    if (!yakin.length || dustu !== yakin.length || uzak.some((e) => e.d > 0.05)) ok = false;
+    notlar.push(`${ad}: yakın ${dustu}/${yakin.length} düştü (en az ${yakin.length ? Math.min(...yakin.map((e) => e.d)).toFixed(2) : '—'}), uzak ${uzak.length} değişmedi`);
+  }
+  yaz(25, 'Yada taşı yakındaki (≤12 m) düşmanların moralini düşürür (Kart 11)', ok, notlar.join(' · '));
+}
+
 // ---------------------------------------------------------------- ana akış
 let sunucu, tarayici;
 try {
@@ -1026,7 +1121,7 @@ try {
   p.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
   p.on('pageerror', (e) => hatalar.push(String(e)));
   if (await acilis()) {
-    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon]]) {
+    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral]]) {
       if (SADECE && no && !SADECE.includes(no)) continue;
       try { await f(); } catch (e) { yaz(no, ad, false, `deneme çöktü: ${String(e.message ?? e).split('\n')[0]}`); }
     }

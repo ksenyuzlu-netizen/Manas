@@ -22,6 +22,11 @@ type Ad = keyof typeof KLIP;
 const DONGU: Ad[] = ['bos', 'alarm', 'kos', 'solDolas', 'sagDolas', 'sendele'];
 /** Koşu kliplerinin doğal hızı (m/sn); oyundaki hıza göre oynatma hızı ayarlanır. */
 const DOGAL = { kos: 3.4, dolas: 3 };
+/** Kart 11 (rig-animasyon): klip hızı 0,7–1,3×; 0,3 m/sn altı duruş, 0,35 üstü hareket; döngüler arası 0,2 sn doğrusal geçiş. */
+const KLIP_HIZ = [0.7, 1.3] as const;
+const DUR_ESIK = 0.3, YURU_ESIK = 0.35, GECIS = 0.2;
+/** Kafa gövdeden önce döner: kalan açının %60'ı kafa (±60°), %40'ı gövde üstü (±25°). */
+const BAS = { kafa: 0.6, kafaEn: Math.PI / 3, govde: 0.4, govdeEn: (25 * Math.PI) / 180 };
 
 interface Kaynak { sahne: THREE.Group; klipler: Map<Ad, THREE.AnimationClip>; vurus: { bas: number; an: number; son: number } }
 let kaynak: Promise<Kaynak> | null = null;
@@ -96,6 +101,11 @@ export class YagmaciModel {
   private agirlik = new Map<Ad, number>();
   private vurus = { bas: 0, an: 0.5, son: 1 };
   private malzemeler: THREE.MeshStandardMaterial[] = [];
+  private kafa: THREE.Object3D | null = null;
+  private govdeUst: THREE.Object3D | null = null;
+  private yuruyor = false;
+  private bas = 0;
+  private ts = new Map<Ad, number>();
 
   /** faz (0–1, Kart 07): döngü kliplerinin başlangıç kayması; yağmacılar aynı anda aynı adımı atmasın. */
   constructor(private kap: THREE.Group, private yerTutucu: THREE.Object3D[], private faz = 0) {
@@ -128,6 +138,8 @@ export class YagmaciModel {
     }
     for (const o of this.yerTutucu) o.visible = false;
     this.kap.add(m);
+    this.kafa = m.getObjectByName('Head') ?? m.getObjectByName('head') ?? null;
+    this.govdeUst = m.getObjectByName('Spine02') ?? m.getObjectByName('Spine2') ?? null;
     this.mixer = new THREE.AnimationMixer(m);
     for (const [ad, klip] of k.klipler) {
       const e = this.mixer.clipAction(klip);
@@ -143,16 +155,17 @@ export class YagmaciModel {
   }
 
   /** Durumu ve durumdaki süreyi (sn) hareketlere çevirir. */
-  guncelle(dt: number, durum: YagmaciDurum, t: number, o: { uyariSure: number; savurSure: number; toparlanSure: number; sarsilSure: number; hiz: number; yan: number; bitirildi: boolean; parlama: number; oyalaVur: number }): void {
+  guncelle(dt: number, durum: YagmaciDurum, t: number, o: { uyariSure: number; savurSure: number; toparlanSure: number; sarsilSure: number; hiz: number; yan: number; bas?: number; bitirildi: boolean; parlama: number; oyalaVur: number }): void {
     if (!this.mixer) return;
+    this.yuruyor = this.yuruyor ? o.hiz >= DUR_ESIK : o.hiz > YURU_ESIK; // Kart 11: histerezis
     let hedef: Ad = 'bos';
     let tek: { ad: Ad; zaman: number } | null = null;
     const v = this.vurus;
     switch (durum) {
       case 'bos': hedef = 'bos'; break;
       case 'farkEtti': case 'bekle': hedef = 'alarm'; break;
-      case 'yaklas': hedef = o.hiz > 0.3 ? 'kos' : 'alarm'; break;
-      case 'dolas': hedef = o.hiz > 0.3 ? (o.yan < 0 ? 'solDolas' : 'sagDolas') : 'alarm'; break;
+      case 'yaklas': hedef = this.yuruyor ? 'kos' : 'alarm'; break;
+      case 'dolas': hedef = this.yuruyor ? (o.yan < 0 ? 'solDolas' : 'sagDolas') : 'alarm'; break;
       case 'sendele': hedef = 'sendele'; break;
       case 'uyari': tek = { ad: 'vurus', zaman: v.bas + (v.an - 0.05 - v.bas) * Math.min(1, t / o.uyariSure) }; break;
       case 'savur': tek = { ad: 'vurus', zaman: v.an - 0.05 + 0.1 * Math.min(1, t / o.savurSure) }; break;
@@ -166,18 +179,47 @@ export class YagmaciModel {
     if (!tek && o.oyalaVur >= 0 && o.oyalaVur < 0.6) tek = { ad: 'vurus', zaman: v.an - 0.3 + o.oyalaVur };
 
     const hiz = Math.min(1, dt * 10);
+    const dogrusal = dt / GECIS; // Kart 11: döngüler arası 0,2 sn doğrusal çapraz geçiş
     for (const [ad, e] of this.eylem) {
       const h = tek ? (ad === tek.ad ? 1 : 0) : ad === hedef ? 1 : 0;
-      // Ölüm ve vuruş hemen girer (gecikme darbeyi bulandırır).
-      const w = tek && ad === tek.ad && (ad === 'olum' || ad === 'bitir') ? 1 : (this.agirlik.get(ad) ?? 0) + (h - (this.agirlik.get(ad) ?? 0)) * hiz;
+      const w0 = this.agirlik.get(ad) ?? 0;
+      // Ölüm ve vuruş hemen girer (gecikme darbeyi bulandırır); tek seferlik klipler bugünkü hızlı girişte (E.2).
+      const w = tek && ad === tek.ad && (ad === 'olum' || ad === 'bitir') ? 1
+        : tek ? w0 + (h - w0) * hiz
+        : w0 + Math.max(-dogrusal, Math.min(dogrusal, h - w0));
       this.agirlik.set(ad, w);
       e.weight = w;
     }
     if (tek) { const e = this.eylem.get(tek.ad); if (e) e.time = tek.zaman; }
-    const kos = this.eylem.get('kos');
-    if (kos) kos.timeScale = THREE.MathUtils.clamp(o.hiz / DOGAL.kos, 0.6, 1.5);
-    for (const ad of ['solDolas', 'sagDolas'] as Ad[]) { const e = this.eylem.get(ad); if (e) e.timeScale = THREE.MathUtils.clamp(o.hiz / DOGAL.dolas, 0.5, 1.3); }
+    // Kart 11: klip hızı gerçek hıza bağlı (0,7–1,3×), sıçramasın diye yumuşatılır.
+    for (const ad of ['kos', 'solDolas', 'sagDolas'] as Ad[]) {
+      const e = this.eylem.get(ad);
+      if (!e) continue;
+      const h = THREE.MathUtils.clamp(o.hiz / (ad === 'kos' ? DOGAL.kos : DOGAL.dolas), KLIP_HIZ[0], KLIP_HIZ[1]);
+      const t0 = this.ts.get(ad) ?? h;
+      const ts = t0 + (h - t0) * Math.min(1, dt * 8);
+      this.ts.set(ad, ts);
+      e.timeScale = ts;
+    }
     for (const m of this.malzemeler) m.emissiveIntensity = o.parlama * 0.5;
     this.mixer.update(dt);
+    // Kart 11: kafa (ve gövde üstü) gövdeden önce bakılan yöne döner; tek seferlik kliplerde sıfıra söner.
+    const basHedef = tek ? 0 : (o.bas ?? 0);
+    this.bas += (basHedef - this.bas) * Math.min(1, dt * 12);
+    basDondur(this.govdeUst, THREE.MathUtils.clamp(this.bas * BAS.govde, -BAS.govdeEn, BAS.govdeEn));
+    basDondur(this.kafa, THREE.MathUtils.clamp(this.bas * BAS.kafa, -BAS.kafaEn, BAS.kafaEn));
   }
+}
+
+const _q = new THREE.Quaternion(), _p = new THREE.Quaternion();
+const YUKARI = new THREE.Vector3(0, 1, 0);
+/** Kemiği dünya dikey ekseni etrafında açı kadar döndürür (klipten sonra, ebeveyn uzayına çevrilerek). Kart 11. */
+export function basDondur(k: THREE.Object3D | null, aci: number): void {
+  if (!k || !k.parent || Math.abs(aci) < 1e-4) return;
+  k.parent.updateWorldMatrix(true, false);
+  k.parent.getWorldQuaternion(_p);
+  _q.setFromAxisAngle(YUKARI, aci);
+  // yerel' = P⁻¹ · R · P · yerel
+  _q.premultiply(_p.clone().invert()).multiply(_p);
+  k.quaternion.premultiply(_q);
 }

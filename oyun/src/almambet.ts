@@ -7,6 +7,10 @@ import { ilkKez } from './hud';
 import { seslenmeSesi, ruzgarSesi, vurusSesi } from './ses';
 import { AlmambetModel } from './almambetModel';
 import { carpismaCoz, statikEngeller } from './carpisma';
+import { korkuBildir } from './kisilik';
+
+/** Kart 11: yada taşı yakındaki (≤12 m) düşmanların moralini düşürür (savaş tasarımcısı: 0,30; kurtlar da). */
+const YADA_KORKU = 0.3, YADA_KORKU_R = 12;
 
 // Adım 7.7b (Karar #59): yoldaş Almambet, Manas'ın kan kardeşi (3.5, #12).
 // Kesin kurallar (#30): ölmez, son vuruşu çalmaz, Manas'tan güçlü değildir.
@@ -139,6 +143,7 @@ export class Almambet {
     this.dondurKalan = DONDUR_SURE;
     this.dondurBekle = DONDUR_BEKLE;
     this.soyle('Almambet yada taşını kaldırdı: kar fırtınası!');
+    korkuBildir(oyuncu, YADA_KORKU, YADA_KORKU_R);
     this.model.tas();
     ruzgarSesi();
     this.savas.etki(0.08, 0.4);

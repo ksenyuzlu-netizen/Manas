@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Karistirici, type Kaynak } from './bozkirModel';
+import { basDondur } from './yagmaciModel';
 
 const BOY = 1.0; // m: kulak ucuna kadar (omuz ~0,75 m)
 const KLIP: Record<string, string> = {
@@ -65,6 +66,8 @@ export interface KurtDurumu {
   durum: string;
   t: number;
   hiz: number; // m/sn yatay
+  /** Kart 11: bakılan yön ile gövde arasında kalan açı (rad); boyun ve kafa alır. */
+  bas?: number;
   uyariOran: number; // 0..1
   atilOran: number; // 0..1
   onder: boolean;
@@ -78,6 +81,9 @@ export class KurtModel {
   private kulak: THREE.Object3D[] = [];
   private kacisW = 0;
   private yatW = 0;
+  private yuruyor = false;
+  private bas = 0;
+  private basKemik: THREE.Object3D[] | null = null;
   private yatis: [THREE.Object3D, 'x' | 'z', number][] = [];
 
   /** faz (0–1, Kart 07): döngü kliplerini kaydırır; sürüdeki kurtlar aynı anda aynı adımı atmasın. */
@@ -120,8 +126,10 @@ export class KurtModel {
       case 'yaklas':
       case 'dolas':
       case 'kacis':
-        if (d.hiz > 3) { hedef = 'kos'; k.hizAyarla('kos', d.hiz / KOS_HIZ); }
-        else if (d.hiz > 0.3) { hedef = 'yuru'; k.hizAyarla('yuru', Math.max(0.5, d.hiz / YURU_HIZ)); }
+        // Kart 11 (rig-animasyon): klip hızı 0,7–1,3×; 0,3 altı duruş, 0,35 üstü hareket (histerezis).
+        this.yuruyor = this.yuruyor ? d.hiz >= 0.3 : d.hiz > 0.35;
+        if (d.hiz > 3) { hedef = 'kos'; k.hizAyarla('kos', THREE.MathUtils.clamp(d.hiz / KOS_HIZ, 0.7, 1.3)); }
+        else if (this.yuruyor) { hedef = 'yuru'; k.hizAyarla('yuru', THREE.MathUtils.clamp(d.hiz / YURU_HIZ, 0.7, 1.3)); }
         else k.hizAyarla('bekle', agir);
         break;
       case 'uyari':
@@ -141,6 +149,12 @@ export class KurtModel {
         k.hizAyarla('bekle', d.durum === 'bos' ? 0.5 * agir : agir);
     }
     k.guncelle(dt, hedef, tek, d.parlama);
+    // Kart 11: boyun ve kafa gövdeden önce döner (toplam ±45°, yarı yarıya); sıçrarken ve yerdeyken söner.
+    const basHedef = tek || hedef === 'yok' ? 0 : (d.bas ?? 0);
+    this.bas += (basHedef - this.bas) * Math.min(1, dt * 12);
+    const b = THREE.MathUtils.clamp(this.bas, -Math.PI / 4, Math.PI / 4) * 0.5;
+    this.basKemik ??= ['neck_01', 'head'].map((ad) => k.m.getObjectByName(ad)).filter((o): o is THREE.Object3D => !!o);
+    if (Math.abs(b) > 1e-4) for (const o of this.basKemik) basDondur(o, b);
     // Yatış düzeltmesi: üstteki bacaklar yere iner, eklemler hafif bükük, baş ve kuyruk yerde.
     this.yatW += ((d.durum === 'yerde' || d.durum === 'olu' ? 1 : 0) - this.yatW) * Math.min(1, dt * 8);
     if (this.yatW > 0.01) {

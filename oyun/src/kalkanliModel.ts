@@ -185,7 +185,7 @@ export class KalkanliModel {
       case 'sendele': tek = { ad: 'sendele', zaman: SENDELE[0] + (SENDELE[1] - SENDELE[0]) * Math.min(1, t / o.sendeleSure) }; break;
       case 'olu': tek = { ad: 'olum', zaman: t, ani: true }; break;
     }
-    const yh = THREE.MathUtils.clamp(yuruyor ? o.hiz / DOGAL_YURU : 0.6, 0.5, 2);
+    const yh = THREE.MathUtils.clamp(yuruyor ? o.hiz / DOGAL_YURU : 0.7, 0.7, 1.3); // Kart 11: 0,7–1,3×
     k.hizAyarla('yuru', yh);
     k.hizAyarla('geri', yh);
     k.guncelle(dt, hedef, tek, o.parlama);

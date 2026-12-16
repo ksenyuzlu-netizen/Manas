@@ -8,7 +8,7 @@ const YARICAP_CARPISMA = 0.4;
 import { ayar } from './ayarlar';
 import type { Hedef, Savas } from './savas';
 import type { Savunma } from './savunma';
-import { Cubuk, type SaldiriHakki, type Yagmaci } from './dusman';
+import { Cubuk, Hareket, HAREKET, SERT_FREN, type SaldiriHakki, type Yagmaci } from './dusman';
 import { yildiz } from './kurt';
 import { cinSesi, derinSes, savurusSesi, kalkanKirildiSesi } from './ses';
 import { uyariOklari } from './uyariOklari';
@@ -87,6 +87,8 @@ export class Kalkanli implements Hedef {
   private durum: Durum = 'bos';
   private t = 0;
   private bakis = 0;
+  /** Kart 11: ivmeli yürüyüş (dönüşü zaten ~92°/sn ile sınırlı). */
+  private hr = new Hareket(HAREKET.kalkanli);
   private kirmizi = false;
   private bekleSure = 0.5;
   private sonVurulma = -Infinity;
@@ -219,6 +221,7 @@ export class Kalkanli implements Hedef {
     this.mizrakKol.rotation.set(0, 0, 0);
     this.tasi(this.ev.x, this.ev.z);
     this.bakis = 0;
+    this.hr.dur();
     this.carp.r = 0.4;
     this.itme.set(0, 0, 0);
     this.hak.birak(this);
@@ -376,8 +379,8 @@ export class Kalkanli implements Hedef {
           const f = aciFark(oyuncuYon + this.dolanYon * Math.PI / 2, this.bakis);
           this.bakis += Math.sign(f) * Math.min(Math.abs(f), DONUS * 2 * dt);
           if (Math.abs(f) < 0.6) {
-            const adim = YURUME * this.kisilik.hiz * dt;
-            this.tasi(k.x + Math.sin(this.bakis) * adim, k.z + Math.cos(this.bakis) * adim);
+            const m = this.hr.yuru(dt, Math.sin(this.bakis), Math.cos(this.bakis), YURUME * this.kisilik.hiz);
+            this.tasi(k.x + m.x, k.z + m.z);
             yuruyor = true;
           }
           if (this.dolan <= 0) this.takilma.sifirla();
@@ -386,9 +389,10 @@ export class Kalkanli implements Hedef {
         const hakli = this.cekil <= 0 && this.hak.iste(this);
         const hedef = hakli ? DURMA_MESAFE : 4.6 + this.kisilik.cember + cemberEk;
         if (uzak > hedef + 0.1 && Math.abs(aciFark(oyuncuYon, this.bakis)) < 0.6) {
-          const adim = Math.min(uzak - hedef, YURUME * this.kisilik.hiz * dt);
-          // Yalnız baktığı yöne doğru yürür (yan yan kaymaz): ağır ve dönmesi yavaş.
-          this.tasi(k.x + Math.sin(this.bakis) * adim, k.z + Math.cos(this.bakis) * adim);
+          // Yalnız baktığı yöne doğru yürür (yan yan kaymaz): ağır ve dönmesi yavaş. Kart 11: ivme + arrive.
+          const m = this.hr.yuru(dt, Math.sin(this.bakis), Math.cos(this.bakis), YURUME * this.kisilik.hiz, uzak - hedef);
+          const adim = Math.hypot(m.x, m.z);
+          this.tasi(k.x + m.x, k.z + m.z);
           yuruyor = true;
           // Kart 07: hak sahibi duvara takılıp 1,5 sn yaklaşamazsa hakkı bırakır, yana dolanır.
           if (hakli && this.takilma.guncelle(dt, adim, uzak - Math.hypot(oyuncu.x - k.x, oyuncu.z - k.z))) {
@@ -398,8 +402,8 @@ export class Kalkanli implements Hedef {
           }
         } else if (hakli) this.durumaGec('bekle');
         else if (uzak < hedef - 0.8) {
-          const adim = YURUME * 0.6 * dt; // sırası yoksa geri çekilir
-          this.tasi(k.x - (dx / uzak) * adim, k.z - (dz / uzak) * adim);
+          const m = this.hr.yuru(dt, -dx / uzak, -dz / uzak, YURUME * 0.6, uzak); // sırası yoksa geri çekilir
+          this.tasi(k.x + m.x, k.z + m.z);
         }
         break;
       }
@@ -490,6 +494,12 @@ export class Kalkanli implements Hedef {
     }
     this.kalkanKol.rotation.x = kalkanYuksek ? 0 : 0.5; // açıkken aşağı iner
     this.ic.position.y = yuruyor ? Math.abs(Math.sin(sn * 5)) * 0.04 : this.durum === 'olu' ? this.ic.position.y : 0;
+    // Kart 11: yürümediği karede frenler (uyarıda sert), ölünce durur.
+    if (this.durum === 'olu') this.hr.dur();
+    else {
+      const m = this.hr.frenle(dt, this.durum === 'uyari' || this.durum === 'saldir' ? SERT_FREN : HAREKET.kalkanli.fren);
+      if (m.x || m.z) this.tasi(k.x + m.x, k.z + m.z);
+    }
     this.ic.rotation.y = this.bakis;
     this.modeliGuncelle(dt, kalkanYuksek);
 
