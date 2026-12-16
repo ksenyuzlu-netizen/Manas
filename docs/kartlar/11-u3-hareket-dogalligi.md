@@ -81,14 +81,14 @@ Kapsam dışı: patronların hareketi (Malgun, Kocacaş, Albarstı), gözcü, yo
 
 E.2: savuşturma penceresi maddesi (17) geçti, uyarı→vuruş süresi aynı. Kurt titreme eşiği (≤0,075) ile ölçülen (0,07) arası pay dar.
 
-**Deneme:** `tsc --noEmit` + `npm run build` geçti; `npm run deneme` 25/25, iki tur (son kod: 90 sn ve 93 sn). GitHub dal denemesi: CI_YER.
+**Deneme:** `tsc --noEmit` + `npm run build` geçti; `npm run deneme` 25/25, iki tur (son kod: 90 sn ve 93 sn). GitHub dal denemesi (deneme.yml): #4 (695dbbe) ve #5 (55a6e44) yeşil.
 
 **Görseller (`11-gorseller/`):** `once-yagmaci.png`, `sonra-yagmaci.png`, `once-kurt.png`, `sonra-kurt.png` (874×402, hareket hâlinde); `kafa-yagmaci.png`, `kafa-kurt.png` (E.7 yakın çekim: aynı klip fazında baş −69°/0°/+69°, kılıç eli yakın).
 
 **Uzman onayları**
 - savaş-tasarımcısı: ONAY (engelleyici yok). Adım 8: uyarı→vuruş ve savuşturma penceresi aynı. Küçük: kalkanlı `donus` ayarı kullanılmıyor (yoruma yazıldı); telefonda "yapışkan" gelirse yağmacı ivmesi 8→10 düşünülebilir; sarsılma frenini telefonda gözle.
 - rig-animasyon: Adım 3 ve 6 ONAY. E.7 ilk denetim RET'ti (kurt karesi farklı klip fazındaydı; yağmacıda gövde payı kılıcı fazla döndürüyordu). Aynı fazla yeniden üretildi, gövde sınırı daraltıldı → kurt ONAY, yağmacı ONAY. Küçük: duruşta gövde sınırı istenirse ±20°'ye inebilir; yakın çekim kavrama "makul" düzeyde.
-- testci: TESTCI_YER
+- testci: iki yerel tur 25/25 (madde 1 derleme dahil), madde 24 ve 25 geçti; CI #5 başarılı. Not: kurt koşu klibi hızı ölçülmüyor (ölçüm yalnız yağmacı klibini okur); iPhone elle denemesi yok.
 
 **Açık kalanlar / ana sayfaya sorulacak**
 - Kurt ve kalkanlının çapraz geçişi `Karistirici` sınıfında (`bozkirModel.ts`, kartın izin listesi dışında): üstel geçiş kaldı, 0,2 sn doğrusala çekilmedi. Ana sayfaya sorulacak.
