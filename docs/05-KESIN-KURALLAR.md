@@ -53,7 +53,7 @@ Bir kural değişecekse yalnız kullanıcı değiştirir ve karar günlüğüne 
 3. Aynı anda **tek** iş sayfası açık olur.
 4. Her iş sayfası bir **iş kartıyla** başlar (`docs/kartlar/`): ne yapılacak, dayandığı karar, dokunabileceği dosyalar tek tek. Kart dışındaki dosyaya dokunan iş kabul edilmez.
 5. İş sayfaları da iş denklemine (A.6) ve yapım hattına (A.8) uyar.
-6. Her yayından önce **deneme seti** çalışır (Manas vuruşları, düşman saldırısı, üç patron, Almambet, Kut, FPS); biri geçmezse yayın yapılmaz.
+6. Her yayından önce **deneme seti** çalışır (Manas vuruşları, düşman saldırısı, üç patron, Almambet, Kut, FPS); biri geçmezse yayın yapılmaz. **Makine kapısı (#97):** GitHub yayın işi tsc ve deneme setini yüklemeden önce kendisi koşar; düşerse yayın olmaz, eski sürüm kalır. İş sayfası dalları (`claude/is-*`) da GitHub'da ayrıca denenir. Ana sayfanın yerel 2 turu da sürer; kart kabulü `araclar/kart-kabul.sh <dal> <kart>` ile başlar.
 7. Yayından sonra bir şey bozulursa önce bir önceki sürüme dönülür, sonra hata aranır.
 8. İş bitince sonuç karta yazılır, sayfa kapanır.
 9. İş sayfası özetlenmeye bırakılmaz: iş bitince kapanır; özetleme başlarsa devirle kapanır, yenisi açılır. Ana sayfa kalıcıdır (kullanıcı kararı, 2026-12-15): yalnız konuşma ve karar için kullanılır, ağır iş (kod okuma, deneme, üretim) iş sayfasına verilir; böylece kısa kalır ve kota az harcanır.

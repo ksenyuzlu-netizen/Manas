@@ -3,7 +3,7 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Düzen iyileştirme (Kart 10): yayından önce deneme seti GitHub'da otomatik çalışır, geçmezse yayın olmaz; kart kabul betiği; iş sayfası açılış metni sabit.
+- Sırada 1. madde: U3 hareket doğallığı (kartı yazılacak).
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
 1. U3 düşman hareket doğallığı (ivme, dönüş sınırı, ayak kayması) + Almambet'in yada taşı düşman moralini düşürsün (Kart 09'dan)
@@ -15,7 +15,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 
 ## ✅ Bu dönem bitenler
 - Aşama 7 kapısı (#85), 9.1 mekân listesi (#86), Kural F sayfa düzeni (#87, #88)
-- Deneme seti (#89) ve sanal saatle kararlı hâli (#94): 23 madde, ~1 dk
+- Deneme seti (#89) ve sanal saatle kararlı hâli (#94): 23 madde, ~1 dk; GitHub'da otomatik yayın kapısı (#97)
 - Yapım verileri listesi (Kart 02), ilk indirme (#90): Sarı-Bel dokuları, gökyüzü, 4 kaya, 6 efekt atlası (CC0)
 - Düşman planı (#91); U2a duvar çarpışması (#92); U1 kişilik (#93); U4 tepkiler (#95); kurtlar kaçabilir istisnası (#96)
 - Aşama 8'den: Almambet, yağmacı, okçu, gözcü, tüfekçi, kurt sürüsü, kalkanlı oyunda (#72, #73); Malgun, Kocacaş, Albarstı, patron kamerası (#79–#82); Manas zinciri (#83); okçu ve tüfekçi saldırıyor (#84). Manas modeli 15 hareketle oyunda; iPhone'da denendi (#85).
