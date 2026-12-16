@@ -138,7 +138,7 @@ Aşama 1–6 ✅ onaylandı. Aşama 7 ✅ onaylandı (#85, iPhone denemesi). Şu
 | # | Adım | Durum |
 |---|---|---|
 | 9.1 | Hikâyeye göre mekân listesi → Karar #86, [9.1](docs/mekan/9.1-mekan-listesi.md) | ✅ |
-| 9.2 | Her bölümün kuşbakışı haritası: yollar, savaş alanları, gizli yerler, bulmacalar | ⬜ |
+| 9.2 | Her bölümün kuşbakışı haritası: yollar, savaş alanları, gizli yerler, bulmacalar | 🔄 Sarı-Bel ✅ (#104) |
 | 9.3 | Zamanlama: ne zaman ne çıkacak (düşman dalgaları, ara sahneler) | ⬜ |
 | 9.4 | Bölümü bloklarla kurup oynamak | ⬜ |
 
