@@ -3,7 +3,7 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Sırada: U5 gizlenme + tüfekçiye dipçikle itme (#101) (kartı yazılacak).
+- Kart 14 (iş sayfasında): U5 gizlenme + tüfekçi dipçikle itme (#101).
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
 1. U5 gizlenme: kurtlar koku ve rüzgârla fark eder (#91), fark etme göstergesi "?" sonra "!" (#91), yağmacı otta eğik oyuncuyu uzaktan görmesin
