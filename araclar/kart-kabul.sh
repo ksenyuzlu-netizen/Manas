@@ -53,8 +53,12 @@ for f in "${YASAK[@]}"; do echo "  ✗ $f"; done
 DURUM=$(printf '%s\n' "$KART_METNI" | grep -m1 -E '^Durum:' | sed 's/^Durum:[[:space:]]*//')
 echo "Durum: $DURUM"
 
-# ---- 3. GitHub'daki deneme.yml sonucu (dalın son commit'i)
-CI=$(gh api "repos/$DEPO/actions/runs?branch=$DAL&head_sha=$SHA&per_page=20" \
+# ---- 3. GitHub'daki deneme.yml sonucu: oyun/ ya da deneme.yml'e dokunan SON commit için
+# (deneme.yml yalnız bu yollar değişince koşar; sonraki yalnız-belge commit'lerinde koşu olmaz)
+CI_SHA=$(git log -1 --format=%H FETCH_HEAD -- oyun/ .github/workflows/deneme.yml)
+[[ -z "$CI_SHA" ]] && CI_SHA=$SHA
+echo "CI için bakılan commit: ${CI_SHA:0:7}"
+CI=$(gh api "repos/$DEPO/actions/runs?branch=$DAL&head_sha=$CI_SHA&per_page=20" \
   --jq '[.workflow_runs[] | select(.path | endswith("deneme.yml"))][0] | if . == null then "yok" else ((.conclusion // .status) + " #" + (.run_number|tostring)) end' 2>/dev/null) \
   || CI="okunamadı"
 OYUN_DEGISTI=$(printf '%s\n' "${DEGISEN[@]}" | grep -c '^oyun/' || true)
