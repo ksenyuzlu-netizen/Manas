@@ -841,15 +841,30 @@ async function tepkiDuraksama() {
     return { olen: olen.ad, kalan: kalan.ad };
   });
   if (!r0) { yaz(20, 'Arkadaşı ölünce duraksama (Kart 09)', false, `uygun iki yağmacı bulunamadı (hazır ${hazir})`); return; }
-  // Görsel (DENEME_GORSEL=1): duraksama anında 874×402 kare.
+  // Görsel (DENEME_GORSEL=1): duraksamanın başı ve ortası; oyun kamerası + yakın çekim (rig-animasyon isteği), 874×402.
   if (process.env.DENEME_GORSEL) {
-    await bekle(`window.__d.tk.bas >= 0`, null, 0.3);
-    await sn(0.15);
-    await ev(() => { window.__ciz = true; window.__adim(1); });
     const yol = path.resolve(OYUN, '..', 'docs', 'kartlar', '09-gorseller');
     (await import('node:fs')).mkdirSync(yol, { recursive: true });
-    await p.screenshot({ path: path.join(yol, `duraksama-${Math.round(1 / DT)}.png`) });
-    await ev(() => { window.__ciz = false; });
+    const kare = Math.round(1 / DT);
+    await bekle(`window.__d.tk.bas >= 0`, null, 0.3);
+    for (const [ad, bekleSn] of [['bas', 0.05], ['orta', 0.2]]) {
+      await sn(bekleSn);
+      await ev(() => { window.__ciz = true; window.__adim(1); });
+      await p.screenshot({ path: path.join(yol, `duraksama-${ad}-oyun-${kare}.png`) });
+      // Yakın çekim: kamera düşmanın önüne, 3 m; tek kare çizilir, sonra oyun kamerası geri gelir (kare ilerlemez).
+      await ev(() => {
+        const o = window.oyun; const y = window.__d.tk.kalan; const k = o.kamera;
+        const kp = k.position.clone(); const kq = k.quaternion.clone();
+        let sahne = y.grup; while (sahne.parent) sahne = sahne.parent;
+        const b = y.bakis + 0.5;
+        k.position.set(y.konum.x + Math.sin(b) * 3, 1.5, y.konum.z + Math.cos(b) * 3);
+        k.lookAt(y.konum.x, 1.0, y.konum.z); k.updateMatrixWorld();
+        window.cizer.render(sahne, k);
+        window.__geri = () => { k.position.copy(kp); k.quaternion.copy(kq); k.updateMatrixWorld(); };
+      });
+      await p.screenshot({ path: path.join(yol, `duraksama-${ad}-yakin-${kare}.png`) });
+      await ev(() => { window.__geri(); window.__ciz = false; });
+    }
   }
   await bekle(`window.__d.tk.saldirdi >= 0`, null, 15);
   const r = await ev(() => { const t = window.__d.tk; t.izle = false; return { bas: t.bas, son: t.son, saldirdi: t.saldirdi, hak: t.uyariDurak }; });
