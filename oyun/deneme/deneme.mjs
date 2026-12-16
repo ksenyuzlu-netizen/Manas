@@ -1317,7 +1317,7 @@ async function tufekciDibe() {
   const r = await ev(() => { const c = window.__d.td; c.izle = false; return { ulasti: c.ulasti, geri: c.geri, geri8: c.geri8, nan: c.nan, d: [...c.durumlar].join('/'), yuru: c.yuruN ? c.yuruW / c.yuruN : 0, yuruN: c.yuruN }; });
   const ok = konumda && ulasti && r.ulasti <= 8 && r.geri8 && !r.nan && sarsildi && r.yuruN > 0 && r.yuru >= 0.9;
   yaz(27, 'Tüfekçinin dibine girme (Kart 13: geri çekilir ama yetişilir, yürüyüş klibiyle; hafif vuruş sarsar)', ok,
-    `${r.ulasti >= 0 ? `${r.ulasti.toFixed(2)} sn'de ≤2 m` : '8 sn içinde yetişilemedi'} · geri çekildi ${r.geri.toFixed(2)} m · yürürken yürüyüş klibi %${Math.round(r.yuru * 100)} (${r.yuruN} kare) · sarsıldı ${sarsildi} · durumlar ${r.d}${r.nan ? ' · ⚠ NaN' : ''} · yakın savunma yok (bilinçli açık)`);
+    `${r.ulasti >= 0 ? `${r.ulasti.toFixed(2)} sn'de ≤2 m` : '8 sn içinde yetişilemedi'} · geri çekildi ${r.geri.toFixed(2)} m · yürürken yürüyüş klibi %${Math.round(r.yuru * 100)} (${r.yuruN} kare) · sarsıldı ${sarsildi} · durumlar ${r.d}${r.nan ? ' · ⚠ NaN' : ''} · dibe girilince dipçik uyarısı verir, hafif vuruş keser (Kart 14)`);
 }
 
 /** 28) Gözcü devriyesinde gizlenme penceresi: devriye çizgisinin ortasındaki noktaya göre gözcünün sırtı dönük kaldığı en uzun
@@ -1565,14 +1565,23 @@ async function tufekciDipcik() {
   await ev(() => { window.__d.savBas = window.oyun.savunma.sayac['savuşturdun']; });
   const savusturdu = await savusturDene(`(() => { const u = ${U}; return { durum: u.durum, t: u.t, kirmizi: false, sure: ${UYARI_SURE} * 0.85 }; })()`, 1, 2);
   const sonra = await ev(() => { const u = window.oyun.uzakcilar.find((x) => x.tur !== 'okcu'); return { d: u.durum, s: u.sarsilSure }; });
-  // 2) Vuruş: bekleme (3 sn) bitince yine dibine gir, savuşturma; can ve itme ölçülür.
-  await sn(3.2);
-  await bekle(`${U}.durum === 'konum'`, null, 3);
-  await yanina();
-  const can0 = await ev(() => window.oyun.savunma.can);
-  const p0 = await ev(() => { const p = window.oyun.govde.position; return { x: p.x, z: p.z }; });
-  const vurdu = await bekle(`${U}.durum === 'savur'`, null, 1.5);
-  const tani = await ev(() => { const o = window.oyun; const u = o.uzakcilar.find((x) => x.tur !== 'okcu'); const p = o.govde.position; return `${u.durumSatiri()} · uzak ${Math.hypot(u.konum.x - p.x, u.konum.z - p.z).toFixed(2)} · hak ${[...o.hak.sahipler].map((h) => h.ad).join(',')} uzakSahip ${o.hak.uzakSahip?.ad} · dipçikten ${(performance.now() / 1000 - u.sonDipcik).toFixed(2)} sn`; });
+  // 2) Vuruş: oyuncu tüfekçinin dibinde bekler (bekleme 3 sn; nişan/doldurma kesilmez), dipçik gelince can ve itme ölçülür.
+  await ev(() => {
+    const o = window.oyun; const d = window.__d; const u = o.uzakcilar.find((x) => x.tur !== 'okcu');
+    d.dv = { izle: true, can0: null, p0: null };
+    const f = () => {
+      const c = d.dv; if (!c.izle) return;
+      if (u.durum === 'savur') { c.izle = false; return; }
+      const p = o.govde.position; const a = Math.hypot(u.konum.x - p.x, u.konum.z - p.z);
+      if (u.durum !== 'uyari' && a > 1.4) { const b = u.bakis; o.konumKoy({ x: u.konum.x + Math.sin(b) * 1.3, z: u.konum.z + Math.cos(b) * 1.3, yon: b + Math.PI }); }
+      c.can0 = o.savunma.can; c.p0 = { x: p.x, z: p.z };
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  const vurdu = await bekle(`${U}.durum === 'savur'`, null, 12);
+  const tani = await ev(() => { const o = window.oyun; const u = o.uzakcilar.find((x) => x.tur !== 'okcu'); const p = o.govde.position; return `${u.durumSatiri()} · uzak ${Math.hypot(u.konum.x - p.x, u.konum.z - p.z).toFixed(2)}`; });
+  const { can0, p0 } = await ev(() => { const c = window.__d.dv; c.izle = false; return { can0: c.can0, p0: c.p0 }; });
   const can1 = await ev(() => window.oyun.savunma.can);
   await sn(0.8);
   const it = await ev((p0) => { const p = window.oyun.govde.position; return Math.hypot(p.x - p0.x, p.z - p0.z); }, p0);
