@@ -160,6 +160,8 @@ export class YagmaciModel {
       case 'sarsildi': { const k = this.eylem.get('sarsil'); tek = { ad: 'sarsil', zaman: Math.min(1, t / o.sarsilSure) * Math.min(0.9, k ? k.getClip().duration : 0.9) }; break; }
       case 'olu': { const ad: Ad = o.bitirildi ? 'bitir' : 'olum'; const k = this.eylem.get(ad); tek = { ad, zaman: Math.min(t, k ? k.getClip().duration - 0.01 : t) }; break; }
     }
+    // Kart 09 (rig-animasyon): duraksama/sendeleme başında şaşkın bakınma klibi baştan başlar (döngünün ortasından girmesin).
+    if (durum === 'sendele' && t < dt * 1.5) { const e = this.eylem.get('sendele'); if (e) e.time = 0; }
     // Almambet'le oyalanırken ara sıra savurur (yer tutucudaki kol vuruşunun karşılığı).
     if (!tek && o.oyalaVur >= 0 && o.oyalaVur < 0.6) tek = { ad: 'vurus', zaman: v.an - 0.3 + o.oyalaVur };
 

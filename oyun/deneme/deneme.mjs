@@ -786,6 +786,9 @@ async function kurtKalkanli() {
     const o = window.oyun; const k = o.kalkanlilar[0]; const p = o.govde.position;
     // Önüne: kalkanlının baktığı yönde 1,6 m (kalkan önden gelen vuruşu tutar).
     const b = k.bakis;
+    // Kart 09: bu madde kalkanı ölçer; kalkanlı her vuruştan önce aynı duruma alınır (fark etti, moral başta), yoksa
+    // ağır vuruş kalkanlının kendi saldırısına denk gelip boşa gidebilir (zamanlamaya bağlı sonuç).
+    k.moral.sifirla(); k.durumaGec('farkEtti');
     o.konumKoy({ x: k.konum.x + Math.sin(b) * 1.6, z: k.konum.z + Math.cos(b) * 1.6, yon: b + Math.PI });
     o.savas.hedef = k; o.savas.dokunarakSecildi = true;
     return { kalkan: k.kalkanDayanik, can: k.can, var: k.kalkanVar };
@@ -851,13 +854,13 @@ async function tepkiDuraksama() {
       await sn(bekleSn);
       await ev(() => { window.__ciz = true; window.__adim(1); });
       await p.screenshot({ path: path.join(yol, `duraksama-${ad}-oyun-${kare}.png`) });
-      // Yakın çekim: kamera düşmanın önüne, 3 m; tek kare çizilir, sonra oyun kamerası geri gelir (kare ilerlemez).
+      // Yakın çekim: kamera düşmanın önüne, 5,5 m; tek kare çizilir, sonra oyun kamerası geri gelir (kare ilerlemez).
       await ev(() => {
         const o = window.oyun; const y = window.__d.tk.kalan; const k = o.kamera;
         const kp = k.position.clone(); const kq = k.quaternion.clone();
         let sahne = y.grup; while (sahne.parent) sahne = sahne.parent;
-        const b = y.bakis + 0.5;
-        k.position.set(y.konum.x + Math.sin(b) * 3, 1.5, y.konum.z + Math.cos(b) * 3);
+        const b = y.bakis + 0.35;
+        k.position.set(y.konum.x + Math.sin(b) * 5.5, 1.7, y.konum.z + Math.cos(b) * 5.5);
         k.lookAt(y.konum.x, 1.0, y.konum.z); k.updateMatrixWorld();
         window.cizer.render(sahne, k);
         window.__geri = () => { k.position.copy(kp); k.quaternion.copy(kq); k.updateMatrixWorld(); };
