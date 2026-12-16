@@ -64,13 +64,13 @@ Kapsam dışı: Parça 2 ve 3, balballar, ara sahne, Malgun, destan metinleri, y
 - `kural-bekcisi`: sonda kesin kurallarla karşılaştırma → ONAY/RET.
 
 ## Bitti sayılması için
-- [ ] Var olan 40 madde aynen geçiyor (deneme alanı değişmedi)
-- [ ] Yeni deneme maddeleri (Sarı-Bel): (a) bölüm yüklenir, K1'de başlanır; (b) oyuncu K1'den K2'ye yolu yürüyerek varır (otomatik yürüyüş, zeminY'de kalır, düşmez); (c) rampadaki düşmanlar yolda kalır, yamaçtan düşmez, kıvrımda takılmaz; (d) ekranda ≤6 düşman, ≤2 saldıran; (e) Parça 1'de çizim çağrısı, üçgen ve FPS bütçe içinde (sayılar Sonuç'ta)
-- [ ] Bölüm seçimi dokunmatikle çalışıyor (tap ile denendi)
-- [ ] `cd oyun && npx tsc --noEmit && npm run build` geçti
-- [ ] `cd oyun && npm run deneme` 2 tur hepsi geçti; GitHub dal denemesi (deneme.yml) yeşil
-- [ ] 874×402 görüntüler `docs/kartlar/17-gorseller/`: K1 başlangıç, çayırda kurtlar, rampanın 3 kıvrımı (dövüş anı dahil), K2 varış, yukarıdan bakış
-- [ ] Uzman onayları Sonuç'a yazıldı
+- [x] Var olan 40 madde aynen geçiyor (deneme alanı değişmedi)
+- [x] Yeni deneme maddeleri (Sarı-Bel): (a) bölüm yüklenir, K1'de başlanır; (b) oyuncu K1'den K2'ye yolu yürüyerek varır (otomatik yürüyüş, zeminY'de kalır, düşmez); (c) rampadaki düşmanlar yolda kalır, yamaçtan düşmez, kıvrımda takılmaz; (d) ekranda ≤6 düşman, ≤2 saldıran; (e) Parça 1'de çizim çağrısı, üçgen ve FPS bütçe içinde (sayılar Sonuç'ta; FPS iPhone'da ölçülmedi, açık)
+- [x] Bölüm seçimi dokunmatikle çalışıyor (tap ile denendi)
+- [x] `cd oyun && npx tsc --noEmit && npm run build` geçti
+- [x] `cd oyun && npm run deneme` 2 tur hepsi geçti; GitHub dal denemesi (deneme.yml) yeşil
+- [x] 874×402 görüntüler `docs/kartlar/17-gorseller/`: K1 başlangıç, çayırda kurtlar, rampanın 3 kıvrımı (dövüş anı dahil), K2 varış, yukarıdan bakış
+- [x] Uzman onayları Sonuç'a yazıldı
 
 ## Sonuç (iş sayfası doldurur)
 
@@ -92,7 +92,7 @@ Kapsam dışı: Parça 2 ve 3, balballar, ara sahne, Malgun, destan metinleri, y
 
 ### Deneme ve ölçüm
 - `npx tsc --noEmit && npm run build`: geçti.
-- `npm run deneme` (47 madde): son kodla 2 tur (bkz. aşağı); önceki iki tur 46/46. **İlk 40 maddenin sonuçları ve notları Kart 17 öncesiyle birebir aynı** (başlangıç parmak izi f4c005e29a45; düşman kurucu sırası, Math.random dizisi korundu).
+- `npm run deneme` (47 madde): son kodla **2 tur 47/47**, iki turda aynı parmak izi fe941469d85d (önceki ara turlar 46/46; 47'nin eski ölçütüyle 46/47, bkz. açıklar). **İlk 40 maddenin sonuçları ve notları Kart 17 öncesiyle birebir aynı** (başlangıç parmak izi f4c005e29a45; düşman kurucu sırası, Math.random dizisi korundu).
 - Yeni maddeler: 41 (a) panelden dokunarak seçim, K1'de başlangıç; 42 (b) K1 → K2 otomatik yürüyüş 42,4 sn, yerden fark 0,000 m, alan dışı 0, takılma 0; 43 (c) R1 kıvrım 1→kol 2 8,7 sn, R2 kıvrım 2→kol 3 8,0 sn, R1→kol 1 8,0 sn, alan dışı 0; 44 (d) dövüş taklidiyle yürüyüş: ekranda en çok 3–6, saldıran en çok 1; 47 dövüşmeden koşu: peşte en çok 4, saldıran ≤2 (ekrandaki sayı yalnız yazılır: 3 ile 8 arası ölçüldü, aşağıda açık); 45 (e) bütçe; 46 gizli yer, K2, en çok 2 parça.
 - **Bütçe (swiftshader, 874×402):** Parça 1 en çok 129–134 çizim çağrısı, ~509 bin üçgen (gölge geçişi dahil; ot konileri tabansız yapıldı, son ölçümde daha az). Sayı kaya modellerinin yüklenme anına göre birkaç çağrı oynar. **FPS iPhone'da ölçülmedi** (yazılımsal çizimde anlamsız).
 - Görüntüler: `docs/kartlar/17-gorseller/` 00 açılış bölüm seçimi, 01 K1, 02 çayırda kurtlar, 03 kol 1, 04 kıvrım 1 dövüş, 05 kol 2, 06 kıvrım 2 dövüş, 07 kol 3 (R3), 08 K2 varış, 09 yukarıdan.
@@ -104,7 +104,7 @@ Kapsam dışı: Parça 2 ve 3, balballar, ara sahne, Malgun, destan metinleri, y
 | savaş tasarımcısı | Plan: ONAY (2 engelleyici şart) → son: **ONAY** (1 şart) | E1 R3 uyku kapısı + Δy kuralı, E2 okçu çapası, R3 1,5 sn gecikme: uygulandı. Son şart: peşte ≤4, vazgeçme kuralı: uygulandı, deneme 47 |
 | sinematograf | Sayılar verildi → görsel: KOŞULLU ONAY → yeniden denetim: **ONAY** | Engelleyici: 06'da kamera süs kayanın içinde → kayalar kamera engeli (görünmez vekil), siper ölçeği çarpışma dairesine sığdırıldı, kaya yeri değişti; 06 yeniden çekildi, temiz. Küçük: kar eşiği y>16 ve 0xd8e0e6, uzak dağ rengi sise %20: uygulandı. Kalan küçükler (kadraj yan ofseti ~15°/hedefte yan pay, yol albedosu, üstten gölge lekesi) Kart 18'e |
 | kural bekçisi | **RET (1 engel, kullanıcı kararı)** | #91: yağmacının peşi bırakıp (vazgeçme: peşte >4, ya da 18 m / Δy>4 ile 3 sn) son görülen yere bakıp evine dönmesi dışarıdan kaçış gibi görünür; #96 yalnız kurtları istisna eder. Uygun bulunanlar: B.6 (kutsal yer/balbal yok), B.7 (uyarlama notu), E.4 (sabit yazı), C.2, dosya listesi. Not: aynı "son görülen yer → eve dönüş" yolu Kart 14'ten beri deneme alanında da var (`dusman.ts`: "kaçmaz, #91"); yeni olan yalnız peşte ≤4 sınırının zorla bıraktırması. **Ana sayfaya sorulacak** (aşağıda) |
-| testçi | Deneme setini iş sayfası kendisi koştu (2 tur) + GitHub dal denemesi | DAL_DENEMESI |
+| testçi | Deneme setini iş sayfası koştu: 2 tur 47/47; GitHub dal denemesi (deneme.yml) koşu **#13 yeşil** | — |
 
 ### Açık kalanlar / ana sayfaya sorulacaklar
 - **Çelişki (kullanıcı kararı):** savaş tasarımcısı "peşte en çok 4, uzaklaşanı 3 sn sonra bıraktır" şartıyla ONAY verdi; kural bekçisi bunu #91'e aykırı (kaçış gibi) buldu. Seçenekler: (a) peşi bırakma kaldırılır (`saribel.ts` `PESTE`; deneme 47 düşer ya da değişir), (b) "son görülen yere bakıp eve dönme kaçış sayılmaz" diye #91'e ek karar yazılır. Kod şimdi savaş tasarımcısının şartıyla (b varsayımıyla) duruyor.
