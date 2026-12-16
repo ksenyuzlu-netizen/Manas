@@ -1,0 +1,42 @@
+# Dal denemesi (Kart 10): iş sayfası dallarında (claude/is-*) oyun değişince
+# tsc + build + deneme seti bağımsız makinede koşar. Yayın YAPMAZ.
+name: Dal denemesi
+
+on:
+  push:
+    branches: ['claude/is-*']
+    paths: ['oyun/**', '.github/workflows/deneme.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deneme-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: oyun
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: oyun/package-lock.json
+      - run: npm ci
+      - name: Tür denetimi (tsc)
+        run: npx tsc --noEmit
+      - run: npm run build
+      # Playwright package.json'a eklenmez (yerel ortam kendi tarayıcısını kullanır); sürüm yerelle aynı.
+      - name: Playwright kur
+        run: |
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Deneme seti
+        run: npm run deneme
