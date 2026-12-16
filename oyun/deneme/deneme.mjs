@@ -1041,7 +1041,7 @@ async function hareketDogalligi() {
   const not = Object.entries(r).map(([ad, m]) => `${ad}: dönüş en çok ${f(m.donus, 0)}°/sn (${m.donusAd}) · duruştan koşuya ${f(m.cikis)} sn (${m.cikisN}) · titreme ${f(m.titreme)}/sn ${m.tersNe} · koşu klibi ${f(m.ks[0])}–${f(m.ks[1])}× · uyarı→vuruş ort ${f(m.uyariOrt, 3)} en az ${f(m.uyariMin, 3)} sn (${m.uyariN})`).join(' | ');
   console.log('   ölçüm:', not);
   const y = r['yağmacı'], k = r['kurt'];
-  const ok = Math.max(y.donus, k.donus) <= HAREKET.donus + 1 && Math.min(y.cikis, k.cikis) >= HAREKET.cikis && y.cikisN > 0 && k.cikisN > 0
+  const ok = Math.max(y.donus, k.donus) <= HAREKET.donus + 1 && Math.min(y.cikis, k.cikis) >= HAREKET.cikis - 1e-6 && /* Kart 14: 9 kare = 0,30 sn kayan nokta payı */ y.cikisN > 0 && k.cikisN > 0
     && y.titreme <= HAREKET.titreme['yağmacı'] && k.titreme <= HAREKET.titreme.kurt
     && Math.abs(y.uyariMin - HAREKET.uyari['yağmacı']) <= DT + 1e-3 && Math.abs(k.uyariMin - HAREKET.uyari.kurt) <= DT + 1e-3; // E.2
   yaz(24, `Hareket doğallığı (Kart 11: dönüş ≤${HAREKET.donus}°/sn, duruştan koşuya ≥${HAREKET.cikis} sn, titreme önceden ≥%70 az; E.2 uyarı→vuruş aynı)`, ok, not);
@@ -1419,6 +1419,176 @@ async function ikiSaldiran() {
     `hak en çok ${r.enHak} (2 hak ${r.iki} kare) · saldıran en çok ${r.enSal} · okçu gerdi ${r.ger} · ${r.uyari} uyarı, en kısa ara ${Number.isFinite(r.az) ? r.az.toFixed(2) : '—'} sn`);
 }
 
+
+// ---------------------------------------------------------------- Kart 14 (U5 gizlenme, tüfekçi dipçiği)
+/** Kart 14: yalnız istenen düşman kalsın (öbürleri ölür, gözcüler bitirilir; kurt sürüsü dağılmasın diye kurtlara dokunulmaz). */
+async function yalniz(ifade) {
+  await ev((ifade) => {
+    const o = window.oyun; const kal = new Function('o', `return ${ifade}`)(o);
+    for (const e of [...o.yagmacilar, ...o.kalkanlilar, ...o.uzakcilar]) if (!kal.includes(e)) e.ol?.();
+    for (const g of o.gozculer) g.bitir({ x: 0, y: 1 });
+  }, ifade);
+  await sn(0.5); // ölüm haberi (moral) boştayken söner
+}
+/** "?" ve "!" sırasını izler (isaret.gorunen): ilk '?' karesi ve ilk '!' karesi. */
+const isaretIzle = (ifade) => ev((ifade) => {
+  const o = window.oyun; const d = window.__d; const e = new Function('o', `return ${ifade}`)(o);
+  d.is = { izle: true, n: 0, soru: -1, unlem: -1 };
+  const f = () => { const c = d.is; if (!c.izle) return; c.n++; const g = e.isaret.gorunen; if (g === '?' && c.soru < 0) c.soru = c.n; if (g === '!' && c.unlem < 0) c.unlem = c.n; requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}, ifade);
+const isaretSonuc = () => ev(() => { const c = window.__d.is; c.izle = false; return { soru: c.soru, unlem: c.unlem }; });
+const OT = { x: 13, z: -3 }; // uzun otun içi (sahne.ts: x 9–15, z −6–2)
+
+/** 30) Yağmacı: otta eğik oyuncu 6 m dışında fark edilmez, yakında edilir; açıkta 10 m'de edilir (Kart 14 a, d). */
+async function yagmaciGizlenme() {
+  await temiz();
+  await yalniz(`[o.yagmacilar.find((y) => y.ad === 'kamp yağmacısı 1')]`);
+  const Y = `o.yagmacilar.find((y) => y.ad === 'kamp yağmacısı 1')`;
+  const koy = (yx, yz, px, pz) => ev(({ yx, yz, px, pz }) => { const o = window.oyun; const y = o.yagmacilar.find((y) => y.ad === 'kamp yağmacısı 1'); y.sifirla(); y.tasi(yx, yz); y.bakis = Math.atan2(px - yx, pz - yz); o.konumKoy({ x: px, z: pz, yon: 0 }); }, { yx, yz, px, pz });
+  // 1) Otta eğik, 7,5 m: 4 sn fark etmez.
+  await koy(OT.x + 7.5, OT.z, OT.x, OT.z);
+  await sn(4);
+  const r1 = await ev(() => { const o = window.oyun; const y = o.yagmacilar.find((y) => y.ad === 'kamp yağmacısı 1'); return { d: y.durum, s: y.suphe, g: o.gizli, u: Math.hypot(y.konum.x - o.govde.position.x, y.konum.z - o.govde.position.z) }; });
+  // 2) Otta eğik, 4 m: şüphe dolar ("?"), sonra fark eder ("!").
+  await koy(OT.x + 4, OT.z, OT.x, OT.z);
+  await isaretIzle(Y);
+  const yakin = await bekle(`${Y}.durum !== 'bos'`, null, 10);
+  await sn(0.2);
+  const i2 = await isaretSonuc();
+  // 3) Açıkta: 10,6 m'de 2 sn fark etmez; 9,5 m'de 1 sn içinde eder.
+  const A = { x: OT.x + 7.5, z: OT.z };
+  await koy(A.x + 10.6, A.z, A.x, A.z);
+  await sn(2);
+  const r3 = await ev(() => { const o = window.oyun; const y = o.yagmacilar.find((y) => y.ad === 'kamp yağmacısı 1'); return { d: y.durum, g: o.gizli, u: Math.hypot(y.konum.x - o.govde.position.x, y.konum.z - o.govde.position.z) }; });
+  await koy(A.x + 9.5, A.z, A.x, A.z);
+  const acik = await bekle(`${Y}.durum === 'farkEtti'`, null, 1);
+  const ok = r1.g && r1.d === 'bos' && r1.u > 6 && yakin && i2.soru > 0 && i2.unlem > i2.soru && !r3.g && r3.d === 'bos' && r3.u > 10 && acik;
+  yaz(30, 'Yağmacı gizlenme (Kart 14: otta eğik 6 m dışında görmez, yakında "?" sonra "!"; açıkta 10 m)', ok,
+    `otta ${r1.u.toFixed(1)} m: ${r1.d} (şüphe ${r1.s.toFixed(2)}) · otta 4 m: fark etti ${yakin}, "?" ${i2.soru}. kare, "!" ${i2.unlem}. kare · açıkta ${r3.u.toFixed(1)} m: ${r3.d} · açıkta 9,5 m: fark etti ${acik}`);
+}
+
+/** 31) Kurt rüzgârı: rüzgâr üstündeki oyuncuyu otta da (11 m) koklar; rüzgâr altında 6 m dışında fark etmez (Kart 14 b, d). */
+async function kurtRuzgar() {
+  await temiz();
+  await yalniz(`[]`);
+  const R = { x: Math.sin(-2.2), z: Math.cos(-2.2) }; // supheOrtak.ts ruzgar (estiği yön)
+  const K = `o.suru.kurtlar.find((k) => !k.onder)`;
+  const koy = (d) => ev(({ d, R, OT }) => { const o = window.oyun; o.suru.sifirla(); const k = o.suru.kurtlar.find((k) => !k.onder); k.tasi(OT.x + R.x * d, OT.z + R.z * d); o.konumKoy({ x: OT.x, z: OT.z, yon: 0 }); }, { d, R, OT });
+  // Rüzgâr üstü: koku kurda gider (kurt oyuncunun rüzgâr altında, 11 m).
+  await koy(11);
+  await isaretIzle(K);
+  const ustte = await bekle(`${K}.durum === 'farkEtti'`, null, 2.5);
+  await sn(0.2);
+  const i1 = await isaretSonuc();
+  const r1 = await ev(() => { const o = window.oyun; const k = o.suru.kurtlar.find((k) => !k.onder); return { g: o.gizli, u: Math.hypot(k.konum.x - o.govde.position.x, k.konum.z - o.govde.position.z) }; });
+  // Rüzgâr altı: oyuncu kurdun rüzgâr altında (koku gitmez), 7,5 m: 4 sn fark etmez.
+  await koy(-7.5);
+  await sn(4);
+  const r2 = await ev(() => { const o = window.oyun; const k = o.suru.kurtlar.find((k) => !k.onder); return { d: k.durum, s: k.suphe, g: o.gizli, u: Math.hypot(k.konum.x - o.govde.position.x, k.konum.z - o.govde.position.z) }; });
+  const ok = ustte && r1.g && r1.u > 9.5 && i1.soru > 0 && i1.unlem > i1.soru && r2.g && r2.d === 'bos' && r2.u > 6;
+  yaz(31, 'Kurt rüzgârı (Kart 14: rüzgâr üstünde otta da koklar; rüzgâr altında 6 m dışında görmez; "?" sonra "!")', ok,
+    `rüzgâr üstü ${r1.u.toFixed(1)} m (otta ${r1.g}): fark etti ${ustte}, "?" ${i1.soru}. kare, "!" ${i1.unlem}. kare · rüzgâr altı ${r2.u.toFixed(1)} m: ${r2.d} (şüphe ${r2.s.toFixed(2)})`);
+}
+
+/** 32) Son görülen yer: fark edilen oyuncu ota girince yağmacı son görülen yere gider, 3–5 sn arar, döner; kaçmaz (Kart 14 c). */
+async function sonGorulenYer() {
+  await temiz();
+  await yalniz(`[o.yagmacilar.find((y) => y.ad === 'kamp yağmacısı 1')]`);
+  const Y = `o.yagmacilar.find((y) => y.ad === 'kamp yağmacısı 1')`;
+  const A = { x: OT.x + 7.5, z: OT.z };
+  await ev(({ A }) => { const o = window.oyun; const y = o.yagmacilar.find((y) => y.ad === 'kamp yağmacısı 1'); y.sifirla(); y.tasi(A.x + 9, A.z); o.konumKoy({ x: A.x, z: A.z, yon: 0 }); }, { A });
+  const kovaliyor = await bekle(`${Y}.durum === 'yaklas'`, null, 3);
+  await sn(0.3);
+  const SAK = { x: 10, z: -5 };
+  await ev(({ SAK }) => {
+    const o = window.oyun; const d = window.__d; const y = o.yagmacilar.find((y) => y.ad === 'kamp yağmacısı 1');
+    o.konumKoy({ x: SAK.x, z: SAK.z, yon: 0 });
+    d.sg = { izle: true, t: 0, ara: -1, vardi: -1, don: -1, bos: -1, enYakinQ: 99, durumlar: new Set(), oyuncuyaEnYakin: 99, Q: null };
+    const f = () => {
+      const c = d.sg; if (!c.izle) return;
+      c.t += d.kare; c.durumlar.add(y.durum);
+      const p = o.govde.position;
+      if (Math.hypot(p.x - SAK.x, p.z - SAK.z) > 0.2) o.konumKoy({ x: SAK.x, z: SAK.z, yon: 0 }); // oyuncu otta kıpırdamaz
+      if (y.durum === 'ara' && c.ara < 0) { c.ara = c.t; c.Q = y.sonGorulen.clone(); }
+      if (c.Q) { const q = Math.hypot(y.konum.x - c.Q.x, y.konum.z - c.Q.z); c.enYakinQ = Math.min(c.enYakinQ, q); if (y.durum === 'ara' && q <= 0.6 && c.vardi < 0) c.vardi = c.t; }
+      if (y.durum === 'don' && c.don < 0) c.don = c.t;
+      if (c.don >= 0 && y.durum === 'bos' && c.bos < 0) c.bos = c.t;
+      c.oyuncuyaEnYakin = Math.min(c.oyuncuyaEnYakin, Math.hypot(y.konum.x - SAK.x, y.konum.z - SAK.z));
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  }, { SAK });
+  await bekle(`window.__d.sg.bos >= 0`, null, 25);
+  const r = await ev(() => { const c = window.__d.sg; c.izle = false; return { ...c, durumlar: [...c.durumlar].join('/'), Q: null }; });
+  const arama = r.don - r.vardi;
+  const ok = kovaliyor && r.ara >= 2 && r.ara <= 3.5 && r.vardi >= 0 && arama >= 3 - 0.05 && arama <= 5 + 0.05 && r.bos > 0 && !r.durumlar.includes('farkEtti') && r.oyuncuyaEnYakin > 6;
+  yaz(32, 'Son görülen yer (Kart 14: ota giren oyuncunun son yerine gider, 3–5 sn arar, döner; kaçmaz)', ok,
+    `kovaladı ${kovaliyor} · ${r.ara.toFixed(2)} sn sonra aramaya geçti · son yere ${r.vardi.toFixed(2)} sn'de vardı (en yakın ${r.enYakinQ.toFixed(2)} m) · ${arama.toFixed(2)} sn aradı · ${r.don.toFixed(2)} sn'de döndü, ${r.bos.toFixed(2)} sn'de evinde · durumlar ${r.durumlar} · oyuncuya en yakın ${r.oyuncuyaEnYakin.toFixed(1)} m`);
+}
+
+/** 33) "?" / "!" işaret sınırı (E.3): aynı anda en çok 3 işaret; tüm yağmacılar şüphelenirken sayılır. */
+async function isaretSiniri() {
+  await temiz();
+  const r = await ev(() => {
+    const o = window.oyun;
+    for (const g of o.gozculer) g.bitir({ x: 0, y: 1 });
+    for (const e of [...o.kalkanlilar, ...o.uzakcilar, ...o.malgunKorumalari]) e.ol?.();
+    const ys = o.yagmacilar.filter((y) => y.canli).slice(0, 6);
+    const P = { x: 20, z: -3 };
+    o.konumKoy({ x: P.x, z: P.z, yon: 0 });
+    ys.forEach((y, i) => { y.sifirla(); const a = (i / ys.length) * Math.PI * 2; y.tasi(P.x + Math.sin(a) * 11, P.z + Math.cos(a) * 11); y.suphe = 0.5; });
+    const d = window.__d; d.isn = { izle: true, enCok: 0 };
+    const f = () => { if (!d.isn.izle) return; const n = [...o.yagmacilar, ...o.suru.kurtlar, ...o.gozculer].filter((e) => e.isaret?.sprite.visible).length; d.isn.enCok = Math.max(d.isn.enCok, n); requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+    return ys.length;
+  });
+  await sn(1);
+  const en = await ev(() => { window.__d.isn.izle = false; return window.__d.isn.enCok; });
+  yaz(33, '"?" / "!" sınırı (Kart 14, E.3: aynı anda en çok 3 işaret)', r >= 4 && en >= 1 && en <= 3, `${r} şüpheli yağmacı · aynı anda en çok ${en} işaret`);
+}
+
+/** 34) Tüfekçi dipçiği (#101): dibe girilince beyaz uyarı → dipçik; savuşturulur; vurursa can düşer ve ~1,5–2 m iter; uyarılar arası ≥0,35 sn. */
+async function tufekciDipcik() {
+  await temiz();
+  await yalniz(`[o.uzakcilar.find((x) => x.tur !== 'okcu'), o.uzakcilar.find((x) => x.tur === 'okcu')]`);
+  const U = `o.uzakcilar.find((x) => x.tur !== 'okcu')`;
+  const yanina = () => ev(() => { const o = window.oyun; const u = o.uzakcilar.find((x) => x.tur !== 'okcu'); const b = u.bakis; o.konumKoy({ x: u.konum.x + Math.sin(b) * 1.3, z: u.konum.z + Math.cos(b) * 1.3, yon: b + Math.PI }); });
+  // Okçu uzakta bekler (önce yalnız tüfekçi).
+  await ev(() => { const y = window.oyun.uzakcilar.find((x) => x.tur === 'okcu'); y.sifirla(); y.tasi(60, 60); });
+  await ev(() => { const o = window.oyun; const u = o.uzakcilar.find((x) => x.tur !== 'okcu'); o.konumKoy({ x: u.konum.x + Math.sin(u.bakis) * 10, z: u.konum.z + Math.cos(u.bakis) * 10, yon: u.bakis + Math.PI }); });
+  const konumda = await bekle(`${U}.durum === 'konum'`, null, 4);
+  await yanina();
+  const uyardi = await bekle(`${U}.durum === 'uyari'`, null, 1);
+  const beyaz = await ev(() => window.oyun.uzakcilar.find((x) => x.tur !== 'okcu').beyaz.visible);
+  // 1) Savuşturma: darbeden ~0,1 sn önce.
+  await ev(() => { window.__d.savBas = window.oyun.savunma.sayac['savuşturdun']; });
+  const savusturdu = await savusturDene(`(() => { const u = ${U}; return { durum: u.durum, t: u.t, kirmizi: false, sure: ${UYARI_SURE} * 0.85 }; })()`, 1, 2);
+  const sonra = await ev(() => { const u = window.oyun.uzakcilar.find((x) => x.tur !== 'okcu'); return { d: u.durum, s: u.sarsilSure }; });
+  // 2) Vuruş: bekleme (3 sn) bitince yine dibine gir, savuşturma; can ve itme ölçülür.
+  await sn(3.2);
+  await bekle(`${U}.durum === 'konum'`, null, 3);
+  await yanina();
+  const can0 = await ev(() => window.oyun.savunma.can);
+  const p0 = await ev(() => { const p = window.oyun.govde.position; return { x: p.x, z: p.z }; });
+  const vurdu = await bekle(`${U}.durum === 'savur'`, null, 1.5);
+  const tani = await ev(() => { const o = window.oyun; const u = o.uzakcilar.find((x) => x.tur !== 'okcu'); const p = o.govde.position; return `${u.durumSatiri()} · uzak ${Math.hypot(u.konum.x - p.x, u.konum.z - p.z).toFixed(2)} · hak ${[...o.hak.sahipler].map((h) => h.ad).join(',')} uzakSahip ${o.hak.uzakSahip?.ad} · dipçikten ${(performance.now() / 1000 - u.sonDipcik).toFixed(2)} sn`; });
+  const can1 = await ev(() => window.oyun.savunma.can);
+  await sn(0.8);
+  const it = await ev((p0) => { const p = window.oyun.govde.position; return Math.hypot(p.x - p0.x, p.z - p0.z); }, p0);
+  // 3) Okçuyla birlikte 10 sn: uyarı başlangıçları arası ≥0,35 sn (#93), tüfekçi de sıra alır.
+  const bas = await ev(() => { const o = window.oyun; const u = o.uzakcilar.find((x) => x.tur !== 'okcu'); const y = o.uzakcilar.find((x) => x.tur === 'okcu'); y.tasi(u.konum.x + 9, u.konum.z); y.durumaGec('farkEtti');
+    const d = window.__d; d.tdp = { izle: true };
+    const f = () => { if (!d.tdp.izle) return; const p = o.govde.position; const a = Math.hypot(u.konum.x - p.x, u.konum.z - p.z); if (u.durum === 'konum' && a > 2.2) { const b = u.bakis; o.konumKoy({ x: u.konum.x + Math.sin(b) * 1.3, z: u.konum.z + Math.cos(b) * 1.3, yon: b + Math.PI }); } requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+    return performance.now() / 1000; });
+  await sn(10);
+  const g = await ev((bas) => { window.__d.tdp.izle = false; const gl = window.oyun.hak.gunluk.filter((e) => e.t >= bas); let az = Infinity; for (let i = 1; i < gl.length; i++) az = Math.min(az, gl[i].t - gl[i - 1].t); return { n: gl.length, az, tufek: gl.filter((e) => e.ad === 'tüfekçi').length, ok: gl.filter((e) => e.ad === 'okçu').length }; }, bas);
+  const ok = konumda && uyardi && beyaz && savusturdu && sonra.d === 'sarsildi' && vurdu && can1 < can0 && it >= 1.2 && it <= 2.5 && g.tufek >= 1 && g.ok >= 1 && g.az >= 0.35 - 1e-6;
+  yaz(34, 'Tüfekçi dipçiği (Kart 14, #101: dibe girilince beyaz uyarı → dipçik; savuşturulur; vurunca iter; uyarı arası ≥0,35 sn)', ok,
+    `uyardı ${uyardi} (beyaz ${beyaz}) · savuşturuldu ${savusturdu} → ${sonra.d} ${sonra.s} sn · vurdu ${vurdu}: can ${can0.toFixed(0)} → ${can1.toFixed(0)}, itildi ${it.toFixed(2)} m · okçuyla: ${g.n} uyarı (tüfekçi ${g.tufek}, okçu ${g.ok}), en kısa ara ${Number.isFinite(g.az) ? g.az.toFixed(2) : '—'} sn${vurdu ? '' : ' · ' + tani}`);
+}
+
 // ---------------------------------------------------------------- ana akış
 let sunucu, tarayici;
 try {
@@ -1473,12 +1643,12 @@ try {
   p.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
   p.on('pageerror', (e) => hatalar.push(String(e)));
   if (await acilis()) {
-    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi], [27, 'Tüfekçinin dibine girme', tufekciDibe], [28, 'Gözcü gizlenme penceresi', gozcuPencere], [29, 'En çok 2 saldıran', ikiSaldiran]]) {
+    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi], [27, 'Tüfekçinin dibine girme', tufekciDibe], [28, 'Gözcü gizlenme penceresi', gozcuPencere], [29, 'En çok 2 saldıran', ikiSaldiran], [30, 'Yağmacı gizlenme', yagmaciGizlenme], [31, 'Kurt rüzgârı', kurtRuzgar], [32, 'Son görülen yer', sonGorulenYer], [33, 'İşaret sınırı', isaretSiniri], [34, 'Tüfekçi dipçiği', tufekciDipcik]]) {
       if (SADECE && no && !SADECE.includes(no)) continue;
       try { await f(); } catch (e) { yaz(no, ad, false, `deneme çöktü: ${String(e.message ?? e).split('\n')[0]}`); }
     }
     if (hatalar.length) yaz(2, 'Açılış: deneme boyunca konsol hatası', false, hatalar.slice(0, 3).join(' | '));
-  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]) yaz(no, 'denenemedi (açılış düştü)', false);
+  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]) yaz(no, 'denenemedi (açılış düştü)', false);
 } catch (e) {
   yaz(0, 'Deneme seti kurulamadı', false, String(e.message ?? e));
 } finally {

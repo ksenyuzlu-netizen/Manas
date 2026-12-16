@@ -11,7 +11,7 @@ import type { Savunma } from './savunma';
 import { Cubuk, donusSinirla, Hareket, HAREKET, type Yagmaci, type SaldiriHakki } from './dusman';
 import { yildiz } from './kurt';
 import { gorusKesilir } from './gozcu';
-import { cinSesi, derinSes, yaySesi, tufekSesi } from './ses';
+import { cinSesi, derinSes, savurusSesi, yaySesi, tufekSesi } from './ses';
 import { uyariOklari } from './uyariOklari';
 import { OkcuModel } from './okcuModel';
 import { TufekciModel } from './tufekciModel';
@@ -22,7 +22,8 @@ import { TufekciModel } from './tufekciModel';
 // kesilir; beyaz uyarı, savuşturulursa ok seker. Tüfekçi: kırmızı (kaçılır), sonra uzun doldurma: savunmasız.
 
 type Tur = 'okcu' | 'tufekci';
-type Durum = 'bos' | 'farkEtti' | 'konum' | 'ger' | 'nisan' | 'doldur' | 'sarsildi' | 'sendele' | 'duraksa' | 'olu';
+/** Kart 14 (#101): tüfekçi dibine girilince 'uyari' (beyaz) → 'savur' (dipçik) → 'toparlan'. */
+type Durum = 'bos' | 'farkEtti' | 'konum' | 'ger' | 'nisan' | 'doldur' | 'uyari' | 'savur' | 'toparlan' | 'sarsildi' | 'sendele' | 'duraksa' | 'olu';
 
 const FARK_ETME = 14;
 const UNLEM_SURE = 0.6;
@@ -45,6 +46,8 @@ const SENDELE = 2.5;
 const CUBUK_GORUNUR = 3;
 const OLUM_KAYBOL = 3;
 const ALARM = 10;
+/** Kart 14 (#101, savaş tasarımcısı): dipçikle itme. Uyarı ortak sürenin 0,85'i (yağmacıyla aynı, E.2); savuşturulabilir. */
+const DIPCIK = { tetik: 1.6, menzil: 1.8, uyariCarpan: 0.85, vurus: 0.15, toparlan: 0.6, hasar: 12, itme: 16, bekleme: 3, savusturDenge: 25, sarsil: 1.0, one: 0.3 };
 
 function aciFark(a: number, b: number): number {
   const f = a - b;
@@ -83,6 +86,10 @@ export class Uzakci implements Hedef {
   private fitilTasindi = false;
   private oncekiKonum = new THREE.Vector3();
   private atis = 0; // tüfek: atılan; okçu: atılan ok sayısı
+  /** Kart 14: son dipçik vuruşunun anı (sn); bekleme için. */
+  private sonDipcik = -Infinity;
+  /** Kart 14: dipçik savuşturulunca sarsılma uzun (1 sn); öbür sarsılmalar SARSILMA. */
+  private sarsilSure = SARSILMA;
 
   // Okçu
   private oklar: Ok[] = [];
@@ -220,6 +227,8 @@ export class Uzakci implements Hedef {
     this.t = 0;
     this.dusus = 0;
     this.atis = 0;
+    this.sonDipcik = -Infinity;
+    this.sarsilSure = SARSILMA;
     this.grup.visible = true;
     this.ic.rotation.set(0, 0, 0);
     this.ic.position.set(0, 0, 0);
@@ -276,7 +285,7 @@ export class Uzakci implements Hedef {
   }
 
   private durumaGec(d: Durum): void {
-    if (d !== 'ger' && d !== 'nisan') this.hak.birak(this); // hak yalnız uyarı süresince tutulur
+    if (d !== 'ger' && d !== 'nisan' && d !== 'uyari' && d !== 'savur') this.hak.birak(this); // hak yalnız uyarı süresince tutulur
     if (d !== 'konum') this.hak.siradanCik(this);
     if (d === 'sendele') this.savunma.metin('Sendeledi! Vuruş\'a dokun', '#f2c85b');
     this.durum = d;
@@ -286,6 +295,9 @@ export class Uzakci implements Hedef {
     if (d === 'konum') this.bekleSure = (OK_BEKLE[0] + Math.random() * (OK_BEKLE[1] - OK_BEKLE[0])) * this.kisilik.bekle * (this.moral.dusuk ? MORAL.bekleUzak : 1);
     if (d === 'ger') { cinSesi(); saldiriBagirisi(this.ad); }
     if (d === 'nisan') { derinSes(); saldiriBagirisi(this.ad); }
+    if (d === 'uyari') { cinSesi(); saldiriBagirisi(this.ad); }
+    if (d === 'savur') savurusSesi(1);
+    if (d !== 'sarsildi') this.sarsilSure = SARSILMA;
   }
 
   guncelle(dt: number, oyuncu: THREE.Vector3): void {
@@ -337,6 +349,12 @@ export class Uzakci implements Hedef {
         yuz(8);
         mesafeKoru();
         if (this.savunma.can <= 0) break;
+        // Kart 14 (#101): dibine girilince dipçikle iter (nişan ve doldurma kesilmez: yalnız konumdayken).
+        if (this.tur === 'tufekci' && uzak <= DIPCIK.tetik && sn - this.sonDipcik >= DIPCIK.bekleme) {
+          if (this.hak.iste(this, true) && this.hak.uyariIzin(this)) { this.durumaGec('uyari'); break; } // #93: uyarılar arası ≥0,35 sn
+          this.hak.siradanCik(this); this.hak.birak(this);
+          break;
+        }
         // Ortak hak havuzu; uzakçı 3 sn bekleyince öncelik alır (yakın dövüşçüler onu aç bırakmasın).
         if (this.t >= this.bekleSure && goruyor && uzak <= FARK_ETME + 4) {
           // Kart 07: hak alınsa da önceki uyarıdan 0,35 sn geçmeden germeye/nişana başlamaz (hak tutulur, sonraki karede yine dener).
@@ -368,6 +386,37 @@ export class Uzakci implements Hedef {
         if (this.t >= NISAN) this.tufekAt(oyuncu);
         break;
       }
+      case 'uyari': {
+        // Dipçik uyarısı (beyaz): tüfeği geri çeker; sonunda öne atılıp dipçikle vurur.
+        yuz(8);
+        if (this.t >= ayar.uyariSure * DIPCIK.uyariCarpan) {
+          this.sonDipcik = sn;
+          const u2 = Math.max(0, uzak - DIPCIK.one);
+          const sonuc = this.savunma.coz(false, u2, oyuncuYon, this.bakis, DIPCIK.hasar, `${this.ad} (dipçik)`, DIPCIK.menzil);
+          this.durumaGec('savur');
+          if (sonuc === 'darbe aldın') this.savunma.sek(new THREE.Vector3(dx, 0, dz), DIPCIK.itme); // ~1,6 m geri itilir
+          else if (sonuc === 'savuşturdun') {
+            this.parlama = 1;
+            this.itme.set(-dx / uzak, 0, -dz / uzak).multiplyScalar(3);
+            this.denge -= DIPCIK.savusturDenge;
+            this.sonVurulma = sn;
+            if (this.denge <= 0) { this.denge = 0; this.durumaGec('sendele'); }
+            else { this.durumaGec('sarsildi'); this.sarsilSure = DIPCIK.sarsil; }
+          }
+        }
+        break;
+      }
+      case 'savur': {
+        // Öne atılma vuruş süresine yayılır (rig-animasyon: tek karede 0,3 m sıçramasın); hasar uyarının sonunda hesaplandı.
+        const a = Math.min(dt, Math.max(0, DIPCIK.vurus - (this.t - dt))) / DIPCIK.vurus * DIPCIK.one;
+        if (a > 0) this.tasi(k.x + Math.sin(this.bakis) * a, k.z + Math.cos(this.bakis) * a);
+        if (this.t >= DIPCIK.vurus) this.durumaGec('toparlan');
+        break;
+      }
+      case 'toparlan':
+        // Vurma fırsatı; sonra geri çekilip nişana döner.
+        if (this.t >= DIPCIK.toparlan) this.durumaGec('konum');
+        break;
       case 'doldur':
         // Uzun doldurma: yerinden kıpırdamaz, savunmasız (4.3). Tüfeği dikip harbiyle doldurur.
         this.silahKol.rotation.x = -1.2 + Math.sin(this.t * 9) * 0.15;
@@ -376,8 +425,8 @@ export class Uzakci implements Hedef {
         break;
       case 'sarsildi':
         this.silahKol.rotation.x = 0;
-        this.ic.rotation.x = -0.25 * Math.sin(Math.min(1, this.t / SARSILMA) * Math.PI);
-        if (this.t >= SARSILMA) { this.ic.rotation.x = 0; this.durumaGec('konum'); }
+        this.ic.rotation.x = -0.25 * Math.sin(Math.min(1, this.t / this.sarsilSure) * Math.PI);
+        if (this.t >= this.sarsilSure) { this.ic.rotation.x = 0; this.durumaGec('konum'); }
         break;
       case 'sendele':
         this.ic.rotation.x = -0.3 - 0.08 * Math.sin(this.t * 6);
@@ -414,9 +463,9 @@ export class Uzakci implements Hedef {
           this.model.namluYeri.add(this.namluIsigi);
           this.namluIsigi.position.set(0, 0, 0.05);
         }
-        this.model.guncelle(dt, this.durum === 'duraksa' ? 'konum' : this.durum, this.t, { nisanSure: NISAN, doldurSure: ayar.tufekDoldurma, sarsilSure: SARSILMA, hiz, geri, parlama: this.parlama });
+        this.model.guncelle(dt, this.durum === 'duraksa' ? 'konum' : this.durum, this.t, { nisanSure: NISAN, doldurSure: ayar.tufekDoldurma, sarsilSure: this.sarsilSure, hiz, geri, parlama: this.parlama, uyariSure: ayar.uyariSure * DIPCIK.uyariCarpan, savurSure: DIPCIK.vurus, toparlanSure: DIPCIK.toparlan });
       } else {
-        this.model.guncelle(dt, this.durum === 'duraksa' ? 'konum' : this.durum, this.t, { uyariSure: ayar.uyariSure, sarsilSure: SARSILMA, hiz, geri, parlama: this.parlama });
+        this.model.guncelle(dt, this.durum === 'duraksa' || this.durum === 'uyari' || this.durum === 'savur' || this.durum === 'toparlan' ? 'konum' : this.durum, this.t, { uyariSure: ayar.uyariSure, sarsilSure: SARSILMA, hiz, geri, parlama: this.parlama });
       }
     }
     this.oncekiKonum.copy(this.grup.position);
@@ -532,15 +581,16 @@ export class Uzakci implements Hedef {
       this.unlem.position.set(p.x, 2.35, p.z);
       this.unlem.quaternion.copy(q);
     }
-    this.beyaz.visible = this.durum === 'ger';
+    this.beyaz.visible = this.durum === 'ger' || this.durum === 'uyari';
     this.kirmiziIsaret.visible = this.durum === 'nisan';
-    const o = this.durum === 'ger' ? Math.min(1, this.t / ayar.uyariSure) : Math.min(1, this.t / NISAN);
+    const o = this.durum === 'ger' ? Math.min(1, this.t / ayar.uyariSure) : this.durum === 'uyari' ? Math.min(1, this.t / (ayar.uyariSure * DIPCIK.uyariCarpan)) : Math.min(1, this.t / NISAN);
     if (this.beyaz.visible || this.kirmiziIsaret.visible) {
       const isaret = this.beyaz.visible ? this.beyaz : this.kirmiziIsaret;
       isaret.position.set(p.x, 2.75, p.z);
       isaret.quaternion.copy(q);
       isaret.scale.setScalar(0.7 + 0.6 * o + (o > 0.85 ? 0.25 : 0));
       if (this.kirmiziIsaret.visible) uyariOklari.bildir(p, true, o); // okun kenar oku okun kendisinden gelir
+      else if (this.durum === 'uyari') uyariOklari.bildir(p, false, o);
     }
     this.cubuklar.visible = this.canli && (this.savas.hedef === this || sn - this.sonVurulma < CUBUK_GORUNUR);
     if (this.cubuklar.visible) {

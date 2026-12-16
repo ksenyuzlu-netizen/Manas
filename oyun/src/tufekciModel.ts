@@ -8,6 +8,17 @@ const KLIP = {
   bos: 'Lower_Weapon_Look_Raise', ileri: 'Walk_Forward_While_Shooting', doldur: 'Standing_Reload',
   sendele: 'Gunshot_Reaction', olum: 'Armature|Shot_and_Slow_Fall_Backward|baselayer',
   yuru: 'Confident_Strut', // Kart 13: tüfekçiye özel yürüyüş (yer değiştirirken; tüfek iki elde taşınır, IK)
+  dipcik: 'Armature|Push_Forward_and_Stop|baselayer', // Kart 14 (#101): iki elle ileri itiş; dipçik vuruşu (E.6: başka karakterde yok)
+};
+/** Kart 14: Push_Forward_and_Stop içinde uyarı (yaklaşma, eller göğüste), vuruş anı ve toparlanma (sn; meshy-uzmani kemik ölçümü). */
+const DIPCIK_KLIP = { bas: 0.9, hazir: 1.8, vurus: 1.85, bit: 1.9, son: 2.6 }; // rig-animasyon: vuruş anı hasar anına (savur başı) ~2 kare
+/** Dipçik duruşu (görsel denetçi, FM 23-25 "smash"): kabza sağ yumrukta; kurarken namlu ~27° yukarı-geri, kabza omuz
+ *  hizasında gövdeye yakın; vuruşta namlu geride yataya yakın (~7°), dipçik çene hizasında öne itilir. Namlu sol omuz
+ *  tarafına (sag −0,1). kabza: yerden yükseklik (m), kalçadan öne ve sağa (m). Gövde öne eğimi klipte ~40°: Spine düzeltilir. */
+const DIPCIK_DURUS = {
+  hazir: { yuk: 0.45, geri: 0.9, kabza: { yuk: 1.25, on: 0.05, sag: 0.12 } },
+  vurus: { yuk: 0.12, geri: 1.0, kabza: { yuk: 1.5, on: 0.42, sag: 0.05 } },
+  sag: -0.1, solAvuc: 0.42, egim: 0.62, // rad: Spine geri düzeltmesi (öne eğim ≤15°)
 };
 const DONGU = ['bos', 'ileri', 'geri', 'sendele', 'yuru', 'yuruGeri'];
 /** Lower_Weapon_Look_Raise içinde tüfeği kaldırış (sn). */
@@ -23,6 +34,8 @@ const YURU_SINIR = [0.6, 1.6] as const;
 /** Kart 13: yürürken tüfek göğüs önünde çapraz taşınır (namlu sol omuz önünde yukarı); kabza sağ kalçanın önünde (m). */
 const TASI = { sag: 0.1, on: 0.22, yuk: 0.05, yon: { yuk: 1, sol: 0.55, on: 0.45 }, solAvuc: 0.45 };
 const GERI_TEPME = 0.18; // sn
+/** Spine'ın yerel X ekseninde geriye doğru dönüş işareti (ölçümle). */
+const EGIM_YON = -1;
 
 const AGAC = new THREE.MeshStandardMaterial({ color: 0x5a3a20, roughness: 0.8 });
 const DEMIR = new THREE.MeshStandardMaterial({ color: 0x3c3f44, metalness: 0.75, roughness: 0.45 });
@@ -108,7 +121,7 @@ function yukle(): Promise<Kaynak> {
   return kaynak;
 }
 
-export type TufekciDurum = 'bos' | 'farkEtti' | 'konum' | 'ger' | 'nisan' | 'doldur' | 'sarsildi' | 'sendele' | 'olu';
+export type TufekciDurum = 'bos' | 'farkEtti' | 'konum' | 'ger' | 'nisan' | 'doldur' | 'uyari' | 'savur' | 'toparlan' | 'sarsildi' | 'sendele' | 'olu';
 
 export class TufekciModel {
   hazir = false;
@@ -149,7 +162,7 @@ export class TufekciModel {
   }
 
   /** hiz: yerdeki hız (m/sn), geri: bakışın tersine yürüyor. nisanSure: nişan süresi, doldurSure: doldurma süresi. */
-  guncelle(dt: number, durum: TufekciDurum, t: number, o: { nisanSure: number; doldurSure: number; sarsilSure: number; hiz: number; geri: boolean; parlama: number }): void {
+  guncelle(dt: number, durum: TufekciDurum, t: number, o: { nisanSure: number; doldurSure: number; sarsilSure: number; hiz: number; geri: boolean; parlama: number; uyariSure: number; savurSure: number; toparlanSure: number }): void {
     const k = this.k;
     if (!k) return;
     let hedef = 'bos';
@@ -171,6 +184,10 @@ export class TufekciModel {
         else tek = { ad: 'doldur', zaman: (t - GERI_TEPME) / Math.max(0.1, o.doldurSure - GERI_TEPME) * k.sure('doldur') };
         break;
       }
+      // Kart 14: dipçik. Uyarıda klip yaklaşma kısmında (eller göğüste), vuruşta asıl itiş, sonra toparlanma.
+      case 'uyari': tek = { ad: 'dipcik', zaman: DIPCIK_KLIP.bas + (DIPCIK_KLIP.hazir - DIPCIK_KLIP.bas) * Math.min(1, t / o.uyariSure) }; break;
+      case 'savur': tek = { ad: 'dipcik', zaman: DIPCIK_KLIP.hazir + (DIPCIK_KLIP.bit - DIPCIK_KLIP.hazir) * Math.min(1, t / o.savurSure) }; break;
+      case 'toparlan': tek = { ad: 'dipcik', zaman: DIPCIK_KLIP.bit + (DIPCIK_KLIP.son - DIPCIK_KLIP.bit) * Math.min(1, t / o.toparlanSure) }; break;
       case 'sarsildi': tek = { ad: 'sendele', zaman: Math.min(1, t / o.sarsilSure) * 0.43 }; break;
       case 'sendele': hedef = 'sendele'; break;
       // Vurulup geri sendeler, sırtüstü düşer (Kural E.6: Manas'ın ölümünden ayrı klip); 1,6 kat hızlı, ilk sarsılış atlanır.
@@ -183,12 +200,21 @@ export class TufekciModel {
     k.m.rotation.y = -THREE.MathUtils.degToRad(k.ortalama(NISAN_ACI));
     const tepme = durum === 'doldur' && t < GERI_TEPME ? Math.sin((t / GERI_TEPME) * Math.PI) : 0;
     const dolduruyor = durum === 'doldur' && t >= GERI_TEPME;
-    this.tufegiYerlestir(dt, durum, dolduruyor, tepme, dolduruyor ? (t - GERI_TEPME) / Math.max(0.1, o.doldurSure - GERI_TEPME) : 0, k.ortalama({ yuru: 1, yuruGeri: 1 }));
+    // Dipçik duruşu ağırlığı: uyarıda 0 → 1 (geri çekme), vuruşta öne, toparlanmada sönümlenir.
+    const dip = durum === 'uyari' ? Math.min(1, t / o.uyariSure) : durum === 'savur' ? 1 : durum === 'toparlan' ? 1 - Math.min(1, t / o.toparlanSure) : 0;
+    const dipVurus = durum === 'savur' ? Math.min(1, t / o.savurSure) : durum === 'toparlan' ? 1 : 0;
+    // Gövde eğimi düzeltmesi (klipteki ~40° öne eğilme; görsel denetçi ≤15°): toparlanırken söner.
+    if (dip > 0) {
+      const w = EGIM_YON * Math.min(1, dip * 2.5);
+      k.m.getObjectByName('Spine')?.rotateX(w * DIPCIK_DURUS.egim);
+      k.m.getObjectByName('Spine01')?.rotateX(w * DIPCIK_DURUS.egim * 0.6);
+    }
+    this.tufegiYerlestir(dt, durum, dolduruyor, tepme, dolduruyor ? (t - GERI_TEPME) / Math.max(0.1, o.doldurSure - GERI_TEPME) : 0, k.ortalama({ yuru: 1, yuruGeri: 1 }), dip, dipVurus);
   }
 
   /** Tüfek sağ yumrukta (kabza); nişanda namlu yatay, sol avuç ön kundağı alttan tutar (IK).
    *  Doldururken tüfek gövdenin sağında dikine, dipçik yerde; sol el namluyu tutar, sağ el harbiyi iter (IK). */
-  private tufegiYerlestir(dt: number, durum: TufekciDurum, dolduruyor: boolean, tepme: number, doldurOran: number, tasi: number): void {
+  private tufegiYerlestir(dt: number, durum: TufekciDurum, dolduruyor: boolean, tepme: number, doldurOran: number, tasi: number, dip = 0, dipVurus = 0): void {
     const tf = this.tufek, k = this.k;
     if (!tf || !k || this.sagKol.length < 3 || this.solKol.length < 3) return;
     k.m.updateMatrixWorld(true);
@@ -234,6 +260,24 @@ export class TufekciModel {
       hedefYon.lerp(tYon, tasiW).normalize();
       solAvuc += (TASI.solAvuc - solAvuc) * tasiW;
     }
+    // Kart 14: dipçik vuruşu. Kabza sağ yumrukta; namlu yukarı-geri, dipçik öne-aşağı (uyarıda geri çekilir, vuruşta öne).
+    const dipcikte = durum === 'uyari' || durum === 'savur' || durum === 'toparlan';
+    if (dipcikte) {
+      // Uyarıda dik duruştan kurulmuş duruşa (dip 0 → 1), vuruşta öne.
+      const kur = durum === 'uyari' ? dip : 1;
+      const yuk = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1, DIPCIK_DURUS.hazir.yuk, kur), DIPCIK_DURUS.vurus.yuk, dipVurus);
+      const geri = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.15, DIPCIK_DURUS.hazir.geri, kur), DIPCIK_DURUS.vurus.geri, dipVurus);
+      const dYon = new THREE.Vector3(0, yuk, 0).addScaledVector(on, -geri).addScaledVector(sag, DIPCIK_DURUS.sag).normalize();
+      // Kabza: kurarken omuz hizasında, vuruşta çene hizasında öne; uyarının başında yumruktan oraya geçer.
+      const H = DIPCIK_DURUS.hazir.kabza, V = DIPCIK_DURUS.vurus.kabza;
+      const kalca = yerel(k.m.getObjectByName('Hips') ?? k.m);
+      const kb = new THREE.Vector3(kalca.x, 0, kalca.z)
+        .addScaledVector(on, THREE.MathUtils.lerp(H.on, V.on, dipVurus)).addScaledVector(sag, THREE.MathUtils.lerp(H.sag, V.sag, dipVurus));
+      kb.y = THREE.MathUtils.lerp(H.yuk, V.yuk, dipVurus);
+      kabza = R.clone().lerp(kb, kur);
+      hedefYon.copy(dYon);
+      solAvuc = DIPCIK_DURUS.solAvuc;
+    }
     if (durum === 'olu') {
       // Ölüm: tüfek elden yere düşer, yatay yatar (dipçik toprağa girmez).
       hedefYon.y = 0;
@@ -243,7 +287,7 @@ export class TufekciModel {
       this.dusmeY = Math.max(0.035, this.dusmeY - dt * 2.5);
     } else this.dusmeY = 9;
     if (hedefYon.lengthSq() < 0.5) hedefYon.set(0, 0, 1);
-    this.yon.lerp(hedefYon, 1 - Math.exp(-(durum === 'olu' ? 6 : 18) * dt)).normalize();
+    this.yon.lerp(hedefYon, 1 - Math.exp(-(durum === 'olu' ? 6 : durum === 'savur' ? 45 : 18) * dt)).normalize(); // Kart 14: dipçik vuruşu keskin
     // Geri tepme: tüfek geri kayar, namlu kalkar.
     const yukari = new THREE.Vector3(0, 1, 0);
     const d = this.yon.clone();
@@ -265,7 +309,8 @@ export class TufekciModel {
     // Doldururken (de Gheyn 1608): sol el namluyu göğüs hizasından tutar, sağ el harbiyi iter.
     this.wSag += ((harbiVar ? 1 : 0) - this.wSag) * yumusak;
     if (tasiW > 0.01) this.elKoy(this.sagKol, this.sagKavrama, tf.g.localToWorld(new THREE.Vector3(0, 0, 0)), tasiW); // kabza sağ yumrukta
-    this.wSol += ((dolduruyor || (nisanda && solAvuc > 0.2) ? 1 : 0) - this.wSol) * yumusak;
+    if (dipcikte) this.elKoy(this.sagKol, this.sagKavrama, tf.g.localToWorld(new THREE.Vector3(0, 0, 0)), 1); // Kart 14: kabza yumrukta
+    this.wSol += ((dolduruyor || dipcikte || (nisanda && solAvuc > 0.2) ? 1 : 0) - this.wSol) * yumusak;
     if (this.wSol > 0.01) {
       const hedef = dolduruyor
         ? tf.g.localToWorld(new THREE.Vector3(0, 0.035, NAMLU_BOY - 0.3)) // namlu, ağzın 30 cm altı

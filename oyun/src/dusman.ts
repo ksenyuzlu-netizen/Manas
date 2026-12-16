@@ -11,6 +11,7 @@ import type { Savunma } from './savunma';
 import { cinSesi, savurusSesi } from './ses';
 import { uyariOklari } from './uyariOklari';
 import { YagmaciModel } from './yagmaciModel';
+import { algi, ALGI_YAGMACI, ARAMA, SUPHE_ESIK, SupheIsareti, type OyuncuIzi } from './supheOrtak';
 
 // Adım 7.4a (Karar #48): ilk düşman türü, yaya at yağmacısı (3.3: Bölüm 1).
 // Adım 7.4b: grup; saldırmak için "saldırı hakkı" gerekir, aynı anda en çok 2 (4.3). Hakkı olmayanlar
@@ -19,7 +20,7 @@ import { YagmaciModel } from './yagmaciModel';
 // Yağmacı: hemen saldırır, uyarıda kılıcını kaldırır, hızlı tek vuruş, az dengeli (4.3).
 // Görünüş yer tutucu bloklar; gerçek model Aşama 8'de. Halk adı ve etnik iz yok (Karar #11).
 
-const FARK_ETME = 10; // m
+// Kart 14: fark etme uzaklığı supheOrtak.ts ALGI_YAGMACI (açıkta 10 m, otta eğik 6 m).
 const UNLEM_SURE = 0.6; // sn: fark edince başında "!"
 const KOSMA = 3.2; // m/sn
 const SALDIRI_MESAFE = 1.9; // m: bu uzaklıkta durup saldırıya hazırlanır
@@ -208,7 +209,8 @@ export class KaymaYonu {
 
 const YAKLAS_HAK = 5;
 
-type Durum = 'bos' | 'farkEtti' | 'yaklas' | 'dolas' | 'bekle' | 'uyari' | 'savur' | 'toparlan' | 'sarsildi' | 'sendele' | 'duraksa' | 'olu';
+/** Kart 14: 'ara' son görülen yerde arar, 'don' evine döner (U5). */
+type Durum = 'bos' | 'ara' | 'don' | 'farkEtti' | 'yaklas' | 'dolas' | 'bekle' | 'uyari' | 'savur' | 'toparlan' | 'sarsildi' | 'sendele' | 'duraksa' | 'olu';
 
 function aciFark(a: number, b: number): number {
   const f = a - b;
@@ -274,7 +276,12 @@ export class Yagmaci implements Hedef {
   private duraksaSure = 0;
   private oncekiDusuk = false;
 
-  private unlem: THREE.Mesh;
+  /** Kart 14 (U5): şüphe 0..1 ve ortak "?" / "!" işareti; fark ettikten sonra oyuncunun son görüldüğü yer. */
+  suphe = 0;
+  readonly isaret: SupheIsareti;
+  private sonGorulen = new THREE.Vector3();
+  private gorulmeyen = 0;
+  private hizliFark = false;
   private beyaz: THREE.Group;
   private canCubuk = new Cubuk(0xd0453a, 0.9, 0.08);
   private dengeCubuk = new Cubuk(0xf2c85b, 0.9, 0.05);
@@ -328,13 +335,9 @@ export class Yagmaci implements Hedef {
     this.tutamak.position.y = 1.0;
     this.grup.add(this.tutamak);
 
-    // "!" (fark etti) ve beyaz uyarı (Karar #35).
+    // Beyaz uyarı (Karar #35); "?" / "!" ortak işaret (Kart 14, sinematograf: 0,55 m, 2,55 m).
     const beyazMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, side: THREE.DoubleSide });
-    this.unlem = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.36), beyazMat);
-    this.unlem.renderOrder = 11;
-    const nokta = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), beyazMat);
-    nokta.position.y = -0.27;
-    this.unlem.add(nokta);
+    this.isaret = new SupheIsareti(sahne, 0.55, 2.55);
     this.beyaz = new THREE.Group();
     for (const m of [new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 40), beyazMat), new THREE.Mesh(new THREE.CircleGeometry(0.12, 28), beyazMat)]) {
       m.renderOrder = 11;
@@ -342,8 +345,8 @@ export class Yagmaci implements Hedef {
     }
     this.cubuklar.add(this.canCubuk.grup, this.dengeCubuk.grup);
     this.dengeCubuk.grup.position.y = -0.1;
-    this.unlem.visible = this.beyaz.visible = this.cubuklar.visible = false;
-    sahne.add(this.grup, this.unlem, this.beyaz, this.cubuklar);
+    this.beyaz.visible = this.cubuklar.visible = false;
+    sahne.add(this.grup, this.beyaz, this.cubuklar);
 
     this.carp = { tur: 'daire', x: ev.x, z: ev.z, r: 0.3 };
     carpismalar.push(this.carp);
@@ -366,6 +369,10 @@ export class Yagmaci implements Hedef {
     this.t = 0;
     this.dusus = 0;
     this.bitirildi = false;
+    this.suphe = 0;
+    this.gorulmeyen = 0;
+    this.hizliFark = false;
+    this.isaret.kapat();
     this.grup.visible = true;
     this.grup.rotation.set(0, 0, 0);
     this.tasi(this.ev.x, this.ev.z);
@@ -380,7 +387,7 @@ export class Yagmaci implements Hedef {
 
   /** Grup: biri fark edince yakındakiler de fark eder. */
   uyandir(): void {
-    if (this.durum === 'bos') this.durumaGec('farkEtti');
+    if (this.durum === 'bos' || this.durum === 'ara' || this.durum === 'don') this.durumaGec('farkEtti');
   }
 
   durumSatiri(): string {
@@ -403,7 +410,7 @@ export class Yagmaci implements Hedef {
     this.sonVurulma = performance.now() / 1000;
     this.parlama = 1;
     this.itme.set(yon.x, 0, yon.y).multiplyScalar(1.5 + guc);
-    if (this.durum === 'bos' || this.durum === 'farkEtti') this.durumaGec('yaklas');
+    if (this.durum === 'bos' || this.durum === 'farkEtti' || this.durum === 'ara' || this.durum === 'don') { this.suphe = 1; this.isaret.unlem(); this.durumaGec('yaklas'); }
     if (this.can <= 0) { this.ol(); return; }
     if (this.durum === 'sendele') return; // sendelerken denge değişmez; bitirici bekler
     this.denge -= denge;
@@ -437,12 +444,25 @@ export class Yagmaci implements Hedef {
     if (d === 'bekle') this.bekleSure = (BEKLE[0] + Math.random() * (BEKLE[1] - BEKLE[0])) * this.kisilik.bekle;
     if (d === 'dolas') this.bekleSure = (SIRA_BEKLE[0] + Math.random() * (SIRA_BEKLE[1] - SIRA_BEKLE[0])) * this.kisilik.bekle * (this.moral.dusuk ? MORAL.bekle : 1);
     if (d === 'yaklas') this.takilma.sifirla();
-    if (d === 'uyari') { cinSesi(); saldiriBagirisi(this.ad); }
+    if (d === 'uyari') { cinSesi(); saldiriBagirisi(this.ad); this.isaret.kapat(); }
+    if (d === 'farkEtti') { this.suphe = 1; this.isaret.unlem(); }
+    if (d === 'ara') { this.suphe = Math.max(this.suphe, SUPHE_ESIK.ariyor); this.gorulmeyen = 0; }
+    if (d === 'farkEtti') this.gorulmeyen = 0;
     if (d === 'savur') savurusSesi(1);
   }
 
-  guncelle(dt: number, oyuncu: THREE.Vector3): void {
+  guncelle(dt: number, oyuncuGercek: THREE.Vector3, iz?: OyuncuIzi): void {
     const k = this.konum;
+    const uzakGercek = Math.hypot(oyuncuGercek.x - k.x, oyuncuGercek.z - k.z);
+    // Kart 14 (U5): algı. Otta eğik oyuncu yalnız yakında (6 m), koşarsa 10 m; açıkta 10 m (savaş tasarımcısı).
+    const al = algi(ALGI_YAGMACI, iz ?? { konum: oyuncuGercek, gorunurluk: 1, kosuyor: false, can: this.savunma.can, gizli: false }, uzakGercek);
+    const izliyor = this.durum === 'yaklas' || this.durum === 'dolas' || this.durum === 'bekle';
+    if (izliyor) {
+      // Fark ettikten sonra: oyuncu otta eğik ve eşik dışındaysa görülmez; 2,5 sn görülmezse son görülen yere gider.
+      if (al.algiliyor || !iz?.gizli) { this.gorulmeyen = 0; this.sonGorulen.copy(oyuncuGercek); } else this.gorulmeyen += dt;
+    }
+    // Görülmüyorken (en çok 2,5 sn) oyuncunun gerçek yerini değil son görüldüğü yeri kovalar.
+    const oyuncu = this.gorulmeyen > 0 && (this.durum === 'yaklas' || this.durum === 'dolas') ? this.sonGorulen : oyuncuGercek;
     const dx = oyuncu.x - k.x;
     const dz = oyuncu.z - k.z;
     const uzak = Math.hypot(dx, dz);
@@ -499,18 +519,41 @@ export class Yagmaci implements Hedef {
     }
 
     if (!oyalaniyor) switch (this.durum) {
-      case 'bos':
+      case 'bos': case 'ara': case 'don': {
+        // Kart 14: şüphe dolar ("?"), tam dolunca fark eder ("!"). Açıkta 10 m'de ~0,3 sn (bugünkü FARK_ETME).
         this.kolHedef(0.15, dt);
-        if (uzak <= FARK_ETME && this.savunma.can > 0) this.durumaGec('farkEtti');
+        this.suphe = al.algiliyor && this.savunma.can > 0 ? Math.min(1, this.suphe + al.hiz * ayar.supheHiz * dt) : Math.max(0, this.suphe - ALGI_YAGMACI.bosalma * dt);
+        if (this.suphe >= 1) {
+          this.hizliFark = this.durum !== 'bos'; // arama sırasında yeniden görürse tepki beklemez (0,25 sn)
+          this.durumaGec('farkEtti');
+          break;
+        }
+        if (this.durum === 'bos') break;
+        const hedef = this.durum === 'ara' ? this.sonGorulen : this.ev;
+        const ex = hedef.x - k.x, ez = hedef.z - k.z, e = Math.hypot(ex, ez);
+        if (e > 0.6) {
+          const m = this.hr.yuru(dt, ex / e, ez / e, this.durum === 'ara' ? ARAMA.hizi.yagmaci : ARAMA.donus.yagmaci, e);
+          this.tasi(k.x + m.x, k.z + m.z);
+          this.bakHedef = Math.atan2(ex, ez);
+          this.bakis += aciFark(this.bakHedef, this.bakis) * Math.min(1, 6 * dt);
+          if (this.durum === 'ara') this.t = 0; // arama süresi yere varınca başlar
+        } else if (this.durum === 'ara') {
+          // Son görülen yerde bakınır (kaçmaz, #91); süre dolunca evine döner.
+          this.bakHedef = this.bakis + 1.2 * Math.sign(Math.sin(this.t * 0.9) || 1);
+          this.bakis += aciFark(this.bakHedef, this.bakis) * Math.min(1, 2.5 * dt);
+          if (this.t >= ARAMA.sure) this.durumaGec('don');
+        } else this.durumaGec('bos');
         break;
+      }
       case 'farkEtti':
         yuz(8);
-        if (this.t >= UNLEM_SURE + this.kisilik.tepki) this.durumaGec('yaklas');
+        if (this.t >= (this.hizliFark ? ARAMA.yenidenFark : UNLEM_SURE + this.kisilik.tepki)) { this.hizliFark = false; this.durumaGec('yaklas'); }
         break;
       case 'yaklas': {
         yuz(10);
         this.kolHedef(0.4, dt);
         if (this.savunma.can <= 0) { this.durumaGec('bos'); break; }
+        if (this.gorulmeyen >= ARAMA.kaybet) { this.durumaGec('ara'); break; }
         // Koşarken hak tutulmaz; oyuncuya 5 m'den yakınken alınır (uzakçılar aç kalmasın; savaş tasarımcısı).
         const hakli = uzak < YAKLAS_HAK ? this.hak.iste(this) : this.hak.yerVar(this);
         const hedefMesafe = hakli ? SALDIRI_MESAFE : BEKLEME_MESAFE + this.kisilik.cember + cemberEk;
@@ -535,6 +578,7 @@ export class Yagmaci implements Hedef {
         yuz(10);
         this.kolHedef(0.4, dt);
         if (this.savunma.can <= 0) { this.durumaGec('bos'); break; }
+        if (this.gorulmeyen >= ARAMA.kaybet) { this.durumaGec('ara'); break; }
         this.cemberAci += this.kayma.deger * DOLAS_KAYMA * dt; // Kart 11: ters dönerken 0,4 sn yavaşlar
         const r = BEKLEME_MESAFE + this.kisilik.cember + cemberEk;
         const hx = oyuncu.x + Math.sin(this.cemberAci) * r;
@@ -554,6 +598,7 @@ export class Yagmaci implements Hedef {
       case 'bekle':
         yuz(10);
         this.ic.position.y = 0;
+        if (this.gorulmeyen >= ARAMA.kaybet) { this.durumaGec('ara'); break; }
         if (uzak > SALDIRI_MESAFE + 0.6) { this.durumaGec('yaklas'); break; }
         if (!this.hak.iste(this)) { this.durumaGec('dolas'); break; }
         if (this.t >= this.bekleSure && this.hak.uyariIzin(this)) this.durumaGec('uyari'); // Kart 07: iki uyarı arası ≥0,35 sn
@@ -628,7 +673,7 @@ export class Yagmaci implements Hedef {
       this.ic.position.y = 0;
       const anlik = Math.hypot(k.x - this.oncekiKonum.x, k.z - this.oncekiKonum.z) / Math.max(dt, 1e-3);
       this.hiz += (Math.min(anlik, 10) - this.hiz) * Math.min(1, dt * 10);
-      this.model.guncelle(dt, this.durum === 'duraksa' ? 'sendele' : this.durum, this.t, {
+      this.model.guncelle(dt, this.durum === 'duraksa' ? 'sendele' : this.durum === 'ara' || this.durum === 'don' ? 'yaklas' : this.durum, this.t, {
         uyariSure: ayar.uyariSure * UYARI_CARPAN, savurSure: SAVURMA, toparlanSure: TOPARLAN, sarsilSure: SARSILMA,
         // Kart 12: yumuşatılmış hız kalkışta geride kalıyordu; yerdeki anlık hızla birlikte.
         // Kart 13: istenen hız, engele/komşuya takılınca gerçek yer hızından büyük kalıyordu (ayak gövdeden hızlı): üstten
@@ -657,21 +702,19 @@ export class Yagmaci implements Hedef {
 
     this.parlama = Math.max(0, this.parlama - dt / 0.12);
     this.govdeMat.emissiveIntensity = this.parlama * 0.6;
-    this.isaretler(sn, uzak);
+    this.isaretler(sn, uzak, dt);
   }
 
   private kolHedef(h: number, dt: number): void {
     this.kol.rotation.x += (h - this.kol.rotation.x) * Math.min(1, 10 * dt);
   }
 
-  private isaretler(sn: number, _uzak: number): void {
+  private isaretler(sn: number, _uzak: number, dt: number): void {
     const p = this.konum;
     const q = this.kamera.quaternion;
-    this.unlem.visible = this.durum === 'farkEtti';
-    if (this.unlem.visible) {
-      this.unlem.position.set(p.x, 2.35, p.z);
-      this.unlem.quaternion.copy(q);
-    }
+    // Kart 14: "?" yalnız fark etmeden önce (boşta, ararken, dönerken) şüpheyle dolar; "!" fark edince 1,2 sn.
+    const algida = this.durum === 'bos' || this.durum === 'ara' || this.durum === 'don';
+    this.isaret.guncelle(dt, p, algida ? this.suphe : 0, false, _uzak, !this.canli);
     this.beyaz.visible = this.durum === 'uyari';
     if (this.beyaz.visible) {
       const o = Math.min(1, this.t / (ayar.uyariSure * UYARI_CARPAN));

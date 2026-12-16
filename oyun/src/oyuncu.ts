@@ -8,6 +8,7 @@ import { Savunma } from './savunma';
 import { Yagmaci, SaldiriHakki } from './dusman';
 import { Kurt, Suru } from './kurt';
 import { Gozcu } from './gozcu';
+import type { OyuncuIzi } from './supheOrtak';
 import { Kalkanli } from './kalkanli';
 import { Uzakci } from './uzakci';
 import { Malgun } from './malgun';
@@ -300,10 +301,13 @@ export class Oyuncu {
     this.savunma.guncelle(dt, this.govde.position, k.basiliMi('savustur'));
     // 7.7b: Almambet; hava taşıyla donanlar bu karede güncellenmez (3 sn).
     const patronda = this.malgun.savasta(this.govde.position) || this.kocacas.savasta(this.govde.position) || this.albarsti.savasta(this.govde.position);
-    this.almambet.guncelle(dt, this.govde.position, this.yon, this.yagmacilar, this.dusmanlar(), sersem || patronda ? null : k.basiliMi('guc'), patronda, this.gizli);
+    const gizliOnce = this.gizli;
+    // Kart 14 (U5): oyuncu izi (görünürlük, koşma, konum) düşmanların güncellemesinden önce; yağmacı ve kurt da okur.
+    const iz = this.izGuncelle(sv.saldiriyor, sersem);
+    this.almambet.guncelle(dt, this.govde.position, this.yon, this.yagmacilar, this.dusmanlar(), sersem || patronda ? null : k.basiliMi('guc'), patronda, gizliOnce);
     const ab = this.almambet;
-    for (const y of this.yagmacilar) if (!ab.donuk(y)) y.guncelle(dt, this.govde.position);
-    for (const k of this.suru.kurtlar) if (!ab.donuk(k)) k.guncelle(dt, this.govde.position, this.yon);
+    for (const y of this.yagmacilar) if (!ab.donuk(y)) y.guncelle(dt, this.govde.position, iz);
+    for (const k of this.suru.kurtlar) if (!ab.donuk(k)) k.guncelle(dt, this.govde.position, this.yon, iz);
     for (const k of this.kalkanlilar) if (!ab.donuk(k)) k.guncelle(dt, this.govde.position);
     for (const u of this.uzakcilar) if (!ab.donuk(u)) u.guncelle(dt, this.govde.position);
     this.malgun.guncelle(dt, this.govde.position);
@@ -311,13 +315,6 @@ export class Oyuncu {
     this.albarsti.guncelle(dt, this.govde.position, this.yon, sersem ? null : k.basiliMi('guc'));
     this.cilten.guncelle(dt, this.govde.position);
     {
-      const p = this.govde.position;
-      const ot = this.otlar.find((o) => p.x > o.x1 && p.x < o.x2 && p.z > o.z1 && p.z < o.z2);
-      // Saldırı, kaçınma ya da dövüşte ayağa kalkar.
-      this.gizlenme = !ot || sv.saldiriyor || this.kacinSure > 0 || sersem ? 'yok' : ot.uzun ? 'comel' : 'yuzustu';
-      this.gizli = this.gizlenme !== 'yok';
-      const kosuyor = this.hiz.length() > ayar.yurume + 0.15;
-      const iz = { konum: p, gorunurluk: this.gizli ? (kosuyor ? 0.5 : this.hiz.length() > 0.2 ? 0.1 : 0.05) : 1, kosuyor, can: this.savunma.can };
       for (const g of this.gozculer) g.guncelle(dt, iz);
       this.gizliYazi.style.display = this.gizli ? 'block' : 'none';
       // Eğilme: gövde alçalır (ot ~1 m).
@@ -447,6 +444,17 @@ export class Oyuncu {
   /** Kapsülü engellerin dışına iter (ortak işlev, Kart 05; oyuncu düşmanların dairesine de çarpar). */
   private carpismaCoz(): void {
     carpismaCoz(this.govde.position, GOVDE_YARICAP, this.carpismalar);
+  }
+
+  /** Kart 14: oyuncu izi. Otta (saldırmıyor, kaçınmıyor, sersem değil) eğilir: gizli. */
+  private izGuncelle(saldiriyor: boolean, sersem: boolean): OyuncuIzi {
+    const p = this.govde.position;
+    const ot = this.otlar.find((o) => p.x > o.x1 && p.x < o.x2 && p.z > o.z1 && p.z < o.z2);
+    // Saldırı, kaçınma ya da dövüşte ayağa kalkar.
+    this.gizlenme = !ot || saldiriyor || this.kacinSure > 0 || sersem ? 'yok' : ot.uzun ? 'comel' : 'yuzustu';
+    this.gizli = this.gizlenme !== 'yok';
+    const kosuyor = this.hiz.length() > ayar.yurume + 0.15;
+    return { konum: p, gorunurluk: this.gizli ? (kosuyor ? 0.5 : this.hiz.length() > 0.2 ? 0.1 : 0.05) : 1, kosuyor, can: this.savunma.can, gizli: this.gizli };
   }
 
   private kameraGuncelle(dt: number): void {

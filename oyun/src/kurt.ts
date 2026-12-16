@@ -12,6 +12,7 @@ import { AYRISMA_SERT, Cubuk, donusSinirla, Hareket, HAREKET, KaymaYonu, SERT_FR
 import { cinSesi, derinSes, savurusSesi, ulumaSesi } from './ses';
 import { uyariOklari } from './uyariOklari';
 import { KurtModel, KURT_YAN_YUKSEK } from './kurtModel';
+import { algi, ALGI_KURT, ARAMA, kokuPayi, SUPHE_ESIK, SupheIsareti, type OyuncuIzi } from './supheOrtak';
 
 // Adım 7.5a (Karar #49): kurt sürüsü (3.3: Bölüm 2, Altay). 4.3: "sürü hâlinde çevreler; hırlar, eğilir;
 // biri önden gelir, diğeri arkadan dolanır; savuşturma onları geri püskürtür."
@@ -19,7 +20,7 @@ import { KurtModel, KURT_YAN_YUKSEK } from './kurtModel';
 // kurt Türk/Kırgız geleneğinde saygın bir atadır; gerçek kurt avlarının çoğu da vazgeçmeyle biter).
 // Saldırı hakkı (en çok 2) yağmacılarla ortak. Görünüş: kurtModel.ts (8.4); bloklar yüklenene dek yer tutucu.
 
-const FARK_ETME = 12; // m
+// Kart 14 (#91): fark etme rüzgâra bağlı (supheOrtak.ts ALGI_KURT, KOKU): rüzgâr üstünde 14 m (otta da), altında 9 m / otta eğik 6 m.
 const HIRLAMA = 0.5; // sn: fark edince
 const KOSMA = 6.5; // m/sn: yağmacının iki katı
 const CEMBER = 4.6; // m: sırası gelmeyenler bu uzaklıkta çevreler
@@ -46,7 +47,8 @@ const SICRAMA_SURE = 0.35;
 const SICRAMA_MENZIL = 2.0;
 const KIRMIZI_ORAN = 0.4;
 
-type Durum = 'bos' | 'farkEtti' | 'yaklas' | 'dolas' | 'bekle' | 'uyari' | 'atil' | 'toparlan' | 'yerde' | 'sarsildi' | 'kacis' | 'duraksa' | 'olu';
+/** Kart 14: 'ara' son görülen yerde arar, 'don' evine döner (U5). */
+type Durum = 'bos' | 'ara' | 'don' | 'farkEtti' | 'yaklas' | 'dolas' | 'bekle' | 'uyari' | 'atil' | 'toparlan' | 'yerde' | 'sarsildi' | 'kacis' | 'duraksa' | 'olu';
 
 function aciFark(a: number, b: number): number {
   const f = a - b;
@@ -119,7 +121,12 @@ export class Kurt implements Hedef {
   private atilmaSon = new THREE.Vector3();
   private kacisYon = new THREE.Vector3();
 
-  private unlem: THREE.Mesh;
+  /** Kart 14 (U5): şüphe 0..1 ve ortak "?" / "!" işareti; son görülen yer. */
+  suphe = 0;
+  readonly isaret: SupheIsareti;
+  private sonGorulen = new THREE.Vector3();
+  private gorulmeyen = 0;
+  private hizliFark = false;
   private beyaz: THREE.Group;
   private kirmiziIsaret: THREE.Mesh;
   private canCubuk = new Cubuk(0xd0453a, 0.8, 0.07);
@@ -172,11 +179,7 @@ export class Kurt implements Hedef {
     this.grup.add(this.tutamak);
 
     const beyazMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, side: THREE.DoubleSide });
-    this.unlem = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.36), beyazMat);
-    this.unlem.renderOrder = 11;
-    const nokta = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), beyazMat);
-    nokta.position.y = -0.27;
-    this.unlem.add(nokta);
+    this.isaret = new SupheIsareti(sahne, 0.6, 1.95); // Kart 14, sinematograf: kurt alçak; can çubuğunun (1,6 m) üstünde, telefonda ≥20 px
     this.beyaz = new THREE.Group();
     for (const m of [new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 40), beyazMat), new THREE.Mesh(new THREE.CircleGeometry(0.12, 28), beyazMat)]) {
       m.renderOrder = 11;
@@ -189,8 +192,8 @@ export class Kurt implements Hedef {
     this.kirmiziIsaret.renderOrder = 11;
     this.cubuklar.add(this.canCubuk.grup, this.dengeCubuk.grup);
     this.dengeCubuk.grup.position.y = -0.09;
-    this.unlem.visible = this.beyaz.visible = this.kirmiziIsaret.visible = this.cubuklar.visible = false;
-    sahne.add(this.grup, this.unlem, this.beyaz, this.kirmiziIsaret, this.cubuklar);
+    this.beyaz.visible = this.kirmiziIsaret.visible = this.cubuklar.visible = false;
+    sahne.add(this.grup, this.beyaz, this.kirmiziIsaret, this.cubuklar);
 
     this.carp = { tur: 'daire', x: ev.x, z: ev.z, r: 0.35 };
     carpismalar.push(this.carp);
@@ -211,6 +214,10 @@ export class Kurt implements Hedef {
     this.durum = 'bos';
     this.t = 0;
     this.dusus = 0;
+    this.suphe = 0;
+    this.gorulmeyen = 0;
+    this.hizliFark = false;
+    this.isaret.kapat();
     this.grup.visible = true;
     this.ic.rotation.set(0, 0, 0);
     this.ic.position.set(0, 0, 0);
@@ -225,7 +232,7 @@ export class Kurt implements Hedef {
     this.oncekiDusuk = false;
   }
 
-  uyandir(): void { if (this.durum === 'bos') this.durumaGec('farkEtti'); }
+  uyandir(): void { if (this.durum === 'bos' || this.durum === 'ara' || this.durum === 'don') this.durumaGec('farkEtti'); }
 
   /** Sürü dağılıyor: oyuncudan uzağa koşar, sonra kaybolur. */
   kac(): void {
@@ -254,7 +261,7 @@ export class Kurt implements Hedef {
     this.sonVurulma = performance.now() / 1000;
     this.parlama = 1;
     this.itme.set(yon.x, 0, yon.y).multiplyScalar(2.5 + guc); // hafif hayvan: daha çok savrulur
-    if (this.durum === 'bos' || this.durum === 'farkEtti') this.sureUyandir();
+    if (this.durum === 'bos' || this.durum === 'farkEtti' || this.durum === 'ara' || this.durum === 'don') { this.suphe = 1; this.isaret.unlem(); this.sureUyandir(); }
     if (this.can <= 0) { this.ol(); return; }
     if (this.durum === 'yerde') return;
     this.denge -= denge;
@@ -277,7 +284,7 @@ export class Kurt implements Hedef {
 
   private sureUyandir(): void {
     for (const k of this.suru.kurtlar) k.uyandir();
-    if (this.durum === 'farkEtti') this.durumaGec('yaklas');
+    if (this.durum === 'farkEtti' || this.durum === 'ara' || this.durum === 'don') this.durumaGec('yaklas');
   }
 
   private durumaGec(d: Durum): void {
@@ -292,14 +299,27 @@ export class Kurt implements Hedef {
       this.kirmizi ??= false;
       if (this.kirmizi) derinSes(); else cinSesi();
       saldiriBagirisi(this.ad);
+      this.isaret.kapat();
     }
+    if (d === 'farkEtti') { this.suphe = 1; this.isaret.unlem(); }
+    if (d === 'ara') { this.suphe = Math.max(this.suphe, SUPHE_ESIK.ariyor); this.gorulmeyen = 0; }
+    if (d === 'farkEtti') this.gorulmeyen = 0;
     if (d === 'dolas' || d === 'sarsildi' || d === 'yerde' || d === 'kacis' || d === 'bos') this.kirmizi = null;
     if (d === 'atil') savurusSesi(this.kirmizi ? 2 : 1);
   }
 
   /** oyuncuBakis: oyuncunun yüzünün döndüğü yön (sürü yandan/arkadan saldırmayı yeğler). */
-  guncelle(dt: number, oyuncu: THREE.Vector3, oyuncuBakis: number): void {
+  guncelle(dt: number, oyuncuGercek: THREE.Vector3, oyuncuBakis: number, iz?: OyuncuIzi): void {
     const k = this.konum;
+    const uzakGercek = Math.hypot(oyuncuGercek.x - k.x, oyuncuGercek.z - k.z) || 1e-4;
+    // Kart 14 (#91): koku ve rüzgâr. Rüzgâr üstündeki oyuncu (koku kurda gidiyor) otta da 14 m'den koklanır;
+    // rüzgâr altında yalnız görüş ve ses (açıkta 9 m, otta eğik 6 m).
+    const al = algi(ALGI_KURT, iz ?? { konum: oyuncuGercek, gorunurluk: 1, kosuyor: false, can: this.savunma.can, gizli: false }, uzakGercek, kokuPayi(oyuncuGercek, k));
+    if (this.durum === 'yaklas' || this.durum === 'dolas' || this.durum === 'bekle') {
+      if (al.algiliyor || !iz?.gizli) { this.gorulmeyen = 0; this.sonGorulen.copy(oyuncuGercek); } else this.gorulmeyen += dt;
+    }
+    // Görülmüyorken (en çok 2,5 sn) oyuncunun gerçek yerini değil son görüldüğü yeri kovalar.
+    const oyuncu = this.gorulmeyen > 0 && (this.durum === 'yaklas' || this.durum === 'dolas') ? this.sonGorulen : oyuncuGercek;
     const dx = oyuncu.x - k.x;
     const dz = oyuncu.z - k.z;
     const uzak = Math.hypot(dx, dz) || 1e-4;
@@ -344,19 +364,34 @@ export class Kurt implements Hedef {
     const cemberEk = dusuk ? MORAL.cember : 0;
 
     switch (this.durum) {
-      case 'bos':
+      case 'bos': case 'ara': case 'don': {
         this.comel(0, dt);
-        if (uzak <= FARK_ETME && this.savunma.can > 0) this.durumaGec('farkEtti');
+        this.suphe = al.algiliyor && this.savunma.can > 0 ? Math.min(1, this.suphe + al.hiz * ayar.supheHiz * dt) : Math.max(0, this.suphe - ALGI_KURT.bosalma * dt);
+        if (this.suphe >= 1) { this.hizliFark = this.durum !== 'bos'; this.durumaGec('farkEtti'); break; }
+        if (this.durum === 'bos') break;
+        // Son görülen yere koku izini sürer (kaçmaz, #91); orada bakınır, sonra evine döner.
+        const hedef = this.durum === 'ara' ? this.sonGorulen : this.ev;
+        const e = kos(hedef.x, hedef.z, this.durum === 'ara' ? ARAMA.hizi.kurt : ARAMA.donus.kurt);
+        if (e > 0.6) {
+          adimHiz = this.hr.hiz;
+          yuz(6, Math.atan2(hedef.x - k.x, hedef.z - k.z));
+          if (this.durum === 'ara') this.t = 0;
+        } else if (this.durum === 'ara') {
+          yuz(2.5, this.bakis + 1.2 * Math.sign(Math.sin(this.t * 0.9) || 1));
+          if (this.t >= ARAMA.sure) this.durumaGec('don');
+        } else this.durumaGec('bos');
         break;
+      }
       case 'farkEtti':
         yuz(8);
         this.comel(0.12, dt); // hırlar, eğilir
-        if (this.t >= HIRLAMA + this.kisilik.tepki) this.durumaGec('yaklas');
+        if (this.t >= (this.hizliFark ? ARAMA.yenidenFark : HIRLAMA + this.kisilik.tepki)) { this.hizliFark = false; this.durumaGec('yaklas'); }
         break;
       case 'yaklas': {
         yuz(10);
         this.comel(0, dt);
         if (this.savunma.can <= 0) { this.durumaGec('bos'); break; }
+        if (this.gorulmeyen >= ARAMA.kaybet) { this.durumaGec('ara'); break; }
         const hakli = (yandan || this.t > SABIR) && this.hak.iste(this);
         // Önder sırayı alınca bir kez seçer: kırmızı uzun sıçrama mı, beyaz atılma mı.
         if (hakli && this.kirmizi === null) this.kirmizi = this.onder && Math.random() < KIRMIZI_ORAN;
@@ -382,6 +417,7 @@ export class Kurt implements Hedef {
         // Çevreler: biri önde yakın durup oyalar; diğerleri yana ve arkaya dolanır (4.3).
         this.comel(0.05, dt);
         if (this.savunma.can <= 0) { this.durumaGec('bos'); break; }
+        if (this.gorulmeyen >= ARAMA.kaybet) { this.durumaGec('ara'); break; }
         const ondeki = this.ondekiKurt(oyuncu, oyuncuBakis) === this;
         if (ondeki) {
           this.cemberAci += aciFark(oyuncuBakis, this.cemberAci) * Math.min(1, 2 * dt);
@@ -403,6 +439,7 @@ export class Kurt implements Hedef {
       case 'bekle':
         yuz(12);
         this.comel(0.1, dt);
+        if (this.gorulmeyen >= ARAMA.kaybet) { this.durumaGec('ara'); break; }
         if (uzak > (this.kirmizi ? SICRAMA_MESAFE : SALDIRI_MESAFE) + 0.8) { this.durumaGec('yaklas'); break; }
         if (!this.hak.iste(this)) { this.durumaGec('dolas'); break; }
         if (this.t >= 0.25 && this.hak.uyariIzin(this)) this.durumaGec('uyari'); // Kart 07: iki uyarı arası ≥0,35 sn
@@ -516,7 +553,7 @@ export class Kurt implements Hedef {
     this.oncekiKonum.copy(k);
     if (adimHiz > 0) adimHiz = yerde;
     this.model.guncelle(dt, {
-      durum: this.durum === 'duraksa' ? 'bekle' : this.durum, t: this.t, hiz: adimHiz, uyariOran: this.uyariOran, atilOran: this.atilOran,
+      durum: this.durum === 'duraksa' ? 'bekle' : this.durum === 'ara' || this.durum === 'don' ? 'yaklas' : this.durum, t: this.t, hiz: adimHiz, uyariOran: this.uyariOran, atilOran: this.atilOran,
       onder: this.onder, parlama: this.parlama, bas: aciFark(this.bakHedef, this.bakis),
     });
 
@@ -537,7 +574,7 @@ export class Kurt implements Hedef {
 
     this.parlama = Math.max(0, this.parlama - dt / 0.12);
     this.govdeMat.emissiveIntensity = this.parlama * 0.6;
-    this.isaretler(sn);
+    this.isaretler(sn, dt, oyuncu);
   }
 
   /** Model: kurt yanına yatar (o: 0 ayakta, 1 yan yatmış). Gövde ekseninde ~85°, yarı genişlik kadar kalkık. */
@@ -563,14 +600,11 @@ export class Kurt implements Hedef {
     this.bas.position.y += (0.82 - h * 1.2 - this.bas.position.y) * Math.min(1, 10 * dt);
   }
 
-  private isaretler(sn: number): void {
+  private isaretler(sn: number, dt: number, oyuncu: THREE.Vector3): void {
     const p = this.konum;
     const q = this.kamera.quaternion;
-    this.unlem.visible = this.durum === 'farkEtti';
-    if (this.unlem.visible) {
-      this.unlem.position.set(p.x, 2.0, p.z);
-      this.unlem.quaternion.copy(q);
-    }
+    const algida = this.durum === 'bos' || this.durum === 'ara' || this.durum === 'don';
+    this.isaret.guncelle(dt, p, algida ? this.suphe : 0, false, Math.hypot(p.x - oyuncu.x, p.z - oyuncu.z), !this.canli);
     const uyariyor = this.durum === 'uyari' || this.durum === 'atil';
     this.beyaz.visible = uyariyor && !this.kirmizi;
     this.kirmiziIsaret.visible = uyariyor && this.kirmizi === true;

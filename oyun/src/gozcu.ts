@@ -10,6 +10,8 @@ import type { Yagmaci } from './dusman';
 import { boruSesi, supheSesi } from './ses';
 import { GozcuModel } from './gozcuModel';
 import { uyariOklari } from './uyariOklari';
+import { SupheIsareti, supheAdim, SUPHE_ESIK, type OyuncuIzi } from './supheOrtak';
+export type { OyuncuIzi } from './supheOrtak';
 
 // Adım 7.5b (Karar #50): gözcü ve gizlenme (3.3: Bölüm 3; destanda kapı bekçileri ✅ K L.63436).
 // 4.3: şüphe 4 aşamalı (sakin → şüpheli ? → arıyor → alarm !), hızlı dolar, yavaş boşalır; son görülen yerde
@@ -23,8 +25,8 @@ const DOLMA = { yakin: 2.2, uzak: 0.45 }; // saniyede, açıkta yürürken
 const BOSALMA = 0.12; // saniyede (yavaş boşalır)
 const DUYMA = 5; // m: koşan oyuncu görülmese de duyulur
 const DUYMA_HIZ = 0.6;
-const SUPHELI = 0.3;
-const ARIYOR = 0.65;
+const SUPHELI = SUPHE_ESIK.supheli;
+const ARIYOR = SUPHE_ESIK.ariyor;
 const DEVRIYE_HIZ = 0.7; // Kart 12: yürüme klibi (0,3 m/sn) en çok 3×; savaş tasarımcısı onayı
 const ARAMA_HIZ = 1.5; // Kart 12: savaş tasarımcısının alt sınırı; tarayarak yürüme klibiyle (0,66 m/sn) 2,3×
 const DURAK = 1.2; // sn: devriye ucunda etrafa bakar (Kart 13: savaş tasarımcısı, 1,6 → 1,2; yarım bakış salınımı)
@@ -43,8 +45,6 @@ function aciFark(a: number, b: number): number {
   return Math.atan2(Math.sin(f), Math.cos(f));
 }
 
-/** Oyuncudan gözcüye gelen bilgi. gorunurluk: 1 açıkta yürüyüş; otta eğilince çok düşük. */
-export interface OyuncuIzi { konum: THREE.Vector3; gorunurluk: number; kosuyor: boolean; can: number }
 
 export class Gozcu implements Hedef {
   readonly grup = new THREE.Group();
@@ -74,10 +74,8 @@ export class Gozcu implements Hedef {
   private bitirildi = false;
   private oncekiKonum = new THREE.Vector3();
 
-  private isaret: THREE.Sprite;
-  private tuval: HTMLCanvasElement;
-  private doku: THREE.CanvasTexture;
-  private sonCizim = '';
+  /** Kart 14: ortak "?" / "!" işareti (supheOrtak.ts). */
+  readonly isaret: SupheIsareti;
 
   constructor(
     readonly ad: string,
@@ -123,15 +121,8 @@ export class Gozcu implements Hedef {
     this.grup.add(this.tutamak);
 
     // Şüphe işareti: dolan halka + "?" / "!" (tuvale çizilir, kameraya dönük).
-    this.tuval = document.createElement('canvas');
-    this.tuval.width = this.tuval.height = 128;
-    this.doku = new THREE.CanvasTexture(this.tuval);
-    this.doku.colorSpace = THREE.SRGBColorSpace;
-    this.isaret = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.doku, depthTest: false, transparent: true }));
-    this.isaret.renderOrder = 11;
-    this.isaret.scale.setScalar(0.62);
-    this.isaret.visible = false;
-    sahne.add(this.grup, this.isaret);
+    this.isaret = new SupheIsareti(sahne, 0.62, 2.75);
+    sahne.add(this.grup);
 
     this.carp = { tur: 'daire', x: a.x, z: a.z, r: 0.3 };
     carpismalar.push(this.carp);
@@ -264,17 +255,10 @@ export class Gozcu implements Hedef {
     if (this.canli && this.durum !== 'sarsildi') {
       this.gordu = o.can > 0 && this.gorebilir(p, uzak);
       const duydu = o.can > 0 && o.kosuyor && uzak <= DUYMA;
-      if (this.gordu) {
-        const y = THREE.MathUtils.clamp((uzak - YAKIN) / Math.max(1, ayar.gozcuMenzil - YAKIN), 0, 1);
-        this.suphe += THREE.MathUtils.lerp(DOLMA.yakin, DOLMA.uzak, y) * o.gorunurluk * ayar.supheHiz * dt;
-        this.sonGorulen.copy(p);
-      } else if (duydu) {
-        this.suphe += DUYMA_HIZ * ayar.supheHiz * dt;
-        this.sonGorulen.copy(p);
-      } else if (this.durum !== 'alarm' && this.durum !== 'tetik') {
-        this.suphe -= BOSALMA * dt;
-      }
-      this.suphe = THREE.MathUtils.clamp(this.suphe, 0, 1);
+      if (this.gordu || duydu) this.sonGorulen.copy(p);
+      this.suphe = supheAdim(this.suphe, dt, { yakin: YAKIN, menzil: ayar.gozcuMenzil, dolma: DOLMA, duymaHiz: DUYMA_HIZ, bosalma: BOSALMA }, {
+        gordu: this.gordu, duydu, uzak, gorunurluk: o.gorunurluk, bosalt: this.durum !== 'alarm' && this.durum !== 'tetik', hizCarpan: ayar.supheHiz,
+      });
     }
 
     switch (this.durum) {
@@ -354,7 +338,7 @@ export class Gozcu implements Hedef {
     this.oncekiKonum.copy(this.grup.position);
     this.parlama = Math.max(0, this.parlama - dt / 0.12);
     this.govdeMat.emissiveIntensity = this.parlama * 0.6;
-    this.isaretCiz();
+    this.isaretCiz(dt, uzak);
   }
 
   private alarmaGec(): void {
@@ -375,37 +359,14 @@ export class Gozcu implements Hedef {
     this.kol.rotation.x += (h - this.kol.rotation.x) * Math.min(1, 8 * dt);
   }
 
-  private isaretCiz(): void {
-    const goster = this.canli && (this.suphe > 0.02 || this.durum === 'alarm' || this.durum === 'tetik');
-    this.isaret.visible = goster;
-    if (!goster) return;
+  private isaretCiz(dt: number, uzak: number): void {
     const alarm = this.durum === 'alarm' || this.durum === 'tetik';
     const p = this.konum;
-    this.isaret.position.set(p.x, 2.75, p.z);
+    this.isaret.guncelle(dt, p, this.suphe, alarm, uzak, !this.canli);
+    if (!this.canli || !(this.suphe > 0.02 || alarm)) return;
     // Ekran dışındaysa kenarda ok (4.7): şüpheliyken "?", alarmda "!".
     if (alarm) uyariOklari.bildir(p, 'alarm', this.durum === 'alarm' ? Math.min(1, this.t / BORU_HAZIRLIK) : 1);
     else if (this.suphe >= SUPHELI) uyariOklari.bildir(p, 'supheli', this.suphe);
-    const anahtar = `${alarm ? '!' : '?'}${Math.round(this.suphe * 24)}`;
-    if (anahtar === this.sonCizim) return;
-    this.sonCizim = anahtar;
-    const c = this.tuval.getContext('2d')!;
-    c.clearRect(0, 0, 128, 128);
-    c.fillStyle = 'rgba(20,16,12,0.65)';
-    c.beginPath();
-    c.arc(64, 64, 54, 0, Math.PI * 2);
-    c.fill();
-    const renk = alarm ? '#ff8a1a' : '#f2c85b';
-    c.strokeStyle = renk;
-    c.lineWidth = 12;
-    c.beginPath();
-    c.arc(64, 64, 48, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (alarm ? 1 : this.suphe));
-    c.stroke();
-    c.fillStyle = this.suphe >= SUPHELI || alarm ? renk : '#efe4cc';
-    c.font = '700 70px system-ui,sans-serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText(alarm ? '!' : '?', 64, 68);
-    this.doku.needsUpdate = true;
   }
 }
 
