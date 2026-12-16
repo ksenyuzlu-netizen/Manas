@@ -3,7 +3,7 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Sırada 1. madde: U3 hareket doğallığı (kartı yazılacak).
+- U3 hareket doğallığı (Kart 11, iş sayfasında): 8 adımlı plan, önce ölçüm sonra değişiklik.
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
 1. U3 düşman hareket doğallığı (ivme, dönüş sınırı, ayak kayması) + Almambet'in yada taşı düşman moralini düşürsün (Kart 09'dan)
