@@ -1240,8 +1240,8 @@ async function ayakKaymasi() {
   const satir = [];
   for (const [k, s] of Object.entries(t).sort()) {
     const [ad] = k.split('|');
-    const u = tur[ad] ??= { hareket: 0, a: 0, bN: 0, b: 0, disari: 0 };
-    u.hareket += s.hareket; u.a += s.a; u.bN += s.bN; u.b += s.b; u.disari += s.disari ?? 0;
+    const u = tur[ad] ??= { hareket: 0, a: 0, bN: 0, b: 0, disari: 0, gecis: 0 };
+    u.hareket += s.hareket; u.a += s.a; u.bN += s.bN; u.b += s.b; u.disari += s.disari ?? 0; u.gecis += s.gecis ?? 0;
     if (process.env.DENEME_KAYMA_HATA && (s.ah.length || s.bh.length)) satir.push(`   ${k} a: ${s.ah.slice(0, 25).join(' ')}\n      b: ${s.bh.slice(0, 25).join(' ')}`);
     if (process.env.DENEME_KAYMA_TABLO) {
       const o = [...s.oran].sort((x, z) => x - z);
@@ -1255,8 +1255,10 @@ async function ayakKaymasi() {
     // Klibi yetmeyen tür (rig-animasyon: "klip gerekli") raporlanır, maddeyi düşürmez; yeni klip gelince listeden çıkar.
     const gerekli = KLIP_GEREKLI.includes(ad);
     if (!gerekli && (a > KAYMA.a || b > KAYMA.b)) ok = false;
+    // Rig-animasyon şartı: geçiş ve klip sınırı dışı kareler gizlenmez, her türde yazılır; geçiş %10'u aşarsa uyarı.
     const d = u.bN + u.disari ? u.disari / (u.bN + u.disari) : 0;
-    return `${ad} a ${(a * 100).toFixed(1)}% b ${(b * 100).toFixed(1)}%${d > 0.005 ? ` (klip sınırı dışı ${(d * 100).toFixed(0)}%)` : ''}${gerekli ? ' (klip gerekli, düşürmez)' : ''}`;
+    const g = u.hareket + u.gecis ? u.gecis / (u.hareket + u.gecis) : 0;
+    return `${ad} a ${(a * 100).toFixed(1)}% b ${(b * 100).toFixed(1)}% geçiş ${(g * 100).toFixed(0)}%${g > 0.1 ? ' ⚠' : ''}${d > 0.005 ? ` · klip sınırı dışı ${(d * 100).toFixed(0)}% (klip gerekli)` : ''}${gerekli ? ' (düşürmez)' : ''}`;
   }).join(' · ');
   const eksik = Object.keys(KAYMA_TUR).filter((k) => k !== 'Albarstı' && !tur[k]);
   if (eksik.length) ok = false;
