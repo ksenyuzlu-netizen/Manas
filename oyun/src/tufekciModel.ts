@@ -7,18 +7,21 @@ import { ortakYukle, Karistirici, eleTak, ikiKemikIK, type Kaynak } from './bozk
 const KLIP = {
   bos: 'Lower_Weapon_Look_Raise', ileri: 'Walk_Forward_While_Shooting', doldur: 'Standing_Reload',
   sendele: 'Gunshot_Reaction', olum: 'Armature|Shot_and_Slow_Fall_Backward|baselayer',
+  yuru: 'Confident_Strut', // Kart 13: tüfekçiye özel yürüyüş (yer değiştirirken; tüfek iki elde taşınır, IK)
 };
-const DONGU = ['bos', 'ileri', 'geri', 'sendele'];
+const DONGU = ['bos', 'ileri', 'geri', 'sendele', 'yuru', 'yuruGeri'];
 /** Lower_Weapon_Look_Raise içinde tüfeği kaldırış (sn). */
 const KALDIR = [4.42, 5.15];
 /** Ayakta nişan: yürüyerek ateş klibinin ayakları yakın bir karesi (sn). */
 const NISAN_KARE = 1.86;
 /** Klipte tüfek kollarının baktığı yön (derece; sağ elden sol ele). Gövde ters yöne döndürülür ki namlu öne baksın. */
-const NISAN_ACI: Record<string, number> = { bos: 34, ileri: 24, geri: 24, nisan: 24, doldur: 27 };
-/** Kart 12: ayak izinden ölçülen doğal hız (m/sn; eski 1,1 sabiti yanlıştı). Klip çok yavaş: oynatma en çok 3× (rig-animasyon);
- * tüfekçi 1,4 m/sn yürür, ayak hâlâ ~1,4 kat geride kalır. KLİP GEREKLİ: tüfekçiye özel yürüyüş (Kart 12 Sonuç). */
-const DOGAL_YURU = 0.33;
-const YURU_SINIR = [0.6, 3] as const;
+const NISAN_ACI: Record<string, number> = { bos: 34, ileri: 24, geri: 24, nisan: 24, doldur: 27, yuru: 0, yuruGeri: 0 };
+/** Kart 13: yeni yürüyüşün ayak izinden ölçülen doğal hızı (m/sn, DENEME_KALIBRE=1) ve oynatma sınırı (rig-animasyon).
+ * Geri çekilirken aynı klip ters oynar. (Eski yürüyerek ateş klibi 0,33 m/sn idi, 1,4 m/sn'ye yetişmiyordu: Kart 12.) */
+const DOGAL_YURU = 1.04;
+const YURU_SINIR = [0.6, 1.6] as const;
+/** Kart 13: yürürken tüfek göğüs önünde çapraz taşınır (namlu sol omuz önünde yukarı); kabza sağ kalçanın önünde (m). */
+const TASI = { sag: 0.1, on: 0.22, yuk: 0.05, yon: { yuk: 1, sol: 0.55, on: 0.45 }, solAvuc: 0.45 };
 const GERI_TEPME = 0.18; // sn
 
 const AGAC = new THREE.MeshStandardMaterial({ color: 0x5a3a20, roughness: 0.8 });
@@ -98,6 +101,8 @@ function yukle(): Promise<Kaynak> {
     // Geri yürüyüş ve ayakta nişan aynı klibin kopyaları (ayrı eylem olsunlar).
     const ileri = k.klipler.get('ileri');
     if (ileri && !k.klipler.has('geri')) { k.klipler.set('geri', ileri.clone()); k.klipler.set('nisan', ileri.clone()); }
+    const yuru = k.klipler.get('yuru');
+    if (yuru && !k.klipler.has('yuruGeri')) k.klipler.set('yuruGeri', yuru.clone());
     return k;
   });
   return kaynak;
@@ -155,10 +160,11 @@ export class TufekciModel {
       case 'bos': hedef = 'bos'; break;
       case 'farkEtti': tek = { ad: 'bos', zaman: KALDIR[0] + (KALDIR[1] - KALDIR[0]) * Math.min(1, t / 0.6) }; break;
       case 'konum': case 'ger':
-        if (yuruyor) hedef = o.geri ? 'geri' : 'ileri';
+        if (yuruyor) hedef = o.geri ? 'yuruGeri' : 'yuru'; // Kart 13: kendi yürüyüşü (ayak hızı yere uyar)
         else tek = { ad: 'nisan', zaman: NISAN_KARE };
         break;
-      case 'nisan': tek = { ad: 'nisan', zaman: NISAN_KARE }; break;
+      // Kart 13: nişana girerken fren bitene dek yürüyüş sürer (ayak kaymasın); duruşta nişan karesi.
+      case 'nisan': if (yuruyor) hedef = o.geri ? 'yuruGeri' : 'yuru'; else tek = { ad: 'nisan', zaman: NISAN_KARE }; break;
       case 'doldur': {
         // Önce kısa geri tepme (nişan duruşunda), sonra doldurma klibi süreye yayılır.
         if (t < GERI_TEPME) tek = { ad: 'nisan', zaman: NISAN_KARE };
@@ -171,18 +177,18 @@ export class TufekciModel {
       case 'olu': tek = { ad: 'olum', zaman: 0.6 + t * 1.6, ani: true }; break;
     }
     const yh = THREE.MathUtils.clamp(o.hiz / DOGAL_YURU, YURU_SINIR[0], YURU_SINIR[1]);
-    k.hizAyarla('ileri', yh);
-    k.hizAyarla('geri', -yh);
+    k.hizAyarla('yuru', yh);
+    k.hizAyarla('yuruGeri', -yh);
     k.guncelle(dt, hedef, tek, o.parlama);
     k.m.rotation.y = -THREE.MathUtils.degToRad(k.ortalama(NISAN_ACI));
     const tepme = durum === 'doldur' && t < GERI_TEPME ? Math.sin((t / GERI_TEPME) * Math.PI) : 0;
     const dolduruyor = durum === 'doldur' && t >= GERI_TEPME;
-    this.tufegiYerlestir(dt, durum, dolduruyor, tepme, dolduruyor ? (t - GERI_TEPME) / Math.max(0.1, o.doldurSure - GERI_TEPME) : 0);
+    this.tufegiYerlestir(dt, durum, dolduruyor, tepme, dolduruyor ? (t - GERI_TEPME) / Math.max(0.1, o.doldurSure - GERI_TEPME) : 0, k.ortalama({ yuru: 1, yuruGeri: 1 }));
   }
 
   /** Tüfek sağ yumrukta (kabza); nişanda namlu yatay, sol avuç ön kundağı alttan tutar (IK).
    *  Doldururken tüfek gövdenin sağında dikine, dipçik yerde; sol el namluyu tutar, sağ el harbiyi iter (IK). */
-  private tufegiYerlestir(dt: number, durum: TufekciDurum, dolduruyor: boolean, tepme: number, doldurOran: number): void {
+  private tufegiYerlestir(dt: number, durum: TufekciDurum, dolduruyor: boolean, tepme: number, doldurOran: number, tasi: number): void {
     const tf = this.tufek, k = this.k;
     if (!tf || !k || this.sagKol.length < 3 || this.solKol.length < 3) return;
     k.m.updateMatrixWorld(true);
@@ -211,11 +217,22 @@ export class TufekciModel {
         hedefYon.y = Math.tan(THREE.MathUtils.degToRad(1));
       }
       hedefYon.normalize();
-    } else {
+    } else if (!nisanda || tasi <= 0) {
       // Tek elde: kabzadan tutulur, namlu öne ve aşağı (ağır tüfek sarkar).
       const dirsek = yerel(this.sagKol[1]);
       hedefYon.subVectors(R, dirsek).normalize();
       if (durum !== 'olu') hedefYon.multiplyScalar(0.8).add(new THREE.Vector3(0, -0.6, 0)).normalize();
+    }
+    // Kart 13: yürürken (yeni klipte kollar serbest salınır) tüfek taşıma duruşuna geçer; iki el IK ile tüfeğe gider.
+    const tasiW = nisanda && !dolduruyor ? tasi : 0;
+    if (tasiW > 0) {
+      const kalca = yerel(k.m.getObjectByName('Hips') ?? k.m);
+      const tKabza = kalca.addScaledVector(sag, TASI.sag).addScaledVector(on, TASI.on).add(new THREE.Vector3(0, TASI.yuk, 0));
+      const tYon = new THREE.Vector3(0, TASI.yon.yuk, 0).addScaledVector(sag, -TASI.yon.sol).addScaledVector(on, TASI.yon.on).normalize();
+      if (hedefYon.lengthSq() < 0.5) hedefYon.copy(tYon);
+      kabza.lerp(tKabza, tasiW);
+      hedefYon.lerp(tYon, tasiW).normalize();
+      solAvuc += (TASI.solAvuc - solAvuc) * tasiW;
     }
     if (durum === 'olu') {
       // Ölüm: tüfek elden yere düşer, yatay yatar (dipçik toprağa girmez).
@@ -247,6 +264,7 @@ export class TufekciModel {
     const harbiVar = dolduruyor && doldurOran > 0.06 && doldurOran < 0.94;
     // Doldururken (de Gheyn 1608): sol el namluyu göğüs hizasından tutar, sağ el harbiyi iter.
     this.wSag += ((harbiVar ? 1 : 0) - this.wSag) * yumusak;
+    if (tasiW > 0.01) this.elKoy(this.sagKol, this.sagKavrama, tf.g.localToWorld(new THREE.Vector3(0, 0, 0)), tasiW); // kabza sağ yumrukta
     this.wSol += ((dolduruyor || (nisanda && solAvuc > 0.2) ? 1 : 0) - this.wSol) * yumusak;
     if (this.wSol > 0.01) {
       const hedef = dolduruyor

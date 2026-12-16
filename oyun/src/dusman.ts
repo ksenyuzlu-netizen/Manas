@@ -631,7 +631,9 @@ export class Yagmaci implements Hedef {
       this.model.guncelle(dt, this.durum === 'duraksa' ? 'sendele' : this.durum, this.t, {
         uyariSure: ayar.uyariSure * UYARI_CARPAN, savurSure: SAVURMA, toparlanSure: TOPARLAN, sarsilSure: SARSILMA,
         // Kart 12: yumuşatılmış hız kalkışta geride kalıyordu; yerdeki anlık hızla birlikte.
-        hiz: Math.max(this.hiz, this.hr.yerHiz), yan: this.kayma.deger, bas: aciFark(this.bakHedef, this.bakis), bitirildi: this.bitirildi, parlama: this.parlama,
+        // Kart 13: istenen hız, engele/komşuya takılınca gerçek yer hızından büyük kalıyordu (ayak gövdeden hızlı): üstten
+        // gerçek yer hızıyla sınırlanır.
+        hiz: Math.min(Math.max(this.hiz, this.hr.yerHiz), Math.min(anlik, 10)), yan: this.kayma.deger, bas: aciFark(this.bakHedef, this.bakis), bitirildi: this.bitirildi, parlama: this.parlama,
         oyalaVur: oyalaniyor ? this.oyalaKol % 1.8 : -1,
       });
     }

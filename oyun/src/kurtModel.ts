@@ -55,6 +55,11 @@ function yukle(): Promise<Kaynak> {
   return kaynak;
 }
 
+/** Kart 13: Three.js yüklerken kemik adlarındaki noktayı siler ('rearLwr.L' → 'rearLwrL'); Meshy adıyla aranır. */
+function kemik(m: THREE.Object3D, ad: string): THREE.Object3D | undefined {
+  return m.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(ad));
+}
+
 const _a = new THREE.Quaternion(), _b = new THREE.Quaternion(), _c = new THREE.Quaternion();
 const _u = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 /** Kemiği dünya ekseni çevresinde döndürür (klip pozunun üstüne, o kare için). */
@@ -96,16 +101,17 @@ export class KurtModel {
     yukle().then((kn) => {
       this.k = new Karistirici(kn, kap, yerTutucu, DONGU);
       this.k.guncelle(faz * 1.2, 'bekle', null, 0); // Kart 07: döngüler (yürü, koş, bekle) faz kadar ileri sarılır
-      for (const ad of ['tail1', 'tail2', 'tail_03']) { const b = this.k.m.getObjectByName(ad); if (b) this.kuyruk.push(b); }
-      for (const ad of ['ear.L_01', 'ear.R_01']) { const b = this.k.m.getObjectByName(ad); if (b) this.kulak.push(b); }
+      for (const ad of ['tail1', 'tail2', 'tail_03']) { const b = kemik(this.k.m, ad); if (b) this.kuyruk.push(b); }
+      for (const ad of ['ear.L_01', 'ear.R_01']) { const b = kemik(this.k.m, ad); if (b) this.kulak.push(b); }
       // Yan yatış (kurt +X yanı üstte kalır, yer modelin −X yönünde): [kemik, model ekseni, derece], ebeveynden çocuğa.
       const D: [string, 'x' | 'z', number][] = [
         ['frontUpr.L', 'z', -18], ['rearLeg.L_01', 'z', -18], ['frontUpr.R', 'z', -4], ['rearLeg.R_01', 'z', -4],
-        ['frontLwr.L', 'x', 15], ['frontLwr.R', 'x', 15], ['rearLeg.L_01', 'x', -12], ['rearLeg.R_01', 'x', -12],
+        ['frontLwr.L', 'x', 15], ['frontLwr.R', 'x', 15], ['rearLeg.L_01', 'x', -12], ['rearLeg.R_01', 'x', 20],
         ['rearLwr.L', 'x', 15], ['rearLwr.R', 'x', 15],
         ['neck_01', 'z', -12], ['head', 'z', -8], ['tail1', 'z', -25],
       ];
-      for (const [ad, e, a] of D) { const b = this.k.m.getObjectByName(ad); if (b) this.yatis.push([b, e, THREE.MathUtils.degToRad(a)]); }
+      for (const [ad, e, a] of D) { const b = kemik(this.k.m, ad); if (b) this.yatis.push([b, e, THREE.MathUtils.degToRad(a)]); }
+      if (import.meta.env.DEV && (this.yatis.length < D.length || this.kulak.length < 2)) console.warn('Kart 13: kurt yatış/kulak kemiği eksik');
       if (onder) {
         onderDoku ??= new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}modeller/kurt_onder.jpg`, (d) => {
           d.flipY = false;
@@ -165,7 +171,7 @@ export class KurtModel {
     this.bas += (basHedef - this.bas) * Math.min(1, dt * 12);
     const b = THREE.MathUtils.clamp(this.bas, -Math.PI / 4, Math.PI / 4) * 0.5;
     if (!this.basKemik) {
-      this.basKemik = ['neck_01', 'head'].map((ad) => k.m.getObjectByName(ad)).filter((o): o is THREE.Object3D => !!o);
+      this.basKemik = ['neck_01', 'head'].map((ad) => kemik(k.m, ad)).filter((o): o is THREE.Object3D => !!o);
       if (import.meta.env.DEV && this.basKemik.length < 2) console.warn('Kart 11: kurt boyun/kafa kemiği bulunamadı');
     }
     if (Math.abs(b) > 1e-4) for (const o of this.basKemik) basDondur(o, b);

@@ -17,15 +17,23 @@ const KLIP = {
   bos: 'Short_Breathe_and_Look_Around', alarm: 'Alert', kos: 'Standard_Forward_Charge',
   solDolas: 'ForwardLeft_Run_Fight', sagDolas: 'ForwardRight_Run_Fight', vurus: 'Weapon_Combo_2',
   sarsil: 'Face_Punch_Reaction', sendele: 'Look_Around_Dumbfounded', olum: 'Fall_Dead_from_Abdominal_Injury', bitir: 'Knock_Down',
+  yuru: 'Quick_Walk', // Kart 13: yavaş yaklaşma/fren için yürüyüş (koşu klibi 2,48 m/sn altına inemiyordu)
 } as const;
 type Ad = keyof typeof KLIP;
-const DONGU: Ad[] = ['bos', 'alarm', 'kos', 'solDolas', 'sagDolas', 'sendele'];
+const DONGU: Ad[] = ['bos', 'alarm', 'kos', 'solDolas', 'sagDolas', 'sendele', 'yuru'];
 /** Koşu kliplerinin doğal hızı (m/sn); oyundaki hıza göre oynatma hızı ayarlanır. Kart 12: ayak izinden ölçüldü
  * (eski 3,4 / 3,0 sabitleri ayakları gövdeden hızlı oynatıyordu). */
-const DOGAL = { kos: 4.96, dolas: 5.3 };
-/** Kart 11/12 (rig-animasyon): klip hızı 0,5–1,3×; 0,25 m/sn altı duruş, 0,35 üstü hareket; döngüler arası 0,2 sn doğrusal geçiş. */
+const DOGAL = { kos: 4.96, dolas: 5.3, yuru: 1.52 }; // yuru: Kart 13, ayak izinden
+/** Kart 11/12 (rig-animasyon): klip hızı 0,5–1,3×; 0,25 m/sn altı duruş, 0,35 üstü hareket; döngüler arası doğrusal geçiş (Kart 13: 0,14 sn). */
 const KLIP_HIZ = [0.5, 1.3] as const;
-const DUR_ESIK = 0.25, YURU_ESIK = 0.35, GECIS = 0.2;
+const DUR_ESIK = 0.25, YURU_ESIK = 0.35, GECIS = 0.14; // GECIS: Kart 13 (rig-animasyon) 0,2 → 0,14 sn
+/** Kart 13 (rig-animasyon): yürüyüş 0,7–1,6×; yürüyüşün üst ucu ile koşunun alt ucu arasında iki klip hıza göre doğrusal
+ * karışır (kurttaki gibi, Kart 12). */
+const YURU_SINIR = [0.5, 1.6] as const; // Kart 13 (rig-animasyon): alt sınır 0,5× (0,76 m/sn); altı süzülme görünür
+const KARISIM = [DOGAL.yuru * YURU_SINIR[1], DOGAL.kos * KLIP_HIZ[0]] as const;
+const KARISIM_DOLAS = [DOGAL.yuru * YURU_SINIR[1], DOGAL.dolas * KLIP_HIZ[0]] as const;
+/** Kart 13: hıza göre yürüyüş ile hızlı klip arasında doğrusal karışım ağırlığı (0: yürü, 1: hızlı klip). */
+const karisimW = (hiz: number, a: readonly [number, number]) => THREE.MathUtils.clamp((hiz - a[0]) / (a[1] - a[0]), 0, 1);
 /** Kafa gövdeden önce döner: kalan açının %40'ı gövde üstü (koşuda ±15°, duruşta ±30°; kılıç eli az kaysın),
  * gerisi kafa (±60°). Rig-animasyon E.7 denetimi. */
 const BAS = { govde: 0.4, govdeKos: (15 * Math.PI) / 180, govdeDur: (30 * Math.PI) / 180, kafaEn: Math.PI / 3 };
@@ -108,6 +116,9 @@ export class YagmaciModel {
   private yuruyor = false;
   private bas = 0;
   private ts = new Map<Ad, number>();
+  private karisimOnce = new Map<Ad, number>();
+  private kilic: THREE.Object3D | null = null;
+  private el: THREE.Object3D | null = null;
 
   /** faz (0–1, Kart 07): döngü kliplerinin başlangıç kayması; yağmacılar aynı anda aynı adımı atmasın. */
   constructor(private kap: THREE.Group, private yerTutucu: THREE.Object3D[], private faz = 0) {
@@ -137,6 +148,8 @@ export class YagmaciModel {
       m.updateMatrixWorld(true);
       kilic.scale.setScalar(1 / el.getWorldScale(new THREE.Vector3()).x);
       el.add(kilic);
+      this.kilic = kilic;
+      this.el = el;
     }
     for (const o of this.yerTutucu) o.visible = false;
     this.kap.add(m);
@@ -162,14 +175,20 @@ export class YagmaciModel {
     if (!this.mixer) return;
     this.yuruyor = this.yuruyor ? o.hiz >= DUR_ESIK : o.hiz > YURU_ESIK; // Kart 11: histerezis
     let hedef: Ad = 'bos';
+    let karisim: Partial<Record<Ad, number>> | null = null; // Kart 13: yürü↔koş
     let tek: { ad: Ad; zaman: number } | null = null;
     const v = this.vurus;
     switch (durum) {
       case 'bos': hedef = 'bos'; break;
       // Kart 12: hareket ederken (fren, itme) duruş klibinde kalmaz.
-      case 'farkEtti': case 'bekle': hedef = this.yuruyor ? 'kos' : 'alarm'; break;
-      case 'yaklas': hedef = this.yuruyor ? 'kos' : 'alarm'; break;
-      case 'dolas': hedef = this.yuruyor ? (o.yan < 0 ? 'solDolas' : 'sagDolas') : 'alarm'; break;
+      case 'farkEtti': case 'bekle': case 'yaklas':
+        if (this.yuruyor) { const w = karisimW(o.hiz, KARISIM); karisim = { yuru: 1 - w, kos: w }; hedef = w > 0.5 ? 'kos' : 'yuru'; }
+        else hedef = 'alarm';
+        break;
+      case 'dolas':
+        if (this.yuruyor) { const w = karisimW(o.hiz, KARISIM_DOLAS); const d: Ad = o.yan < 0 ? 'solDolas' : 'sagDolas'; karisim = { yuru: 1 - w, [d]: w }; hedef = w > 0.5 ? d : 'yuru'; }
+        else hedef = 'alarm';
+        break;
       case 'sendele': hedef = 'sendele'; break;
       case 'uyari': tek = { ad: 'vurus', zaman: v.bas + (v.an - 0.05 - v.bas) * Math.min(1, t / o.uyariSure) }; break;
       case 'savur': tek = { ad: 'vurus', zaman: v.an - 0.05 + 0.1 * Math.min(1, t / o.savurSure) }; break;
@@ -184,10 +203,14 @@ export class YagmaciModel {
     if (!tek && !this.yuruyor && o.oyalaVur >= 0 && o.oyalaVur < 0.6) tek = { ad: 'vurus', zaman: v.an - 0.3 + o.oyalaVur };
 
     const hiz = Math.min(1, dt * 10);
-    const dogrusal = dt / GECIS; // Kart 11: döngüler arası 0,2 sn doğrusal çapraz geçiş
+    const dogrusal = dt / GECIS; // Kart 11/13: döngüler arası 0,14 sn doğrusal çapraz geçiş
     for (const [ad, e] of this.eylem) {
-      const h = tek ? (ad === tek.ad ? 1 : 0) : ad === hedef ? 1 : 0;
-      const w0 = this.agirlik.get(ad) ?? 0;
+      const h = tek ? (ad === tek.ad ? 1 : 0) : karisim ? (karisim[ad] ?? 0) : ad === hedef ? 1 : 0;
+      let w0 = this.agirlik.get(ad) ?? 0;
+      // Kart 13: karışımda ağırlık hedefin değişimini hemen izler (hız ivmeyle zaten sürekli); kalan fark doğrusal söner.
+      const once = this.karisimOnce.get(ad);
+      if (!tek && karisim && ad in karisim && once !== undefined) w0 = THREE.MathUtils.clamp(w0 + h - once, 0, 1);
+      if (!tek && karisim && ad in karisim) this.karisimOnce.set(ad, h); else this.karisimOnce.delete(ad);
       // Ölüm ve vuruş hemen girer (gecikme darbeyi bulandırır); tek seferlik klipler bugünkü hızlı girişte (E.2).
       const w = tek && ad === tek.ad && (ad === 'olum' || ad === 'bitir') ? 1
         : tek ? w0 + (h - w0) * hiz
@@ -197,12 +220,14 @@ export class YagmaciModel {
     }
     if (tek) { const e = this.eylem.get(tek.ad); if (e) e.time = tek.zaman; }
     // Kart 11: klip hızı gerçek hıza bağlı (0,7–1,3×), sıçramasın diye yumuşatılır.
-    for (const ad of ['kos', 'solDolas', 'sagDolas'] as Ad[]) {
+    for (const ad of ['kos', 'solDolas', 'sagDolas', 'yuru'] as Ad[]) {
       const e = this.eylem.get(ad);
       if (!e) continue;
-      const h = THREE.MathUtils.clamp(o.hiz / (ad === 'kos' ? DOGAL.kos : DOGAL.dolas), KLIP_HIZ[0], KLIP_HIZ[1]);
+      const h = ad === 'yuru' ? THREE.MathUtils.clamp(o.hiz / DOGAL.yuru, YURU_SINIR[0], YURU_SINIR[1])
+        : THREE.MathUtils.clamp(o.hiz / (ad === 'kos' ? DOGAL.kos : DOGAL.dolas), KLIP_HIZ[0], KLIP_HIZ[1]);
       const t0 = this.ts.get(ad) ?? h;
-      const ts = t0 + (h - t0) * Math.min(1, dt * 8);
+      // Kart 13: yürüyüşte yumuşatma yok (hız ivmeyle zaten sürekli; gecikme hızlanıp yavaşlarken ayak kaydırıyordu, Kart 12 kurt).
+      const ts = ad === 'yuru' ? h : t0 + (h - t0) * Math.min(1, dt * 8);
       this.ts.set(ad, ts);
       e.timeScale = ts;
     }
@@ -215,10 +240,27 @@ export class YagmaciModel {
     const g = THREE.MathUtils.clamp(this.bas * BAS.govde, -gEn, gEn);
     basDondur(this.govdeUst, g);
     basDondur(this.kafa, THREE.MathUtils.clamp(this.bas - g, -BAS.kafaEn, BAS.kafaEn));
+    this.kilicIndir(tek ? 0 : (this.agirlik.get('yuru') ?? 0));
+  }
+
+  /** Kart 13 (görsel denetçi, E.7): yürüyüş klibi silahsız; kılıç kol salınımıyla sarkaç gibi oynuyordu. Yürürken bilek,
+   * kılıcın ucu öne ve 40° aşağı bakacak biçimde dünyada sabitlenir (w: yürüyüş ağırlığı). */
+  private kilicIndir(w: number): void {
+    const kl = this.kilic, el = this.el;
+    if (!kl || !el || !el.parent || w < 0.01) return;
+    el.updateMatrixWorld(true);
+    const mq = this.kap.getWorldQuaternion(_p);
+    const hedef = new THREE.Vector3(0, -Math.sin(KILIC_EGIM), Math.cos(KILIC_EGIM)).applyQuaternion(mq);
+    const o0 = kl.localToWorld(new THREE.Vector3(0, 0, 0)), o1 = kl.localToWorld(new THREE.Vector3(0, 1, 0));
+    const simdi = o1.sub(o0).normalize();
+    const dq = new THREE.Quaternion().setFromUnitVectors(simdi, simdi.clone().lerp(hedef, w).normalize());
+    const ebeveyn = el.parent.getWorldQuaternion(new THREE.Quaternion());
+    el.quaternion.copy(ebeveyn.invert().multiply(dq).multiply(el.getWorldQuaternion(new THREE.Quaternion())));
   }
 }
 
 const _q = new THREE.Quaternion(), _p = new THREE.Quaternion();
+const KILIC_EGIM = THREE.MathUtils.degToRad(40); // Kart 13: yürürken kılıç ucu yataydan aşağı
 const YUKARI = new THREE.Vector3(0, 1, 0);
 /** Kemiği dünya dikey ekseni etrafında açı kadar döndürür (klipten sonra, ebeveyn uzayına çevrilerek). Kart 11. */
 export function basDondur(k: THREE.Object3D | null, aci: number): void {

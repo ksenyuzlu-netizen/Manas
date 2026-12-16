@@ -1073,15 +1073,16 @@ async function yadaTasiMoral() {
 //  (b) hareket klibi oynarken (ağırlık > 0,5) yer hızı ÷ (klibin doğal hızı × |oynatma hızı|) oranı 0,75–1,25 dışı kare oranı.
 // Klibin doğal hızı modeldeki sabittir; DENEME_KALIBRE=1 ile ayak izinden ölçülür (duruş evresindeki ayağın kayma hızı).
 const KAYMA = { a: 0.02, b: 0.05 }; // eşikler (rig-animasyon): kare oranı
-const KLIP_GEREKLI = ['tüfekçi']; // Kart 12: yürüme klibi çok yavaş (0,33 m/sn), yeni klip gerekli
+const GECIS_SN = 0.14; // Kart 13: döngüler arası çapraz geçiş (bozkirModel/yagmaciModel GECIS) = kalkış penceresi
+const KLIP_GEREKLI = []; // Kart 13: tüfekçinin kendi yürüyüşü geldi (Kart 12'de 0,33 m/sn klip yetişmiyordu)
 const KAYMA_TUR = {
   // tür: hareket klipleri → doğal hız (m/sn, timeScale 1). Ayak izinden ölçülür (DENEME_KALIBRE=1), modeldeki sabite
   // güvenilmez: Kart 12'de gözcü (1,0 sanılan, 0,28 ölçülen) ve tüfekçi (1,1 / 0,33) sabitleri yanlış çıktı.
-  'yağmacı': { kos: 4.96, solDolas: 5.29, sagDolas: 5.3 },
+  'yağmacı': { kos: 4.96, solDolas: 5.29, sagDolas: 5.3, yuru: 1.52 }, // yuru: Kart 13
   kurt: { yuru: 1.33, kos: 6.18 },
   'kalkanlı': { yuru: 1.47, geri: 1.03 },
   'okçu': { ileri: 1.04, geri: 0.88 },
-  'tüfekçi': { ileri: 0.33, geri: 0.33 },
+  'tüfekçi': { yuru: 1.04, yuruGeri: 1.04 }, // Kart 13: kendi yürüyüşü (ileri/geri)
   'gözcü': { yuru: 0.3, supheli: 0.66 }, // yuru: kırpılmış döngü (Kart 12); supheli: aramada tarayarak yürüme
   Malgun: { yuru: 1.04, hucum: 11.56 },
   'Kocacaş': { kos: 5.5 },
@@ -1090,14 +1091,14 @@ const KAYMA_TUR = {
 /** Türün klipleriyle karşılanabilen yer hızı aralığı (m/sn; rig-animasyonun oynatma sınırları × doğal hız). Dışındaki
  * kareler hata değil "klip gerekli" sayılır (ayrı raporlanır): ör. yağmacının yürüme klibi yok. */
 const KAYMA_ARALIK = {
-  'yağmacı': [4.96 * 0.5, 5.3 * 1.3], kurt: [1.33 * 0.7, 6.18 * 1.3], 'kalkanlı': [1.03 * 0.5, 1.47 * 1.3], 'okçu': [0.88 * 0.6, 1.04 * 2.2],
-  'tüfekçi': [0.33 * 0.6, 0.33 * 3], 'gözcü': [0.3 * 0.7, 0.66 * 3], Malgun: [1.04 * 0.5, 11.56], 'Kocacaş': [0, 99],
+  'yağmacı': [1.52 * 0.5, 5.3 * 1.3], kurt: [1.33 * 0.7, 6.18 * 1.3], 'kalkanlı': [1.03 * 0.5, 1.47 * 1.3], 'okçu': [0.88 * 0.6, 1.04 * 2.2],
+  'tüfekçi': [1.04 * 0.6, 1.04 * 1.6], 'gözcü': [0.3 * 0.7, 0.66 * 3], Malgun: [1.04 * 0.5, 11.56], 'Kocacaş': [0, 99],
 };
 // Gezinme dışı durumlar: kendi hareketi olan saldırı/tepki/ölüm anları (kayma sayılmaz).
 const KAYMA_DISI = ['uyari', 'savur', 'atil', 'saldir', 'toparlan', 'sarsildi', 'sendele', 'yerde', 'olu', 'tetik', 'dipcik', 'hucumUyari', 'saplandi', 'gozAcik', 'tokezle', 'diz', 'bagli', 'gecis', 'sersem', 'kiliklar', 'uyuyor', 'bekliyor', 'gizli'];
 
 async function kaymaIzle(tablo) {
-  await ev(({ tablo, disi, aralik }) => {
+  await ev(({ tablo, disi, aralik, gecisSn }) => {
     const o = window.oyun;
     const turu = (y) => o.yagmacilar.includes(y) || o.malgunKorumalari.includes(y) ? 'yağmacı' : o.suru.kurtlar.includes(y) ? 'kurt'
       : o.kalkanlilar.includes(y) ? 'kalkanlı' : o.gozculer.includes(y) ? 'gözcü' : y === o.malgun ? 'Malgun' : y === o.kocacas ? 'Kocacaş'
@@ -1116,7 +1117,7 @@ async function kaymaIzle(tablo) {
         if (!e || !y.model?.hazir || y.canli === false || !y.grup?.visible) continue;
         const v = Math.hypot(p.x - e.x, p.z - e.z) / dt;
         if (v > 15) continue; // ışınlanma (konumKoy, sıfırlama)
-        // Kalkış geçişi: duruştan harekete geçişin ilk 0,2 sn'si (rig-animasyon: döngüler arası 0,2 sn çapraz geçiş)
+        // Kalkış geçişi: duruştan harekete geçişin ilk GECIS_SN'si (rig-animasyon: döngüler arası çapraz geçiş; Kart 13: 0,14 sn)
         // ayrı sayılır; duruş klibi o sürede sönmektedir, kayma değil geçiştir.
         const kt = v > 0.1 ? (e.kt ?? 9) + dt : 0;
         km.once.get(y).kt = kt;
@@ -1132,7 +1133,7 @@ async function kaymaIzle(tablo) {
         s.n++;
         s.vEn = Math.max(s.vEn, v);
         if (disi.includes(y.durum)) continue;
-        if (v > 0.1 && kt <= 0.2 + 1e-6) { s.gecis = (s.gecis ?? 0) + 1; continue; }
+        if (v > 0.1 && kt <= gecisSn + 1e-6) { s.gecis = (s.gecis ?? 0) + 1; continue; }
         if (v > 0.1) { s.hareket++; if (idle > 0.5 && W < 0.5) { s.a++; if (window.__kaymaHata && (s.ah ??= []).length < 40) { let en = ''; let ew = 0; for (const [ad, q] of ey) if (q.weight > ew) { ew = q.weight; en = ad; } s.ah.push(`${v.toFixed(2)}/${(y.hiz ?? -1).toFixed?.(2)}/${en}${ew.toFixed(1)}`); } } }
         if (W > 0.5 && v > 0.05) {
           const r = v / (kad / W);
@@ -1146,7 +1147,7 @@ async function kaymaIzle(tablo) {
       requestAnimationFrame(f);
     };
     requestAnimationFrame(f);
-  }, { tablo, disi: KAYMA_DISI, aralik: KAYMA_ARALIK });
+  }, { tablo, disi: KAYMA_DISI, aralik: KAYMA_ARALIK, gecisSn: GECIS_SN });
 }
 
 /** Ayak izinden klibin doğal hızı (m/sn, timeScale 1): duruş evresindeki (en alçak) ayağın yatay kayma hızının ortancası. */
@@ -1265,6 +1266,159 @@ async function ayakKaymasi() {
   yaz(26, `Ayak kayması (Kart 12: hareket ederken duruş klibi ≤%${KAYMA.a * 100}, klip hızı uyumsuz ≤%${KAYMA.b * 100})`, ok, not + (eksik.length ? ` · ölçülemedi: ${eksik.join(', ')}` : ''));
 }
 
+// ---------------------------------------------------------------- 27–29. Kart 13: yeni denemeler (savaş tasarımcısı)
+const ARKA_ACI_DER = 100; // gozcu.ts ARKA_ACI: bakıştan bu açıdan fazla dışarıda = arkasında
+
+/** 27) Tüfekçinin dibine girme: oyuncu 12 m'den koşar; tüfekçi geri çekilir (yeni yürüyüşle, ayak kaymadan) ama yetişilir;
+ * dibe girince hafif vuruş sarsar. Tüfekçide yakın savunma yok (bilinçli açık; savaş tasarımcısı: raporlanır, düzeltilmez). */
+async function tufekciDibe() {
+  await temiz();
+  const r0 = await ev(() => {
+    const o = window.oyun; const u = o.uzakcilar.find((x) => x.tur !== 'okcu');
+    for (const e of [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar.filter((x) => x !== u)]) e.ol?.();
+    for (const g of o.gozculer) g.bitir({ x: 0, y: 1 });
+    // Oyuncu tüfekçinin baktığı yönde 12 m (açık alan, tüfekçiyi görür).
+    const b = u.bakis; const x = u.konum.x + Math.sin(b) * 12, z = u.konum.z + Math.cos(b) * 12;
+    o.konumKoy({ x, z, yon: b + Math.PI });
+    return { x0: u.konum.x, z0: u.konum.z };
+  });
+  const konumda = await bekle(`o.uzakcilar.find((x) => x.tur !== 'okcu').durum === 'konum'`, null, 4);
+  await ev(() => {
+    const o = window.oyun; const d = window.__d; const u = o.uzakcilar.find((x) => x.tur !== 'okcu');
+    const bas = u.konum.clone();
+    d.td = { izle: true, t: 0, ulasti: -1, geri: 0, geri8: false, durumlar: new Set(), nan: false, yuruN: 0, yuruW: 0, bas };
+    const f = () => {
+      const c = d.td; if (!c.izle) return;
+      c.t += d.kare;
+      const p = o.govde.position; const k = u.konum;
+      const dx = k.x - p.x, dz = k.z - p.z; const a = Math.hypot(dx, dz);
+      if (!Number.isFinite(k.x + k.z)) c.nan = true;
+      c.durumlar.add(u.durum);
+      if (c.ulasti < 0 && a <= 2) c.ulasti = c.t;
+      if (c.ulasti < 0) {
+        // Oyuncu 5 m/sn koşar (dibine kadar), tüfekçiye bakar.
+        const adim = Math.min(5 * d.kare, a - 1.8);
+        o.konumKoy({ x: p.x + (dx / a) * adim, z: p.z + (dz / a) * adim, yon: Math.atan2(dx, dz) });
+      }
+      // Geri çekilme: oyuncu 8 m içindeyken tüfekçi başlangıçtan uzaklaştı mı; yürürken yürüyüş klibi ağırlığı.
+      const g = Math.hypot(k.x - c.bas.x, k.z - c.bas.z);
+      if (a < 8) { c.geri = Math.max(c.geri, g); if (g > 0.2) c.geri8 = true; }
+      const ey = u.model?.k?.eylem;
+      if (ey && u.hr.hiz > 0.35) { c.yuruN++; const w = (ey.get('yuru')?.weight ?? 0) + (ey.get('yuruGeri')?.weight ?? 0); if (w > 0.5) c.yuruW++; }
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  const ulasti = await bekle(`window.__d.td.ulasti >= 0`, null, 8);
+  // Dibe girince hafif vuruş: sarsılır.
+  await ev(() => { const o = window.oyun; const u = o.uzakcilar.find((x) => x.tur !== 'okcu'); o.savas.hedef = u; o.savas.dokunarakSecildi = true; });
+  await dokun('.tus-vurus');
+  const sarsildi = await bekle(`o.uzakcilar.find((x) => x.tur !== 'okcu').durum === 'sarsildi' || window.__d.td.durumlar.has('sarsildi')`, null, 0.8);
+  const r = await ev(() => { const c = window.__d.td; c.izle = false; return { ulasti: c.ulasti, geri: c.geri, geri8: c.geri8, nan: c.nan, d: [...c.durumlar].join('/'), yuru: c.yuruN ? c.yuruW / c.yuruN : 0, yuruN: c.yuruN }; });
+  const ok = konumda && ulasti && r.ulasti <= 8 && r.geri8 && !r.nan && sarsildi && r.yuruN > 0 && r.yuru >= 0.9;
+  yaz(27, 'Tüfekçinin dibine girme (Kart 13: geri çekilir ama yetişilir, yürüyüş klibiyle; hafif vuruş sarsar)', ok,
+    `${r.ulasti >= 0 ? `${r.ulasti.toFixed(2)} sn'de ≤2 m` : '8 sn içinde yetişilemedi'} · geri çekildi ${r.geri.toFixed(2)} m · yürürken yürüyüş klibi %${Math.round(r.yuru * 100)} (${r.yuruN} kare) · sarsıldı ${sarsildi} · durumlar ${r.d}${r.nan ? ' · ⚠ NaN' : ''} · yakın savunma yok (bilinçli açık)`);
+}
+
+/** 28) Gözcü devriyesinde gizlenme penceresi: devriye çizgisinin ortasındaki noktaya göre gözcünün sırtı dönük kaldığı en uzun
+ * sürekli süre (≥3 sn) ve uç duraklarının süresi (DURAK 1,2 sn); o pencerede oyuncu arkasından 1,5 m/sn yürüyerek geçer. */
+async function gozcuPencere() {
+  const kur = () => ev(() => {
+    const o = window.oyun; const d = window.__d; const g = o.gozculer[0];
+    for (const e of o.gozculer.slice(1)) e.bitir({ x: 0, y: 1 });
+    for (const e of [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar]) e.ol?.();
+    o.konumKoy({ x: 60, z: 60, yon: 0 }); // ölçüm sırasında oyuncu uzakta
+    const P = { x: (g.a.x + g.b.x) / 2, z: (g.a.z + g.b.z) / 2 };
+    d.gp = { izle: true, t: 0, P, arka: 0, enArka: 0, arkaBas: -1, pencere: null, duraklar: [], durBas: -1, oncekiK: g.konum.clone(), durumlar: new Set() };
+    const f = () => {
+      const c = d.gp; if (!c.izle) return;
+      c.t += d.kare;
+      const k = g.konum;
+      const aci = Math.atan2(c.P.x - k.x, c.P.z - k.z) - g.bakis;
+      const fark = Math.abs(Math.atan2(Math.sin(aci), Math.cos(aci))) * 180 / Math.PI;
+      if (fark > 100) { if (c.arkaBas < 0) c.arkaBas = c.t; if (c.t - c.arkaBas > c.enArka) { c.enArka = c.t - c.arkaBas; c.pencere = [c.arkaBas, c.t]; } }
+      else c.arkaBas = -1;
+      const v = Math.hypot(k.x - c.oncekiK.x, k.z - c.oncekiK.z) / d.kare; c.oncekiK.copy(k);
+      if (v < 0.05 && g.durum === 'devriye') { if (c.durBas < 0) c.durBas = c.t; } else if (c.durBas >= 0) { c.duraklar.push(c.t - c.durBas); c.durBas = -1; }
+      c.durumlar.add(g.durum);
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  await temiz();
+  await kur();
+  await sn(32); // bir tam tur: iki kol (~2 × 12,9 sn) + iki durak
+  const a = await ev(() => { const c = window.__d.gp; c.izle = false; return { en: c.enArka, pencere: c.pencere, duraklar: c.duraklar.filter((x) => x > 0.3), d: [...c.durumlar].join('/') }; });
+  // Aynı başlangıçtan (tohum) yeniden: pencerenin başından 0,5 sn sonra oyuncu P'nin 4 m yanından 4 m öbür yanına 1,5 m/sn yürür.
+  let gecis = { suphe: 1, d: '—' };
+  if (a.pencere) {
+    await temiz();
+    await kur();
+    await sn(a.pencere[0] + 0.5);
+    gecis = await ev(() => {
+      const o = window.oyun; const d = window.__d; const g = o.gozculer[0];
+      d.gp.izle = false;
+      const P = d.gp.P;
+      const dx = g.b.x - g.a.x, dz = g.b.z - g.a.z; const L = Math.hypot(dx, dz);
+      const nx = dz / L, nz = -dx / L; // devriye çizgisine dik
+      d.gg = { izle: true, s: -4, suphe: 0, durumlar: new Set() };
+      const f = () => {
+        const c = d.gg; if (!c.izle) return;
+        c.s = Math.min(4, c.s + 1.5 * d.kare);
+        o.konumKoy({ x: P.x + nx * c.s, z: P.z + nz * c.s, yon: Math.atan2(nx, nz) });
+        c.suphe = Math.max(c.suphe, g.suphe); c.durumlar.add(g.durum);
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+      return null;
+    });
+    await sn(8 / 1.5 + 0.3);
+    gecis = await ev(() => { const c = window.__d.gg; c.izle = false; return { suphe: c.suphe, d: [...c.durumlar].join('/') }; });
+  }
+  const durakOk = a.duraklar.length >= 2 && a.duraklar.every((x) => Math.abs(x - 1.2) <= 0.15);
+  const ok = a.en >= 3 && a.d === 'devriye' && durakOk && gecis.suphe < 0.3 && gecis.d === 'devriye';
+  yaz(28, 'Gözcü gizlenme penceresi (Kart 13: devriyede sırtı ≥3 sn dönük, durak 1,2 sn; arkasından geçen fark edilmez)', ok,
+    `en uzun sırt dönük ${a.en.toFixed(1)} sn · duraklar ${a.duraklar.map((x) => x.toFixed(2)).join(', ') || '—'} sn · ölçümde ${a.d} · geçişte şüphe %${Math.round(gecis.suphe * 100)}, ${gecis.d}`);
+}
+
+/** 29) 3 yağmacı + 1 okçu birlikte: aynı anda en çok 2 hak sahibi ve en çok 2 saldıran (uyarı/savuruş/germe); okçu aç kalmaz. */
+async function ikiSaldiran() {
+  await temiz();
+  const r0 = await ev(() => {
+    const o = window.oyun;
+    const ys = o.yagmacilar.filter((y) => !o.malgunKorumalari.includes(y)).slice(0, 3);
+    const ok = o.uzakcilar.find((u) => u.tur === 'okcu');
+    for (const e of [...o.yagmacilar.filter((y) => !ys.includes(y)), ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar.filter((u) => u !== ok)]) e.ol?.();
+    for (const g of o.gozculer) g.bitir({ x: 0, y: 1 });
+    // Oyuncu okçunun önünde 10 m; yağmacılar oyuncunun çevresinde 6–8 m.
+    const b = ok.bakis; const px = ok.konum.x + Math.sin(b) * 10, pz = ok.konum.z + Math.cos(b) * 10;
+    o.konumKoy({ x: px, z: pz, yon: b + Math.PI });
+    ys.forEach((y, i) => { const a = b + Math.PI + (i - 1) * 0.9; const u = 6 + i; y.konum.set(px + Math.sin(a) * u, 0, pz + Math.cos(a) * u); y.durumaGec('farkEtti'); });
+    const d = window.__d;
+    d.ik = { izle: true, enHak: 0, enSal: 0, iki: 0, ger: false, bas: performance.now() / 1000, n: 0 };
+    const f = () => {
+      const c = d.ik; if (!c.izle) return;
+      const h = o.hak.sahipler.size; c.enHak = Math.max(c.enHak, h); if (h === 2) c.iki++;
+      const s = [...ys, ok].filter((y) => ['uyari', 'savur', 'ger'].includes(y.durum)).length; c.enSal = Math.max(c.enSal, s);
+      if (ok.durum === 'ger') c.ger = true;
+      c.n++;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+    return { ys: ys.length, ok: !!ok };
+  });
+  await sn(30);
+  const r = await ev(() => {
+    const c = window.__d.ik; c.izle = false;
+    const g = window.oyun.hak.gunluk.filter((e) => e.t >= c.bas);
+    let az = Infinity; for (let i = 1; i < g.length; i++) az = Math.min(az, g[i].t - g[i - 1].t);
+    return { ...c, uyari: g.length, az };
+  });
+  const ok = r0.ys === 3 && r0.ok && r.enHak <= 2 && r.enSal <= 2 && r.iki > 0 && r.ger && r.az >= 0.35 - 1e-6;
+  yaz(29, '3 yağmacı + 1 okçu (Kart 13: aynı anda en çok 2 saldıran, okçu da sıra alır, uyarılar arası ≥0,35 sn)', ok,
+    `hak en çok ${r.enHak} (2 hak ${r.iki} kare) · saldıran en çok ${r.enSal} · okçu gerdi ${r.ger} · ${r.uyari} uyarı, en kısa ara ${Number.isFinite(r.az) ? r.az.toFixed(2) : '—'} sn`);
+}
+
 // ---------------------------------------------------------------- ana akış
 let sunucu, tarayici;
 try {
@@ -1319,12 +1473,12 @@ try {
   p.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
   p.on('pageerror', (e) => hatalar.push(String(e)));
   if (await acilis()) {
-    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi]]) {
+    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi], [27, 'Tüfekçinin dibine girme', tufekciDibe], [28, 'Gözcü gizlenme penceresi', gozcuPencere], [29, 'En çok 2 saldıran', ikiSaldiran]]) {
       if (SADECE && no && !SADECE.includes(no)) continue;
       try { await f(); } catch (e) { yaz(no, ad, false, `deneme çöktü: ${String(e.message ?? e).split('\n')[0]}`); }
     }
     if (hatalar.length) yaz(2, 'Açılış: deneme boyunca konsol hatası', false, hatalar.slice(0, 3).join(' | '));
-  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]) yaz(no, 'denenemedi (açılış düştü)', false);
+  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]) yaz(no, 'denenemedi (açılış düştü)', false);
 } catch (e) {
   yaz(0, 'Deneme seti kurulamadı', false, String(e.message ?? e));
 } finally {

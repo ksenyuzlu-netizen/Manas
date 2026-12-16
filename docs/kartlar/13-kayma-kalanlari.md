@@ -1,5 +1,5 @@
 # Kart 13: Kayma kalanları (yürüme klipleri, gözcü, kurt kemikleri, yeni denemeler)
-Durum: açık
+Durum: bitti
 Dal: claude/is-kayma-2   (yayın dalına dokunulmaz, F.2)
 Dayanak: Karar #99 (Kart 12 açık kalanları), kullanıcı kredi izni (Karar #91: "ne lazımsa kredi harcayabilirsin"; her üretimden önce ne ve kaç kredi bildirilir, A.4)
 
@@ -60,14 +60,58 @@ Kapsam dışı: başka karakterin yeni klibi, Manas, patron hareketleri (Kocaca�
 - `testci`: deneme seti 2 tur + GitHub dal denemesi.
 
 ## Bitti sayılması için
-- [ ] Önce/sonra Meshy bakiyesi ve harcanan kredi Sonuç'ta (≤30)
-- [ ] Kart 12'nin kayma ölçüsünde tüfekçi ve yağmacının sınır dışı oranı belirgin düştü (tablo)
-- [ ] Gözcü şüpheli/tetik'te yerinde yürümüyor; kurt yatış duruşu düzeltildi (görüntü)
-- [ ] 3 yeni deneme maddesi geçiyor; toplam 29/29
-- [ ] `cd oyun && npx tsc --noEmit && npm run build` geçti
-- [ ] `cd oyun && npm run deneme` 2 tur hepsi geçti; GitHub dal denemesi (deneme.yml) yeşil
-- [ ] 874×402 görüntüler `docs/kartlar/13-gorseller/`: tüfekçi ve yağmacı yavaş yürürken (3 ardışık kare), gözcü tararken, kurt yatarken
-- [ ] Uzman onayları Sonuç'a yazıldı
+- [x] Önce/sonra Meshy bakiyesi ve harcanan kredi Sonuç'ta (≤30)
+- [x] Kart 12'nin kayma ölçüsünde tüfekçi ve yağmacının sınır dışı oranı belirgin düştü (tablo)
+- [x] Gözcü şüpheli/tetik'te yerinde yürümüyor; kurt yatış duruşu düzeltildi (görüntü)
+- [x] 3 yeni deneme maddesi geçiyor; toplam 29/29
+- [x] `cd oyun && npx tsc --noEmit && npm run build` geçti
+- [x] `cd oyun && npm run deneme` 2 tur hepsi geçti; GitHub dal denemesi (deneme.yml) yeşil
+- [x] 874×402 görüntüler `docs/kartlar/13-gorseller/`: tüfekçi ve yağmacı yavaş yürürken (3 ardışık kare), gözcü tararken, kurt yatarken
+- [x] Uzman onayları Sonuç'a yazıldı
 
 ## Sonuç (iş sayfası doldurur)
-- Ne yapıldı, kredi, ölçüm tablosu, uzman onayları, açık kalanlar, ana sayfaya sorulacaklar
+
+**Ne yapıldı**
+1. Yeni klipler (yağmacı gövdesinin var olan iskelet görevi; yeniden iskelet gerekmedi, E.6 ad taraması yapıldı): tüfekçi `Confident_Strut` (ayak izinden 1,04 m/sn), yağmacı `Quick_Walk` (1,52 m/sn), gözcü `Axe_Breathe_and_Look_Around` (yerinde tarama). gltf-transform ile var olan glb'lere eklendi (resample + meshopt): tüfekçi 465→518 KB, yağmacı 566→579 KB, gözcü 684→769 KB.
+2. Bağlama: tüfekçi yer değiştirirken kendi yürüyüşü (geri çekilirken ters), yürürken tüfek göğüs önünde çapraz taşınır (iki el IK); nişana girerken fren bitene dek yürüyüş. Yağmacı yaklaş/fark etti/bekle'de yürü↔koş, dolaş'ta yürü↔dolaşma klibi hıza göre karışır; yürüyüşte klip hızı yumuşatılmaz; yürürken kılıç ucu öne ve 40° aşağı sabitlenir. `dusman.ts`: modele giden hız gerçek yer hızıyla üstten sınırlı (engele takılınca ayak hızlı oynuyordu). Gözcü şüpheli/tetik'te dururken yerinde tarar; taramada mızrak dünyada dik tutulur (klip baltalı).
+3. Kurt: yatış ve kaçış (kulak) kemik adları Three.js'in noktasız adlarıyla aranıyor (`PropertyBinding.sanitizeNodeName`); bacaklar artık yerde. Üstteki arka bacağın öne/arka açısı −12° → +20° (görsel denetçi).
+4. Geçiş: çapraz geçiş 0,2 → 0,14 sn (`bozkirModel.ts`, `yagmaciModel.ts`), deneme penceresi de 0,14 (`GECIS_SN`). Yağmacı yürüyüş alt sınırı 0,5×.
+5. Gözcü `DURAK` 1,6 → 1,2 sn.
+6. Yeni deneme maddeleri 27 (tüfekçinin dibine girme), 28 (gözcü gizlenme penceresi), 29 (3 yağmacı + 1 okçu, en çok 2 saldıran).
+
+**Kredi:** önce 1939, sonra 1918; harcanan 21 (7 hareket × 3; 3'ü kullanıldı, 4'ü aday/yedek: Casual_Walk, Stage_Walk, Slow_Walk_Reload, Confident_Walk). Sınır 30 içinde.
+
+**Ölçüm (madde 26, yalnız 26 koşusu, önce → sonra; "sonra" tam setteki 1. tur değeri parantezde)**
+
+| Tür | a (duruş klibiyle hareket) | b (klip hızı uyumsuz) | klip sınırı dışı | geçiş |
+|---|---|---|---|---|
+| tüfekçi | %2,1 → %0,0 (%0,0) | %0,0 → %0,0 (%0,0) | **%98 → %0** (%0) | %11 → %7 (%7) |
+| yağmacı | %0,2 → %1,2 (%0,2) | %4,1 → %0,1 (%0,0) | **%36 → %9** (%3) | %23 → %17 (%15) |
+| kurt | %0,0 → %0,0 | %0,9 → %0,8 (%0,1) | %4 → %4 | %22 → %15 |
+| kalkanlı | %0 | %0 | — | %17 → %12 (%11) |
+| Kocacaş | %0 | %0 | — | %14 → %9 |
+
+**Deneme:** `tsc` + `build` geçti; tam set 1. tur 29/29 (116 sn), 2. tur 29/29 (109 sn, testçi); iki turda parmak izi aynı: f6a7259b95e1. GitHub dal denemesi (deneme.yml): ana sayfaya giden özette.
+Yeni maddeler (1. tur): 27: 2,5 sn'de ≤2 m, tüfekçi 2,6 m geri çekildi, yürürken yürüyüş klibi %96, hafif vuruş sarstı. 28: en uzun sırt dönük 7,7 sn, duraklar 1,27/1,27 sn, arkadan geçişte şüphe %0. 29: hak en çok 2, saldıran en çok 2, okçu gerdi, en kısa uyarı arası 0,43 sn.
+
+**Görüntüler** (`docs/kartlar/13-gorseller/`, 874×402): `tufekci-yuru-1..3`, `yagmaci-yuru-1..3` (yandan), `gozcu-tara-1..3`, `kurt-yatis-once` / `kurt-yatis-sonra`. Görüntüler deneme dışı bir betikle çekildi (düşman sabit hızla yürütülüp kamera ona çevrildi).
+
+**Uzman onayları (A.6)**
+- meshy-uzmani: 3 klip ONAY (sayısal kare denetimi; tüfekçi şartlı: klip silahsız, kollar IK ile tüfeğe gider).
+- rig-animasyon: geçiş 0,14 sn ve yürüyüş alt sınırı 0,5× kararı; tüfekçi taşıma IK'sı, yağmacı dolaş karışımı, dusman.ts hız sınırı ONAY; kurt kemikleri koşullu ONAY (görsel denetimle tamamlandı).
+- gorsel-denetci (E.7): 1. tur tüfekçi ONAY, gözcü RET (engelleyici: mızrak gövdeden geçiyordu), yağmacı ve kurt RET (küçük); düzeltmelerden sonra 2. tur dördü de ONAY.
+- savas-tasarimcisi: DURAK = 1,2 sn ve 3 senaryonun eşikleri; ONAY şartı 29/29 + 2 tur.
+- testci: 2. tur 29/29, derleme hatasız, açık sunucu kalmadı.
+
+**Açık kalanlar (küçük)**
+- Geçiş oranı kalkanlı %11–12, kurt %15, yağmacı %15–17 hâlâ %10 üstünde (eşik gevşetilmedi). Rig-animasyonun ikinci önerisi (hıza bağlı kalkış ağırlığı) uygulanmadı: bu ölçü ilk 0,14 sn'deki kareleri ağırlıktan bağımsız saydığı için oranı değiştirmez; asıl neden düşmanların sık dur-kalk yapması (hareket mantığı, kapsam dışı).
+- Tüfekçi: sol dirsek yana kalkıyor; IK'ye dirsek yön (pole) hedefi önerildi.
+- Gözcü: mızrağın dipçiği yerden ~8–12 cm havada olabilir; mızrak boyu ölçekle bir kez denetlenmeli.
+- Yağmacı: yürürken bıçak öndeki bacağa çok yakın geçebilir (5° yana açma önerisi); bıçak düz ve kara görünüyor.
+- Kurt: yatışta ön alt bacak dik iniyor (~25° öne uzatma önerisi); kalçada hafif deri gerilmesi.
+- Tüfekçide yakın savunma yok (bilinçli açık, savaş tasarımcısı: raporlanır).
+- `tufekci.glb` içinde kullanılmayan `Gun_Hold_Left_Turn` klibi duruyor (önceden de vardı).
+
+**Ana sayfaya sorulacaklar**
+- Geçiş oranı %10 eşiği için dur-kalk sıklığını azaltacak hareket mantığı değişikliği (yeni kart) istenir mi?
+- Tüfekçiye yakın savunma (dipçik vuruşu) eklenecek mi?

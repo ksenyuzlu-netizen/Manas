@@ -10,7 +10,7 @@ import { yumrukYap } from './manasModel';
 export const BOZKIR_EL = { eklem: 10.8, basUst: 12.5, basY: 6, parmakZ: -0.8 };
 const YUMRUK_R = 2.6, PARMAK_X = 1.4, SAP_Z = 0.2;
 /** Kart 12 (rig-animasyon, Kart 11'deki gibi): döngü klipleri arası doğrusal çapraz geçiş süresi (sn). */
-const GECIS = 0.2;
+const GECIS = 0.14; // Kart 13 (rig-animasyon): 0,2 → 0,14 sn (kalkış geçişi kısalsın; 0,14 altına inilmez)
 
 export interface Kaynak { sahne: THREE.Group; klipler: Map<string, THREE.AnimationClip> }
 const onbellek = new Map<string, Promise<Kaynak>>();
