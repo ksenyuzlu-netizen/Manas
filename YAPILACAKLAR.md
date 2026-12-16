@@ -3,33 +3,44 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- 🔒 Aşama 7 onay kapısı geçti (#85). 9.1 mekân listesi onaylandı (#86). Sırada 9.2: Bölüm 4 Sarı-Bel kuşbakışı haritası (kullanıcının kotası cuma yenilenince). Aşama 8'in kalanları (kılıklar, Albarstı, 8.5 performans) yanında sürer.
+- Düzen iyileştirme (Kart 10): yayından önce deneme seti GitHub'da otomatik çalışır, geçmezse yayın olmaz; kart kabul betiği; iş sayfası açılış metni sabit.
 
-## ⏭️ Sırada (Kural F, #87)
-0. ✅ Deneme seti (#89), ✅ yapım verileri listesi (Kart 02), ✅ ilk indirme (#90). Düşman planı onaylandı (#91). ✅ U2a duvar çarpışması (#92). ✅ efekt kareleri (Kart 06, 6 atlas, CC0). ✅ U1 kişilik (#93). ✅ deneme seti kararlı (#94). ✅ U4 tepkiler (#95, deneme 23 madde). Sırada U3 hareket doğallığı (+ Almambet'in yada taşı morale bağlanacak), sonra U5; efektleri oyuna bağlama kartı. Kar, kıvılcım, ince toz kodla yapılacak (kullanıcı onayı 2026-12-15; gerçekçi bulunmazsa CC0 kaynak aranır). Bekleyen sorular (Aşama 12): müzisyen bütçesi, seslendirme dili.
-0b. Sonra iş sayfaları sırayla: düşman davranışı → mekân (Sarı-Bel) → model → animasyon → sinematik → ses → test ve yayın
-1. Aşama 9.2: Bölüm 4 Sarı-Bel haritası (dağ yolu + Malgun arenası); önce düşman yol bulma sorunu
-2. 8.3 Manas modeli oyunda: 15 hareket, aybalta elinde, çömelme ve sürünme. 
-3. 8.4 Almambet, yağmacı, okçu, gözcü, tüfekçi, kurt sürüsü ve kalkanlı mızrakçı oyunda (yağmacı gövdesinden, #72; görsel denetçi #73). Patronlar (#79): **Malgun oyunda** (Meshy modeli, kodla gürz; ayrıntı 8.5), E.6 çakışmaları giderildi; **Kocacaş oyunda** (#81, bakiye 2197); patron kamerası oyunda (#80); **Albarstı oyunda** (#82); **Manas zinciri yenilendi** (#83, bakiye 2069); **okçu ve tüfekçi artık saldırıyor** (#84). Sırada: kılıklar modeli (keçi, sarı köpek, çam). Ayrı iş: kamerayı kapatan düşman. Kullanıcı notu (2026-12-14): kurtlar "fena değil", sonra yeniden birlikte bakılacak. Kullanıcı notu (2026-12-15): Albarstı (karlı alan patronu) "hiç güzel olmamış"; neyin kötü olduğu henüz belli değil, sonra birlikte bakılacak (kılıklara geçmeden önce sorulmalı)
+## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
+1. U3 düşman hareket doğallığı (ivme, dönüş sınırı, ayak kayması) + Almambet'in yada taşı düşman moralini düşürsün (Kart 09'dan)
+2. U5 gizlenme: kurtlar koku ve rüzgârla fark eder (#91), fark etme göstergesi "?" sonra "!" (#91), yağmacı otta eğik oyuncuyu uzaktan görmesin
+3. Efektleri oyuna bağlama: 6 Unity atlası (toz rengi ≈#C9A56E, alev toplamalı karışım, mipmap kapalı, depthWrite kapalı) + kar, kıvılcım, ince toz kodla (kullanıcı onayı 2026-12-15; gerçekçi bulunmazsa CC0 kaynak aranır)
+4. Aşama 9.2: Bölüm 4 Sarı-Bel kuşbakışı haritası (dağ yolu + Malgun arenası), kod klasörü `oyun/src/bolumler/4-saribel/` (#88). Gerekirse U2b navmesh.
+5. Aşama 8 kalanları: Albarstı'yı yeniden ele alma (kullanıcı 2026-12-15: "hiç güzel olmamış"; neyin kötü olduğu kılıklardan ÖNCE kullanıcıya sorulacak) → kılıklar modeli (keçi, sarı köpek, çam) → kamerayı kapatan düşman → 8.5 performans
+6. Sonra: model → animasyon → sinematik → ses → test ve yayın (iş sayfalarıyla)
+
+## ✅ Bu dönem bitenler
+- Aşama 7 kapısı (#85), 9.1 mekân listesi (#86), Kural F sayfa düzeni (#87, #88)
+- Deneme seti (#89) ve sanal saatle kararlı hâli (#94): 23 madde, ~1 dk
+- Yapım verileri listesi (Kart 02), ilk indirme (#90): Sarı-Bel dokuları, gökyüzü, 4 kaya, 6 efekt atlası (CC0)
+- Düşman planı (#91); U2a duvar çarpışması (#92); U1 kişilik (#93); U4 tepkiler (#95); kurtlar kaçabilir istisnası (#96)
+- Aşama 8'den: Almambet, yağmacı, okçu, gözcü, tüfekçi, kurt sürüsü, kalkanlı oyunda (#72, #73); Malgun, Kocacaş, Albarstı, patron kamerası (#79–#82); Manas zinciri (#83); okçu ve tüfekçi saldırıyor (#84). Manas modeli 15 hareketle oyunda; iPhone'da denendi (#85).
 
 ## 📱 iPhone denemesi (Aşama 7 kapısı) ✅ 2026-12-15
 - Kullanıcı: dövüş, düşmanlar, patronlar çalışıyor; karakterler "fena değil". Ses denenmedi (gerçek sesler Aşama 12'de).
 
 ## ❓ Kullanıcıdan beklenenler
+- Aşama 12 soruları: müzisyen bütçesi, seslendirme dili
+- Albarstı'da neyin kötü olduğu (kılıklardan önce sorulacak)
 - Bekleyen karar B: iş modeli (öneri: Perde I ücretsiz, tam oyun tek seferlik ücret)
 - Meshy hesabı kullanıcının başka oyunlarında da kullanılıyor (2026-12-13): bakiye her üretimden önce yeniden okunur.
 - Meshy: API anahtarı güvenli formla kuruldu (2026-12-13), bakiye sorgusu çalışıyor. Her üretimden önce kredi sorulur.
 
 ## 📝 Sonraya notlar
-- Kullanıcı notu (2026-12-15): düşmanlar "çok yapay" davranıyor; sonra birlikte üzerinde çalışılacak (davranış çeşitliliği, tepkiler)
+- Kullanıcı notu (2026-12-15): düşmanlar "çok yapay" davranıyor → U1 ✅, U4 ✅, U3 ve U5 sırada; bitince kullanıcı iPhone'da yeniden bakacak
 - Malgun göz vuruşu: şimdilik aynı kalıyor; kolaylaştırma önerisi (A: daha uzun savuşturma penceresi, gözün daha uzun açık kalması, "Şimdi Savuştur!" yazısı) sonra yeniden konuşulacak
 - Başlangıçtaki 7.1 deneme duvarları gerçek seviyeyle kalkacak; Albarstı arena sınırı, sis/derinlik (Aşama 8+)
 - Kızıl tilki patronu (at sistemi gelince)
 - Malgun'un katırla saldırısı
-- Yol bulma (düşmanlar duvara takılabiliyor)
-- Yağmacı ve kurtlar gizlenmeyi dikkate almıyor
+- Yol bulma: duvara girme U2a ile çözüldü (#92); köşede takılma görülürse U2b navmesh
+- Yağmacı ve kurtlar gizlenmeyi dikkate almıyor → U5
 - Gerçek sesler (Aşama 12), titreşim (App Store sürümü)
 - Hukuk kontrolü: Manas Kanunu, kahraman adları usulü (14.3)
+- Kurtlar (2026-12-14 "fena değil"): sonra yeniden birlikte bakılacak
 - Almambet kurt ve kalkanlıyı da oyalasın mı; hikâyede ne zaman katılır (Aşama 9)
 - Kırk Çilten'in kurt kılığı: tam metinde doğrulanacak (K12)
 - Yayından önce Kırgız bir danışmana gösterme (1.5)

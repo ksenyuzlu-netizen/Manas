@@ -20,7 +20,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1–6 ✅ onaylandı. Aşama 7 ✅ onaylandı (#85, iPhone denemesi). Şu an: **Aşama 9: Mekân planı**; Aşama 8 kalanları yanında sürer.
+Aşama 1–6 ✅ onaylandı. Aşama 7 ✅ onaylandı (#85, iPhone denemesi). Şu an: düşman davranışı (U1 ✅, U4 ✅, U3 ve U5 sırada), sonra **Aşama 9.2 Sarı-Bel haritası**; Aşama 8 kalanları yanında sürer. Güncel sıra: `YAPILACAKLAR.md`.
 
 ---
 
@@ -128,8 +128,8 @@ Aşama 1–6 ✅ onaylandı. Aşama 7 ✅ onaylandı (#85, iPhone denemesi). Şu
 |---|---|---|
 | 8.1 | ✅ Meshy yolu seçildi; araştırma (`docs/teknik/8.1-model-yolu-arastirma.md`). Model üretim yolu: (a) yapay zekâ ile görselden 3D, (b) ücretsiz modellerin uyarlanması, (c) kodla stilize modeller. Önce küçük deneme ve karşılaştırma. **Not:** Meshy API kurulumu bu adımda, o günün güncel bilgisiyle yapılacak (API anahtarı güvenli formla, sohbete yazılmadan; Pro planda API anahtarı olup olmadığı hesapta kontrol edilecek). **Kural:** Her Meshy üretiminden önce ne üretileceği ve kaç kredi tutacağı söylenip onay alınır. | ⬜ |
 | 8.2 | Konsept görseller: Meshy görsel üretimiyle (Manas: ön, yan, arka) | ✅ |
-| 8.3 | Manas: model, animasyonlar, oyuna yerleştirme, test (`docs/teknik/8.2-manas-model-plani.md`) | 🔄 oyunda; iPhone denemesi bekliyor |
-| 8.4 | Diğer karakterler, sırayla (`docs/teknik/8.4-almambet-plani.md`) | 🔄 Almambet |
+| 8.3 | Manas: model, animasyonlar, oyuna yerleştirme, test (`docs/teknik/8.2-manas-model-plani.md`) | ✅ oyunda, iPhone'da denendi (#85) |
+| 8.4 | Diğer karakterler, sırayla (`docs/teknik/8.4-almambet-plani.md`) | 🔄 tüm düşman ve patronlar oyunda (#72–#84); kalan: kılıklar, Albarstı yeniden |
 | 8.5 | Performans kontrolü | ⬜ |
 
 🔒 Onay kapısı
