@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ruzgar } from './supheOrtak';
+import { efekt } from './efektler';
 import { statikEngeller } from './carpisma';
 
 // Deneme sahnesi: Talas paleti (Karar #35). Gerçek modeller Aşama 8'de gelecek.
@@ -145,87 +145,30 @@ export function sahneKur(): Sahne {
     scene.add(ot);
   }
 
+  // Kart 15: kamp ateşi (deneme alanında yoktu; yurdun yanına): taş halka + 3 odun, alev ve duman efekt düzeninden.
+  const kampX = -7.6, kampZ = -0.6;
+  efekt.kendiRastgele(() => { // efekt nesneleri tohumlu Math.random dizisini kaydırmasın
+    const kampTas = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.13, 5, 9), kaya);
+    kampTas.rotation.x = -Math.PI / 2;
+    kampTas.position.set(kampX, 0.08, kampZ);
+    scene.add(kampTas);
+    const odunMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1c, roughness: 1, emissive: 0x5a1a04, emissiveIntensity: 0.6 });
+    const odunGeo = new THREE.CylinderGeometry(0.05, 0.06, 0.8, 6);
+    for (let i = 0; i < 3; i++) {
+      const o = new THREE.Mesh(odunGeo, odunMat);
+      o.position.set(kampX, 0.14, kampZ);
+      o.rotation.set(Math.PI / 2 - 0.25, (i / 3) * Math.PI, 0, 'YXZ');
+      scene.add(o);
+    }
+  });
+  carpismalar.push({ tur: 'daire', x: kampX, z: kampZ, r: 0.55 });
+
   // Kart 05: buraya dek eklenenler sabittir (yurt, duvarlar, kayalar); düşmanlar yalnız bunlara çarpar.
   statikEngeller.length = 0;
   statikEngeller.push(...carpismalar);
-  ruzgarBelirtisi(scene, manas);
+  // Kart 15: ortak efekt düzeni; Kart 14 rüzgâr tozu oraya taşındı (görünüş aynı).
+  efekt.kur(scene);
+  efekt.ruzgarTozuKur(scene, manas);
+  efekt.atesEkle(kampX, 0.05, kampZ, 'kamp');
   return { scene, manas, engeller, carpismalar, otlar, gunes };
-}
-
-/**
- * Kart 14 (#91, sinematograf): rüzgâr belirtisi. Oyuncunun çevresinde (3–9 m) rüzgâr yönünde süzülen 40 toz/yaprak
- * noktası; tek çizim çağrısı, gölgesiz. Yön supheOrtak.ts `ruzgar` (kurt kokusuyla aynı kaynak). Kendini çizimden önce
- * günceller (onBeforeRender), bu yüzden ayrı güncelleme çağrısı gerekmez.
- */
-function ruzgarBelirtisi(scene: THREE.Scene, oyuncu: THREE.Object3D): void {
-  const N = 40;
-  // Kendi rastgeleliği: oyunun (ve denemenin) tohumlu Math.random dizisini kaydırmasın.
-  let tohum = 0x5eed;
-  const rs = () => { tohum = (tohum + 0x6d2b79f5) >>> 0; let t = tohum; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const kon = new Float32Array(N * 3);
-  const renk = new Float32Array(N * 4);
-  const omur = new Float32Array(N);
-  const yas = new Float32Array(N);
-  const hiz = new Float32Array(N);
-  const taban = new Float32Array(N * 3); // her parçacığın rengi
-  const toz = new THREE.Color(0xd8c9a0), yaprak = new THREE.Color(0x9aa052);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(kon, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(renk, 4));
-  // Yumuşak yuvarlak nokta.
-  const tv = document.createElement('canvas');
-  tv.width = tv.height = 32;
-  const c = tv.getContext('2d')!;
-  const g = c.createRadialGradient(16, 16, 0, 16, 16, 16);
-  g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.6, 'rgba(255,255,255,0.7)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = g;
-  c.fillRect(0, 0, 32, 32);
-  const mat = new THREE.PointsMaterial({ size: 0.25, map: new THREE.CanvasTexture(tv), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true });
-  const noktalar = new THREE.Points(geo, mat);
-  noktalar.frustumCulled = false;
-  noktalar.name = 'ruzgar';
-  noktalar.renderOrder = 5;
-  const dogur = (i: number, ilk: boolean) => {
-    // Rüzgâr üstü yarıda, oyuncudan 3–9 m uzakta doğar (ilk kurulumda her yerde).
-    const p = oyuncu.position;
-    let ox = 0, oz = 0;
-    for (let d = 0; d < 8; d++) {
-      const a = rs() * Math.PI * 2, r = 3 + rs() * 6;
-      ox = Math.sin(a) * r; oz = Math.cos(a) * r;
-      if (ilk || ox * ruzgar.x + oz * ruzgar.z < 0) break;
-    }
-    kon[i * 3] = p.x + ox;
-    kon[i * 3 + 1] = 0.3 + rs() * 1.5;
-    kon[i * 3 + 2] = p.z + oz;
-    omur[i] = 3 + rs();
-    yas[i] = ilk ? rs() * omur[i] : 0;
-    hiz[i] = 2.2 + (rs() - 0.5);
-    const r = rs() < 0.25 ? yaprak : toz;
-    taban[i * 3] = r.r; taban[i * 3 + 1] = r.g; taban[i * 3 + 2] = r.b;
-  };
-  for (let i = 0; i < N; i++) dogur(i, true);
-  let onceki = -1;
-  noktalar.onBeforeRender = () => {
-    const simdi = performance.now() / 1000;
-    const dt = onceki < 0 ? 0 : Math.min(0.1, simdi - onceki);
-    onceki = simdi;
-    const p = oyuncu.position;
-    for (let i = 0; i < N; i++) {
-      yas[i] += dt;
-      kon[i * 3] += ruzgar.x * hiz[i] * dt;
-      kon[i * 3 + 2] += ruzgar.z * hiz[i] * dt;
-      kon[i * 3 + 1] += Math.sin(simdi * 2 + i) * 0.1 * dt;
-      const ox = kon[i * 3] - p.x, oz = kon[i * 3 + 2] - p.z;
-      if (yas[i] >= omur[i] || ox * ox + oz * oz > 81) dogur(i, false);
-      // İlk ve son 0,5 sn solar; saydamlık 0,6–0,8, 0,25 m (sinematograf denetimi: 874×402'de okunsun).
-      const s = Math.min(1, yas[i] / 0.5, (omur[i] - yas[i]) / 0.5);
-      renk[i * 4] = taban[i * 3]; renk[i * 4 + 1] = taban[i * 3 + 1]; renk[i * 4 + 2] = taban[i * 3 + 2];
-      renk[i * 4 + 3] = Math.max(0, s) * (0.6 + 0.2 * ((i * 7) % 3) / 2);
-    }
-    geo.attributes.position.needsUpdate = true;
-    geo.attributes.color.needsUpdate = true;
-  };
-  scene.add(noktalar);
 }

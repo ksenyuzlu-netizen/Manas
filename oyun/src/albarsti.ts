@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { efekt } from './efektler';
 import type { Carpisma } from './sahne';
 import type { Hedef, Savas } from './savas';
 import type { Savunma } from './savunma';
@@ -150,7 +151,6 @@ export class Albarsti implements Hedef {
   private sacMat: THREE.MeshStandardMaterial;
   private kilikler: Kilik[];
   private kartal = new THREE.Group();
-  private kar: THREE.Points;
   private izler: THREE.Mesh[] = [];
   private izYas: number[] = [];
   private izSira = 0;
@@ -174,8 +174,6 @@ export class Albarsti implements Hedef {
   private uyariKilik: Kilik | null = null;
   private sonOcakYazi = -Infinity;
   private kozMat!: THREE.MeshStandardMaterial;
-  private alevMat!: THREE.MeshBasicMaterial;
-  private alevler: THREE.Mesh[] = [];
   private hizliSaldiri = false; // sahteye vurulunca hemen arkadan
 
   constructor(sahne: THREE.Scene, carpismalar: Carpisma[], private savas: Savas, private savunma: Savunma, private kamera: THREE.Camera) {
@@ -202,8 +200,6 @@ export class Albarsti implements Hedef {
     const tasGeo = new THREE.TorusGeometry(0.45, 0.13, 5, 9);
     const kozGeo = new THREE.SphereGeometry(0.32, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2);
     const kazikGeo = new THREE.CylinderGeometry(0.04, 0.025, 1.5, 6);
-    const alevGeo = new THREE.ConeGeometry(0.2, 0.55, 7);
-    this.alevMat = new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: 0.85, depthWrite: false });
     for (const c of OCAKLAR) {
       const tas = new THREE.Mesh(tasGeo, tasMat);
       tas.rotation.x = -Math.PI / 2;
@@ -211,10 +207,8 @@ export class Albarsti implements Hedef {
       const koz = new THREE.Mesh(kozGeo, this.kozMat);
       koz.scale.y = 0.6;
       koz.position.set(c.x, 0.06, c.z);
-      const alev = new THREE.Mesh(alevGeo, this.alevMat);
-      alev.position.set(c.x, 0.4, c.z);
-      this.alevler.push(alev);
-      sahne.add(tas, koz, alev);
+      sahne.add(tas, koz);
+      efekt.atesEkle(c.x, 0.05, c.z, 'ocak'); // Kart 15: koni yer tutucu yerine atlaslı alev + duman sütunu
       for (let i = 0; i < 3; i++) {
         const a = (i / 3) * Math.PI * 2 + 0.5;
         const k = new THREE.Mesh(kazikGeo, demirMat);
@@ -226,17 +220,11 @@ export class Albarsti implements Hedef {
       }
       carpismalar.push({ tur: 'daire', x: c.x, z: c.z, r: 0.6 });
     }
-    const kn = 500;
-    const kp = new Float32Array(kn * 3);
-    for (let i = 0; i < kn; i++) {
-      kp[i * 3] = MERKEZ.x + (Math.random() - 0.5) * 34;
-      kp[i * 3 + 1] = Math.random() * 8;
-      kp[i * 3 + 2] = MERKEZ.z + (Math.random() - 0.5) * 34;
-    }
-    const kg = new THREE.BufferGeometry();
-    kg.setAttribute('position', new THREE.BufferAttribute(kp, 3));
-    this.kar = new THREE.Points(kg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.85, depthWrite: false }));
-    sahne.add(this.kar);
+    // Kart 15: eski yer tutucu alev konileri ve kar noktaları açılışta Math.random'dan 1532 sayı çekiyordu (kar konumları 1500,
+    // three.js uuid'leri 8×4). Oyunun tohumlu dizisi (düşman kişilikleri, deneme tekrarlanabilirliği) kaymasın diye aynı sayı çekilir.
+    for (let i = 0; i < 1532; i++) Math.random();
+    // Kart 15: yağan kar ortak efekt düzeninde (kamera çevresinde yumuşak taneler, rüzgâra uyar); kar zemini kuru toz kalkmayan yer.
+    efekt.karKur(sahne, MERKEZ.x, MERKEZ.z, ARENA_R + 4);
 
     // Albarstı: insan dışı kar ruhu (A). Soluk mavi-beyaz uzun gövde, yüzü belirsiz koyu oval, kızıl-sarı uzun saç, bakır tırnaklar.
     this.ruhMat = new THREE.MeshStandardMaterial({ color: 0x7f9fbd, roughness: 0.6, transparent: true, opacity: 0.85, emissive: 0xffffff, emissiveIntensity: 0 });
@@ -448,9 +436,8 @@ export class Albarsti implements Hedef {
 
   guncelle(dt: number, oyuncu: THREE.Vector3, oyuncuYon: number, gucBasili: number | null): void {
     const yakin = Math.hypot(oyuncu.x - MERKEZ.x, oyuncu.z - MERKEZ.z) < SAVAS_MENZIL + 6;
-    this.kar.visible = yakin;
+    efekt.karGoster(yakin);
     if (yakin) this.kozMat.emissiveIntensity = 1 + 0.25 * Math.sin(performance.now() / 130) + 0.15 * Math.sin(performance.now() / 47); // köz titrer
-    if (yakin) this.alevler.forEach((a, i) => { const t = performance.now() / 90 + i * 2; a.scale.set(1, 0.85 + 0.25 * Math.sin(t) + 0.1 * Math.sin(t * 2.7), 1); });
     if (!yakin && this.durum === 'bekliyor') return;
     const sn = performance.now() / 1000;
     this.t += dt;
@@ -611,17 +598,6 @@ export class Albarsti implements Hedef {
       this.kartal.children[2].rotation.z = -0.4 * Math.sin(sn * 14);
     }
 
-    // Yağan kar.
-    if (this.kar.visible) {
-      const p = this.kar.geometry.getAttribute('position') as THREE.BufferAttribute;
-      for (let i = 0; i < p.count; i++) {
-        let y = p.getY(i) - 1.6 * dt;
-        if (y < 0) y += 8;
-        p.setY(i, y);
-        p.setX(i, p.getX(i) + Math.sin(sn + i) * 0.4 * dt);
-      }
-      p.needsUpdate = true;
-    }
     for (const [i, iz] of this.izler.entries()) {
       if (!iz.visible) continue;
       this.izYas[i] += dt;

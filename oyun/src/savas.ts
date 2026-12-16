@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { efekt } from './efektler';
 import { zorluk } from './zorluk';
 import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
@@ -317,6 +318,8 @@ export class Savas {
     if (!s.vurdu && s.t >= s.z.vurus) {
       s.vurdu = true;
       this.izGoster(s);
+      // Kart 15: ağır vuruşta aybalta yere iner (isabete bakmaz): 1,2 m önde toz.
+      if (s.tur === 'agir') { const y = yonHedef ?? yon; efekt.cikar('agirToz', { x: konum.x + Math.sin(y) * 1.2, y: 0, z: konum.z + Math.cos(y) * 1.2 }, y); }
       this.isabetDene(s, konum, yonHedef ?? yon);
     }
     if (s.t >= s.z.sure) {

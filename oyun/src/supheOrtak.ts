@@ -1,6 +1,6 @@
 // Kart 14 (U5, Karar #91): ortak şüphe düzeni. Gözcüde doğan şüphe ölçeği (4.3) ve baş üstü "?" / "!" işareti
 // burada; gözcü, yağmacı ve kurt aynı parçayı kullanır. Gözcünün sayıları değişmedi (gozcu.ts kendi sabitlerini verir).
-// Rüzgâr (kurt kokusu): bölüm başında sabit tek yön; sahne.ts rüzgâr belirtisi de bunu okur (tek kaynak).
+// Rüzgâr (kurt kokusu): bölüm başında sabit tek yön; efektler.ts rüzgâr tozu da bunu okur (tek kaynak).
 import * as THREE from 'three';
 
 /** Oyuncudan düşmanlara giden iz. gorunurluk: 1 açıkta yürüyüş; otta eğilince çok düşük. gizli: otta eğik. */

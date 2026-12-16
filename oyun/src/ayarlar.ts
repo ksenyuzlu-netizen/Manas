@@ -58,6 +58,8 @@ export const AYAR_TANIMLARI = {
   tufekHasar: { ad: 'Tüfek hasarı', min: 0, max: 60, adim: 1, varsayilan: 25, birim: '' },
   tufekDoldurma: { ad: 'Tüfek doldurma süresi', min: 1, max: 10, adim: 0.5, varsayilan: 4, birim: ' sn' },
   ses: { ad: 'Ses', min: 0, max: 1, adim: 0.05, varsayilan: 0.8, birim: '' },
+  // Kart 15: efekt yoğunluğu (teknik sanatçı): parçacık sayısını ve doğum sıklığını çarpar; 0 = efekt yok.
+  efektYogunluk: { ad: 'Efekt yoğunluğu', min: 0, max: 1, adim: 0.25, varsayilan: 1, birim: '×' },
 } satisfies Record<string, AyarTanimi>;
 
 export type AyarAdi = keyof typeof AYAR_TANIMLARI;

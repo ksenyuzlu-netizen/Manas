@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { efekt } from './efektler';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
 import { kisilikUret, Moral, MORAL, olumBildir, saldiriBagirisi, type Kisilik } from './kisilik';
@@ -554,9 +555,8 @@ export class Uzakci implements Hedef {
     this.namluIsigi.intensity = 60;
     const namlu = new THREE.Vector3();
     this.namluIsigi.getWorldPosition(namlu);
-    this.duman.position.copy(namlu);
-    this.duman.visible = true;
-    this.dumanSure = 1.5;
+    // Kart 15: yer tutucu gri küre yerine atlaslı barut dumanı (namlu ucunda, atış yönünde).
+    efekt.cikar('namluDuman', namlu, Math.atan2(this.nisanYon.x, this.nisanYon.z));
     this.savas.etki(0, 0.15); // uzaktan gelen gümbürtü
     // Kilitli çizgiye göre: oyuncu çizgiden yana çıktıysa ıskalar.
     const rx = oyuncu.x - this.nisanBas.x;

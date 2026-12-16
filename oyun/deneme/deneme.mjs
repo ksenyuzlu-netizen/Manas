@@ -1598,6 +1598,126 @@ async function tufekciDipcik() {
     `uyardı ${uyardi} (beyaz ${beyaz}) · savuşturuldu ${savusturdu} → ${sonra.d} ${sonra.s} sn · vurdu ${vurdu}: can ${can0.toFixed(0)} → ${can1.toFixed(0)}, itildi ${it.toFixed(2)} m · okçuyla: ${g.n} uyarı (tüfekçi ${g.tufek}, okçu ${g.ok}), en kısa ara ${Number.isFinite(g.az) ? g.az.toFixed(2) : '—'} sn${vurdu ? '' : ' · ' + tani}`);
 }
 
+// ---------------------------------------------------------------- 35–39. Efektler (Kart 15)
+/** Her kare: efekt türlerinin canlı sayısını izler (kıvılcımın ilk ve son görüldüğü an dahil). */
+function efektIzle() {
+  return ev(() => {
+    const d = window.__d; const e = window.efekt;
+    d.ef = { gor: {}, kivBas: null, kivSon: null, izle: true };
+    const f = () => {
+      const s = e.turSayilari();
+      for (const [k, v] of Object.entries(s)) d.ef.gor[k] = Math.max(d.ef.gor[k] ?? 0, v);
+      if (s.kivilcim > 0) { if (d.ef.kivBas === null) d.ef.kivBas = performance.now(); d.ef.kivSon = performance.now(); }
+      if (d.ef.izle) requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+}
+const efektBitir = () => ev(() => { window.__d.ef.izle = false; return window.__d.ef; });
+
+async function efektKivilcim() {
+  // Madde 3e'deki kurulum: saldıran kuklanın beyaz uyarısını savuştur.
+  await temiz(true);
+  await ev(() => { const o = window.oyun; for (const y of o.yagmacilar.slice(0, 3)) y.vurul({ x: 0, y: 1 }, 1, 9999, 0); for (const k of o.suru.kurtlar) k.vurul({ x: 0, y: 1 }, 1, 9999, 0); });
+  await konum(-1.6, 7.6, -Math.PI / 2);
+  await ev(() => { window.__d.savBas = window.oyun.savunma.sayac['savuşturdun']; window.__kiv0 = window.efekt.cikan.kivilcim; });
+  await efektIzle();
+  const sav = await savusturDene(`{ durum: o.savunma.durum, t: o.savunma.t, kirmizi: o.savunma.kirmizi, sure: ${UYARI_SURE} }`, 8, 40);
+  await sn(0.5);
+  const ef = await efektBitir();
+  await ev(() => { window.oyun.savunma.acik = false; });
+  const cikti = await ev(() => window.efekt.cikan.kivilcim - window.__kiv0);
+  const sure = ef.kivBas === null ? null : (ef.kivSon - ef.kivBas) / 1000;
+  const ok = sav && cikti > 0 && ef.gor.kivilcim > 0 && sure !== null && sure <= 0.25 + 1e-6;
+  yaz(35, 'Savuşturmada kıvılcım, ≤0,25 sn sonra söner (Kart 15a)', ok,
+    `savuşturma ${sav ? 'oldu' : 'olmadı'}, kıvılcım ${cikti} kez, en çok ${ef.gor.kivilcim ?? 0} tane, görünme ${sure === null ? '—' : sure.toFixed(3) + ' sn'}`);
+}
+
+async function efektToz() {
+  await temiz();
+  await konum(0, 5.6, 0);
+  await ev(() => { window.__t0 = { ...window.efekt.cikan }; });
+  await efektIzle();
+  await basiliTut('.tus-vurus', 0.45);
+  await sn(1.5);
+  const agir = await ev(() => window.efekt.cikan.agirToz - window.__t0.agirToz);
+  const agirGor = (await efektBitir()).gor.tozPatlama ?? 0;
+  await sn(1);
+  await efektIzle();
+  await dokun('.tus-kacin');
+  await sn(0.1);
+  await dokun('.tus-kacin');
+  await sn(0.3);
+  const kac = await ev(() => window.efekt.cikan.kacinmaToz - window.__t0.kacinmaToz);
+  const kacGor = (await efektBitir()).gor.tozPatlama ?? 0;
+  yaz(36, 'Ağır vuruşta ve kaçınmada toz (Kart 15b)', agir > 0 && agirGor > 0 && kac > 0 && kacGor > 0,
+    `ağır vuruş tozu ${agir} kez (ekranda ${agirGor}), yuvarlanma tozu ${kac} kez (ekranda ${kacGor})`);
+}
+
+async function efektNamlu() {
+  await temiz();
+  await konum(-3, -12, -Math.PI / 2);
+  await ev(() => { window.__atis0 = window.oyun.uzakcilar.map((u) => u.atis); window.__nd0 = window.efekt.cikan.namluDuman; });
+  await efektIzle();
+  const atti = await bekle(`o.uzakcilar.some((u, i) => u.tur !== 'okcu' && u.atis > window.__atis0[i])`, null, 30);
+  await sn(0.2);
+  const ef = await efektBitir();
+  const nd = await ev(() => window.efekt.cikan.namluDuman - window.__nd0);
+  yaz(37, 'Tüfekçi ateşinde namlu dumanı (Kart 15c)', atti && nd > 0 && (ef.gor.inceDuman ?? 0) > 0,
+    `tüfekçi ${atti ? 'ateş etti' : 'ateş etmedi'}, duman ${nd} kez, ekranda ${ef.gor.inceDuman ?? 0} tane`);
+}
+
+async function efektButce() {
+  // Bütün deneme boyunca en kalabalık an + yapay en kötü durum: karlı geçitte (kar 200, ocaklar) her efekt üst üste.
+  const butun = await ev(() => window.efekt.enCok);
+  await temiz();
+  await konum(-5, 50, 0);
+  await sn(1);
+  await ev(() => {
+    const e = window.efekt; const p = window.oyun.govde.position;
+    for (let i = 0; i < 10; i++) for (const t of ['agirToz', 'kacinmaToz', 'yereVurmaToz', 'kosuToz', 'namluDuman', 'kivilcim']) e.cikar(t, { x: p.x + i * 0.3, y: 1, z: p.z + 2 }, 0);
+  });
+  await sn(0.1);
+  const kar = await ev(() => ({ n: window.efekt.sayi(), t: window.efekt.turSayilari() }));
+  await konum(0, 3, 0);
+  await sn(0.5);
+  await ev(() => {
+    const e = window.efekt; const p = window.oyun.govde.position;
+    for (let i = 0; i < 10; i++) for (const t of ['agirToz', 'kacinmaToz', 'yereVurmaToz', 'kosuToz', 'namluDuman', 'kivilcim']) e.cikar(t, { x: p.x + i * 0.3, y: 1, z: p.z + 2 }, 0);
+  });
+  await sn(0.1);
+  const bozkir = await ev(() => window.efekt.sayi());
+  const en = Math.max(butun, kar.n, bozkir);
+  yaz(38, 'Ekrandaki parçacık bütçesi ≤300 (Kart 15d)', en <= 300,
+    `deneme boyunca en çok ${butun}; zorlanmış: karlı geçit ${kar.n} (${Object.entries(kar.t).map(([k, v]) => k + ' ' + v).join(', ')}, kar 200), bozkır ${bozkir}`);
+}
+
+async function efektHavuz() {
+  // Isınma: her türü bir kez çıkar ve çiz (GPU'ya ilk yükleme sayılmasın); sonra ölç, yeniden çıkar, yeniden ölç.
+  await temiz();
+  await konum(-5, 50, 0);
+  const hepsi = () => ev(() => {
+    const e = window.efekt; const p = window.oyun.govde.position;
+    for (let i = 0; i < 6; i++) for (const t of ['agirToz', 'kacinmaToz', 'yereVurmaToz', 'kosuToz', 'namluDuman', 'kivilcim']) e.cikar(t, { x: p.x + 3 + i * 0.3, y: 1, z: p.z + 3 }, 0);
+    for (let i = 0; i < 6; i++) for (const t of ['agirToz', 'kosuToz', 'kivilcim']) e.cikar(t, { x: 3 + i * 0.3, y: 1, z: 3 }, 0);
+  });
+  const olc = () => ev(() => {
+    const c = window.cizer; const e = window.efekt; const hv = [...e.havuzlar.values()];
+    const sahne = hv[0].mesh.parent;
+    return { geo: hv.map((h) => h.mesh.geometry.uuid + h.mesh.material.uuid).join(), doku: c.info.memory.textures, prog: c.info.programs.length, cocuk: sahne.children.filter((x) => x.name.startsWith('efekt:') || x.name === 'kar' || x.name === 'ruzgar').length };
+  });
+  await ev(() => { window.__ciz = true; });
+  await hepsi(); await sn(0.2);
+  await konum(0, 3, 0); await hepsi(); await sn(0.2);
+  const once = await olc();
+  for (let k = 0; k < 3; k++) { await konum(-5, 50, 0); await hepsi(); await sn(0.2); await konum(0, 3, 0); await hepsi(); await sn(0.2); }
+  const sonra = await olc();
+  await ev(() => { window.__ciz = false; });
+  const ok = once.geo === sonra.geo && once.doku === sonra.doku && once.prog === sonra.prog && once.cocuk === sonra.cocuk;
+  yaz(39, 'Efekt havuzu: oyun sırasında yeni nesne/malzeme yok (Kart 15e)', ok,
+    `doku ${once.doku}→${sonra.doku}, program ${once.prog}→${sonra.prog}, efekt nesnesi ${once.cocuk}→${sonra.cocuk}, geometri/malzeme ${once.geo === sonra.geo ? 'aynı' : 'DEĞİŞTİ'}`);
+}
+
 // ---------------------------------------------------------------- ana akış
 let sunucu, tarayici;
 try {
@@ -1652,12 +1772,12 @@ try {
   p.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
   p.on('pageerror', (e) => hatalar.push(String(e)));
   if (await acilis()) {
-    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi], [27, 'Tüfekçinin dibine girme', tufekciDibe], [28, 'Gözcü gizlenme penceresi', gozcuPencere], [29, 'En çok 2 saldıran', ikiSaldiran], [30, 'Yağmacı gizlenme', yagmaciGizlenme], [31, 'Kurt rüzgârı', kurtRuzgar], [32, 'Son görülen yer', sonGorulenYer], [33, 'İşaret sınırı', isaretSiniri], [34, 'Tüfekçi dipçiği', tufekciDipcik]]) {
+    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi], [27, 'Tüfekçinin dibine girme', tufekciDibe], [28, 'Gözcü gizlenme penceresi', gozcuPencere], [29, 'En çok 2 saldıran', ikiSaldiran], [30, 'Yağmacı gizlenme', yagmaciGizlenme], [31, 'Kurt rüzgârı', kurtRuzgar], [32, 'Son görülen yer', sonGorulenYer], [33, 'İşaret sınırı', isaretSiniri], [34, 'Tüfekçi dipçiği', tufekciDipcik], [35, 'Kıvılcım', efektKivilcim], [36, 'Toz', efektToz], [37, 'Namlu dumanı', efektNamlu], [38, 'Parçacık bütçesi', efektButce], [39, 'Efekt havuzu', efektHavuz]]) {
       if (SADECE && no && !SADECE.includes(no)) continue;
       try { await f(); } catch (e) { yaz(no, ad, false, `deneme çöktü: ${String(e.message ?? e).split('\n')[0]}`); }
     }
     if (hatalar.length) yaz(2, 'Açılış: deneme boyunca konsol hatası', false, hatalar.slice(0, 3).join(' | '));
-  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]) yaz(no, 'denenemedi (açılış düştü)', false);
+  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]) yaz(no, 'denenemedi (açılış düştü)', false);
 } catch (e) {
   yaz(0, 'Deneme seti kurulamadı', false, String(e.message ?? e));
 } finally {

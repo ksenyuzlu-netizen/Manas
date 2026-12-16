@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { efekt } from './efektler';
 import type { Kontrol, Tus } from './kontrol';
 import type { Carpisma } from './sahne';
 import { carpismaCoz } from './carpisma';
@@ -643,6 +644,7 @@ export class Oyuncu {
         else this.kacinYon.set(-Math.sin(this.yon), 0, -Math.cos(this.yon));
       }
       this.yuvarlaniyor = k.tur === 'yuvarlanma';
+      if (this.yuvarlaniyor) efekt.cikar('kacinmaToz', this.govde.position); // Kart 15: yuvarlanma başında küçük toz
       this.kacinSure = this.kacinToplam = k.sure;
       this.kacinHiz = k.mesafe / k.sure;
     } else if (tus === 'savustur') {

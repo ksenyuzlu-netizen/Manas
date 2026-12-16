@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { efekt } from './efektler';
 import { sahneKur } from './sahne';
 import { Gosterge } from './gosterge';
 import { surumKontrol } from './surum';
@@ -122,6 +123,7 @@ function dongu(): void {
   gunes.target.position.copy(manas.position);
   gunes.position.set(manas.position.x + 10, 14, manas.position.z + 6);
 
+  efekt.guncelle(dt, kamera, renderer); // Kart 15: efekt düzeni
   uyariOklari.ciz(kamera);
   gosterge.kareBasi();
   renderer.render(scene, kamera);
@@ -152,4 +154,4 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Yalnız geliştirme sunucusunda: denemeler için oyun nesnesine erişim (yayın sürümüne girmez).
-if (import.meta.env.DEV) { (window as unknown as { oyun: unknown }).oyun = oyuncu; (window as unknown as { cizer: unknown }).cizer = renderer; }
+if (import.meta.env.DEV) { (window as unknown as { oyun: unknown }).oyun = oyuncu; (window as unknown as { cizer: unknown }).cizer = renderer; (window as unknown as { efekt: unknown }).efekt = efekt; }

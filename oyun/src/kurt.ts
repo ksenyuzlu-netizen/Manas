@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { efekt } from './efektler';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
 import { kisilikUret, Moral, MORAL, olumBildir, saldiriBagirisi, TakilmaOlcer, yanasmaYonu, type Kisilik } from './kisilik';
@@ -552,6 +553,7 @@ export class Kurt implements Hedef {
     const yerde = dt > 0 ? Math.min(15, Math.hypot(k.x - this.oncekiKonum.x, k.z - this.oncekiKonum.z) / dt) : 0;
     this.oncekiKonum.copy(k);
     if (adimHiz > 0) adimHiz = yerde;
+    if (this.canli) efekt.kosuTozu(this, k, adimHiz, dt); // Kart 15: koşan kurdun ardında seyrek toz (kuru zeminde)
     this.model.guncelle(dt, {
       durum: this.durum === 'duraksa' ? 'bekle' : this.durum === 'ara' || this.durum === 'don' ? 'yaklas' : this.durum, t: this.t, hiz: adimHiz, uyariOran: this.uyariOran, atilOran: this.atilOran,
       onder: this.onder, parlama: this.parlama, bas: aciFark(this.bakHedef, this.bakis),

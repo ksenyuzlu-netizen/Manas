@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { efekt } from './efektler';
 import { zorluk } from './zorluk';
 import type { Carpisma } from './sahne';
 import { ayar } from './ayarlar';
@@ -196,7 +197,9 @@ export class Savunma {
   }
 
   /** Her kare, düşmanlardan önce. */
+  private oyuncuKonum: THREE.Vector3 | null = null; // Kart 15: kıvılcımın yeri için
   guncelle(dt: number, oyuncu: THREE.Vector3, savusturBasili: number | null): void {
+    this.oyuncuKonum = oyuncu;
     this.savusturBasili = savusturBasili;
     this.sersemSure = Math.max(0, this.sersemSure - dt);
     // Bir süre karşılama olmazsa gösterge yavaşça boşalır.
@@ -321,6 +324,8 @@ export class Savunma {
       this.savas.kutEkle(20);
       savusturmaSesi();
       this.savas.etki(0.12, 0.35);
+      // Kart 15: silahların değdiği yerde kıvılcım (Manas'ın 0,6 m önü, saldırana doğru; 1,3 m yükseklik).
+      if (this.oyuncuKonum) efekt.cikar('kivilcim', { x: this.oyuncuKonum.x - itmeYon.x * 0.6, y: 1.3, z: this.oyuncuKonum.z - itmeYon.z * 0.6 });
     } else if (sonuc === 'korundun') {
       this.sonKorunma = simdi;
       this.korunmaYuk += ayar.korunmaYuk;
