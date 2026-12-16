@@ -3,7 +3,7 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Sırada: U5 gizlenme (kartı yazılacak).
+- Kart 12 (iş sayfasında): ayak kayması düzeltmesi. Kullanıcı 2026-12-16: uzaktaki düşman "ruh gibi" kayıyordu (ayaklar oynamadan). Sonra U5.
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
 1. U5 gizlenme: kurtlar koku ve rüzgârla fark eder (#91), fark etme göstergesi "?" sonra "!" (#91), yağmacı otta eğik oyuncuyu uzaktan görmesin
@@ -30,7 +30,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - Meshy: API anahtarı güvenli formla kuruldu (2026-12-13), bakiye sorgusu çalışıyor. Her üretimden önce kredi sorulur.
 
 ## 📝 Sonraya notlar
-- Kart 11'den kalan küçükler (U5 kartına eklenecek): kurt ve kalkanlı duruş/koşu çapraz geçişi `bozkirModel.ts`'te; uzakçılara kafa dönüşü; kurt titreme ölçüsü eşiğe yakın (0,07 / 0,075). Ayrı kart önerisi: uyarı sırasında yön kilidi (savaş tasarımcısı).
+- Kart 11'den kalan küçükler (U5 kartına eklenecek; çapraz geçiş Kart 12'ye alındı): uzakçılara kafa dönüşü; kurt titreme ölçüsü eşiğe yakın (0,07 / 0,075). Ayrı kart önerisi: uyarı sırasında yön kilidi (savaş tasarımcısı).
 - Kullanıcı notu (2026-12-15): düşmanlar "çok yapay" davranıyor → U1 ✅, U4 ✅, U3 ✅, U5 sırada; bitince kullanıcı iPhone'da yeniden bakacak
 - Malgun göz vuruşu: şimdilik aynı kalıyor; kolaylaştırma önerisi (A: daha uzun savuşturma penceresi, gözün daha uzun açık kalması, "Şimdi Savuştur!" yazısı) sonra yeniden konuşulacak
 - Başlangıçtaki 7.1 deneme duvarları gerçek seviyeyle kalkacak; Albarstı arena sınırı, sis/derinlik (Aşama 8+)
