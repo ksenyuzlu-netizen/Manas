@@ -12,6 +12,7 @@ Dayanak: Karar #.. / kullanıcı notu (tarih)
 - ...
 
 ## Dokunulabilecek dosyalar (bunların dışı yasak)
+(her dosya ayrı ters tırnak içinde TAM YOLLA yazılır: `oyun/src/a.ts`, `oyun/src/b.ts`; kısaltılmış ad yazılmaz, kart-kabul.sh yalnız tam yolu tanır)
 - ...
 
 ## Geçerli kurallar (ana sayfa buraya yalnız bu işe dokunan kuralları tek satırla yazar)
