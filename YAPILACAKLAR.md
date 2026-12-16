@@ -3,20 +3,19 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Kart 14 (iş sayfasında): U5 gizlenme + tüfekçi dipçikle itme (#101).
+- Sırada: efektleri oyuna bağlama (kartı yazılacak).
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
-1. U5 gizlenme: kurtlar koku ve rüzgârla fark eder (#91), fark etme göstergesi "?" sonra "!" (#91), yağmacı otta eğik oyuncuyu uzaktan görmesin
-2. Efektleri oyuna bağlama: 6 Unity atlası (toz rengi ≈#C9A56E, alev toplamalı karışım, mipmap kapalı, depthWrite kapalı) + kar, kıvılcım, ince toz kodla (kullanıcı onayı 2026-12-15; gerçekçi bulunmazsa CC0 kaynak aranır)
-3. Aşama 9.2: Bölüm 4 Sarı-Bel kuşbakışı haritası (dağ yolu + Malgun arenası), kod klasörü `oyun/src/bolumler/4-saribel/` (#88). Gerekirse U2b navmesh.
-4. Aşama 8 kalanları: Albarstı'yı yeniden ele alma (kullanıcı 2026-12-15: "hiç güzel olmamış"; neyin kötü olduğu kılıklardan ÖNCE kullanıcıya sorulacak) → kılıklar modeli (keçi, sarı köpek, çam) → kamerayı kapatan düşman → 8.5 performans
-5. Sonra: model → animasyon → sinematik → ses → test ve yayın (iş sayfalarıyla)
+1. Efektleri oyuna bağlama: 6 Unity atlası (toz rengi ≈#C9A56E, alev toplamalı karışım, mipmap kapalı, depthWrite kapalı) + kar, kıvılcım, ince toz kodla (kullanıcı onayı 2026-12-15; gerçekçi bulunmazsa CC0 kaynak aranır)
+2. Aşama 9.2: Bölüm 4 Sarı-Bel kuşbakışı haritası (dağ yolu + Malgun arenası), kod klasörü `oyun/src/bolumler/4-saribel/` (#88). Gerekirse U2b navmesh.
+3. Aşama 8 kalanları: Albarstı'yı yeniden ele alma (kullanıcı 2026-12-15: "hiç güzel olmamış"; neyin kötü olduğu kılıklardan ÖNCE kullanıcıya sorulacak) → kılıklar modeli (keçi, sarı köpek, çam) → kamerayı kapatan düşman → 8.5 performans
+4. Sonra: model → animasyon → sinematik → ses → test ve yayın (iş sayfalarıyla)
 
 ## ✅ Bu dönem bitenler
 - Aşama 7 kapısı (#85), 9.1 mekân listesi (#86), Kural F sayfa düzeni (#87, #88)
 - Deneme seti (#89) ve sanal saatle kararlı hâli (#94): 23 madde, ~1 dk; GitHub'da otomatik yayın kapısı (#97)
 - Yapım verileri listesi (Kart 02), ilk indirme (#90): Sarı-Bel dokuları, gökyüzü, 4 kaya, 6 efekt atlası (CC0)
-- Düşman planı (#91); U2a duvar çarpışması (#92); U1 kişilik (#93); U4 tepkiler (#95); kurtlar kaçabilir istisnası (#96); U3 hareket doğallığı + yada taşı morale (#98); ayak kayması (#99); yeni yürüme klipleri, kurt kemikleri (#100)
+- Düşman planı (#91); U2a duvar çarpışması (#92); U1 kişilik (#93); U4 tepkiler (#95); kurtlar kaçabilir istisnası (#96); U3 hareket doğallığı + yada taşı morale (#98); ayak kayması (#99); yeni yürüme klipleri, kurt kemikleri (#100); U5 gizlenme + tüfekçi dipçik (#102)
 - Aşama 8'den: Almambet, yağmacı, okçu, gözcü, tüfekçi, kurt sürüsü, kalkanlı oyunda (#72, #73); Malgun, Kocacaş, Albarstı, patron kamerası (#79–#82); Manas zinciri (#83); okçu ve tüfekçi saldırıyor (#84). Manas modeli 15 hareketle oyunda; iPhone'da denendi (#85).
 
 ## 📱 iPhone denemesi (Aşama 7 kapısı) ✅ 2026-12-15
@@ -30,9 +29,9 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - Meshy: API anahtarı güvenli formla kuruldu (2026-12-13), bakiye sorgusu çalışıyor. Her üretimden önce kredi sorulur.
 
 ## 📝 Sonraya notlar
-- Kart 13'ten küçükler (U5 kartına): dur-kalk sıklığı (geçiş oranı kalkanlı %11, kurt ve yağmacı %15; eşik %10); tüfekçi sol dirseği (IK dirsek hedefi); gözcü mızrak dipçiği havada olabilir; yağmacı bıçağı bacağa yakın; kurt yatışta ön bacak dik; deneme parmak izi 6 turda 1 kez farklı (incelenecek).
-- Kart 11'den kalan küçükler (U5 kartına eklenecek; çapraz geçiş Kart 12'ye alındı): uzakçılara kafa dönüşü; kurt titreme ölçüsü eşiğe yakın (0,07 / 0,075). Ayrı kart önerisi: uyarı sırasında yön kilidi (savaş tasarımcısı).
-- Kullanıcı notu (2026-12-15): düşmanlar "çok yapay" davranıyor → U1 ✅, U4 ✅, U3 ✅, U5 sırada; bitince kullanıcı iPhone'da yeniden bakacak
+- Cila kartı (Kart 13–14 küçükleri): dipçikte kavrama yakın çekimi ve ayak kayması ölçülmedi; dipçik uyarısına alt sınır; rüzgâr noktaları durağanda soluk (telefonda bakılacak); dur-kalk sıklığı (geçiş oranı kalkanlı %11, kurt ve yağmacı %15; eşik %10); tüfekçi sol dirseği (IK dirsek hedefi); gözcü mızrak dipçiği havada olabilir; yağmacı bıçağı bacağa yakın; kurt yatışta ön bacak dik; deneme parmak izi 6 turda 1 kez farklı (incelenecek).
+- Kart 11'den kalan küçükler (cila kartına): uzakçılara kafa dönüşü; kurt titreme ölçüsü eşiğe yakın (0,07 / 0,075). Ayrı kart önerisi: uyarı sırasında yön kilidi (savaş tasarımcısı).
+- Kullanıcı notu (2026-12-15): düşmanlar "çok yapay" davranıyor → U1 ✅, U4 ✅, U3 ✅, U5 ✅; kullanıcı iPhone'da yeniden bakacak; bitince kullanıcı iPhone'da yeniden bakacak
 - Malgun göz vuruşu: şimdilik aynı kalıyor; kolaylaştırma önerisi (A: daha uzun savuşturma penceresi, gözün daha uzun açık kalması, "Şimdi Savuştur!" yazısı) sonra yeniden konuşulacak
 - Başlangıçtaki 7.1 deneme duvarları gerçek seviyeyle kalkacak; Albarstı arena sınırı, sis/derinlik (Aşama 8+)
 - Kızıl tilki patronu (at sistemi gelince)
