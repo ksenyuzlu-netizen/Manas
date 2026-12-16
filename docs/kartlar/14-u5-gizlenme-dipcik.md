@@ -85,7 +85,7 @@ Kapsam dışı: Kart 13'ün küçük görsel bulguları (dirsek, mızrak dipçi�
 
 **Kredi:** önce 1918, sonra 1915 → 3 kredi (sınır 15).
 
-**Deneme:** tsc + build geçti. `npm run deneme` 2 tur: 34/34, 34/34, parmak izi ikisinde aynı (625806432164). GitHub dal denemesi: CI_SONUC.
+**Deneme:** tsc + build geçti. `npm run deneme` 2 tur: 34/34, 34/34, parmak izi ikisinde aynı (625806432164). GitHub dal denemesi (deneme.yml): koşu #10 (6d6f608) başarılı, 34/34, parmak izi aynı. (#9, ara commit ee2a4e2, madde 34 zamanlama hatasıyla düşmüştü; deneme düzeltildi.)
 
 **Uzman onayları**
 - savaş tasarımcısı: sayılar + son denetim ONAY (küçük: uyarı sürgüsü 0,3'e inerse dipçik uyarısı 0,255 sn; alt sınır sonraki ayar turunda).
@@ -93,7 +93,7 @@ Kapsam dışı: Kart 13'ün küçük görsel bulguları (dirsek, mızrak dipçi�
 - meshy-uzmanı: klip seçimi, kare denetimi, üretim (tek uygun aday; "ZAYIF UYUM": klipte keskin dipçik yok, keskinliği kod veriyor).
 - rig-animasyon: ilk RET (E.7 görüntü eksiği, vuruş anı ~4 kare geç, 0,3 m tek kare sıçrama) → düzeltildi → ONAY.
 - görsel denetçi (E.7): ilk RET (dipçik aşağı gidiyordu, gövde ~40° eğik) → düzeltildi → ONAY.
-- testçi: TESTCI_SONUC.
+- testçi: 2 yerel tur 34/34 (diff boş), dal denemesi #10 başarılı.
 
 **Açık kalanlar**
 - Rüzgâr belirtisinin okunurluğu telefonda hareketle denenmeli (sinematograf).
