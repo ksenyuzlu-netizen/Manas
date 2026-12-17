@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { efekt } from './efektler';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
-import { algiUzak, zeminVar, zeminY } from './bolumler/zemin';
+import { algiUzak, atesKesik, korunakta, zeminVar, zeminY } from './bolumler/zemin';
 import { kisilikUret, Moral, MORAL, olumBildir, saldiriBagirisi, type Kisilik } from './kisilik';
 
 /** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
@@ -75,6 +75,10 @@ export class Uzakci implements Hedef {
   private hr = new Hareket(HAREKET.uzakci, this.grup.position);
   private oncekiBakis = 0;
   private bekleSure = 1;
+  /** Kart 18: ateş kesik mi (histerezis). */
+  private atesKes = false;
+  /** Kart 18 (savaş tasarımcısı, Parça 2 tüfekçisi): iki atış arası en az bu kadar konumda bekler (sn). Varsayılan 0: değişmez. */
+  enAzBekle = 0;
   /** Kart 07: küçük kişilik farkı (yürüme hızı, atışlar arası bekleme). */
   readonly kisilik: Kisilik = kisilikUret();
   /** Kart 09 (U4): moral; arkadaşı ölünce kısa durur, düşükken atışlar arası bekleme ×1,4 (uyarı süresi değişmez). */
@@ -283,6 +287,19 @@ export class Uzakci implements Hedef {
     this.ol();
   }
 
+  /** Kart 18 (#105): bölüm peşi bıraktırır: germe/nişan kesilir, boşa geçer (çapalı, yürümez). */
+  nobeteDon(): void {
+    if (this.canli && (this.durum === 'farkEtti' || this.durum === 'konum' || this.durum === 'ger' || this.durum === 'nisan' || this.durum === 'duraksa')) this.durumaGec('bos');
+  }
+
+  /** Kart 18: gözcünün borusu (savaş tasarımcısı): boştaysa fark eder; ilk atış en az `gecikme` sn sonra. */
+  uyandir(gecikme = 0): void {
+    if (!this.canli || this.durum !== 'bos') return;
+    this.durumaGec('farkEtti');
+    this.boruGecikme = gecikme;
+  }
+  private boruGecikme = 0;
+
   private ol(): void {
     this.can = 0;
     this.durumaGec('olu');
@@ -299,6 +316,7 @@ export class Uzakci implements Hedef {
     this.nisanCizgi.visible = this.fitil.visible = false;
     if (d === 'farkEtti') for (const y of this.yagmacilar) if (y.canli && y.konum.distanceTo(this.konum) <= ALARM) y.uyandir();
     if (d === 'konum') this.bekleSure = (OK_BEKLE[0] + Math.random() * (OK_BEKLE[1] - OK_BEKLE[0])) * this.kisilik.bekle * (this.moral.dusuk ? MORAL.bekleUzak : 1);
+    if (d === 'konum' && this.boruGecikme > 0) { this.bekleSure += this.boruGecikme; this.boruGecikme = 0; }
     if (d === 'ger') { cinSesi(); saldiriBagirisi(this.ad); }
     if (d === 'nisan') { derinSes(); saldiriBagirisi(this.ad); }
     if (d === 'uyari') { cinSesi(); saldiriBagirisi(this.ad); }
@@ -362,7 +380,8 @@ export class Uzakci implements Hedef {
           break;
         }
         // Ortak hak havuzu; uzakçı 3 sn bekleyince öncelik alır (yakın dövüşçüler onu aç bırakmasın).
-        if (this.t >= this.bekleSure && goruyor && uzak <= FARK_ETME + 4) {
+        this.atesKes = atesKesik(k.y, oyuncu.y, uzak, this.atesKes); // Kart 18: |Δy|>3 ve >10 m'de ateş yok (karar nişan başında)
+        if (this.t >= Math.max(this.bekleSure, this.enAzBekle) && goruyor && uzak <= FARK_ETME + 4 && !this.atesKes) {
           // Kart 07: hak alınsa da önceki uyarıdan 0,35 sn geçmeden germeye/nişana başlamaz (hak tutulur, sonraki karede yine dener).
           if (this.hak.iste(this, true) && this.hak.uyariIzin(this)) this.durumaGec(this.tur === 'okcu' ? 'ger' : 'nisan');
         } else { this.hak.siradanCik(this); this.hak.birak(this); } // konumda hak tutulmaz (izin beklerken alınmış olabilir)
@@ -380,7 +399,7 @@ export class Uzakci implements Hedef {
         const kilitli = this.t >= NISAN - KILIT;
         if (!kilitli) {
           yuz(10);
-          this.nisanBas.set(k.x, 0, k.z);
+          this.nisanBas.set(k.x, zeminY(k.x, k.z), k.z); // Kart 18: yükseltide çizgi yerde (deneme alanında 0)
           this.nisanYon.set(dx / uzak, 0, dz / uzak);
         }
         this.nisanCizgi.visible = this.fitil.visible = true;
@@ -547,7 +566,7 @@ export class Uzakci implements Hedef {
         o.isaret.visible = false;
         continue;
       }
-      if (o.gitti > OK_ERIM || (zeminVar() && p.y < zeminY(p.x, p.z)) || gorusKesilir(this.carpismalar, p.x - o.hiz.x * dt, p.z - o.hiz.z * dt, p.x, p.z)) {
+      if (o.gitti > OK_ERIM || (zeminVar() && (p.y < zeminY(p.x, p.z) || korunakta(p.x, p.z))) || gorusKesilir(this.carpismalar, p.x - o.hiz.x * dt, p.z - o.hiz.z * dt, p.x, p.z)) {
         this.sahne.remove(o.mesh, o.isaret);
         this.oklar.splice(i, 1);
       }

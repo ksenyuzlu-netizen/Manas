@@ -29,6 +29,8 @@ export interface Bolum {
   diril?(d: { canli: boolean } | { kurtlar: { canli: boolean }[] }): boolean;
   /** Yeniden başlarken bölümün kendi durumu (uyku kapıları). */
   sifirla?(): void;
+  /** Kart 18: ara sahne (etkinken düşmanlar donar, oyuncu denetimi kapalı; kamera ara sahnenin). */
+  araSahne?: { readonly etkin: boolean; guncelle(dt: number, kamera: THREE.PerspectiveCamera, o: Oyuncu): void };
 }
 
 const ANAHTAR = 'kokcal.bolum';

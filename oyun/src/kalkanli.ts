@@ -47,7 +47,7 @@ const CUBUK_GORUNUR = 3;
 const OLUM_KAYBOL = 3;
 const ALARM = 8;
 
-type Durum = 'bos' | 'farkEtti' | 'yaklas' | 'bekle' | 'uyari' | 'saldir' | 'toparlan' | 'sarsildi' | 'sendele' | 'duraksa' | 'olu';
+type Durum = 'bos' | 'don' | 'farkEtti' | 'yaklas' | 'bekle' | 'uyari' | 'saldir' | 'toparlan' | 'sarsildi' | 'sendele' | 'duraksa' | 'olu';
 
 function aciFark(a: number, b: number): number {
   const f = a - b;
@@ -300,6 +300,11 @@ export class Kalkanli implements Hedef {
     this.savunma.metin('Kalkan kırıldı! Vuruş\'a dokun', '#f2c85b');
   }
 
+  /** Kart 18 (#105): bölüm peşi bıraktırır (balbal düzlüğü, bölge dışı). Sendeleyen/sarsılan o hâldeyken dönmez. */
+  nobeteDon(): void {
+    if (this.canli && (this.durum === 'farkEtti' || this.durum === 'yaklas' || this.durum === 'bekle' || this.durum === 'duraksa')) this.durumaGec('don');
+  }
+
   bitir(yon: THREE.Vector2): void {
     this.itme.set(yon.x, 0, yon.y).multiplyScalar(5);
     this.ol();
@@ -367,6 +372,16 @@ export class Kalkanli implements Hedef {
       case 'bos':
         if (algiUzak(this, this.konum.y, oyuncu.y, uzak) <= FARK_ETME && this.savunma.can > 0) this.durumaGec('farkEtti'); // Kart 17: uyku kapısı
         break;
+      case 'don': {
+        // Kart 18 (#105): peşi bıraktı; son görülen yere bakmadan yürüyerek nöbet yerine döner (can korunur).
+        const ex = this.ev.x - k.x, ez = this.ev.z - k.z, e = Math.hypot(ex, ez);
+        if (e < 0.4) { this.durumaGec('bos'); break; }
+        this.bakis += aciFark(Math.atan2(ex, ez), this.bakis) * Math.min(1, 4 * dt);
+        const m = this.hr.yuru(dt, ex / e, ez / e, YURUME * this.kisilik.hiz, e);
+        this.tasi(k.x + m.x, k.z + m.z);
+        yuruyor = true;
+        break;
+      }
       case 'farkEtti':
         yuz();
         if (this.t >= UNLEM_SURE + this.kisilik.tepki) this.durumaGec('yaklas');
@@ -543,7 +558,7 @@ export class Kalkanli implements Hedef {
     const donus = dt > 0 ? Math.atan2(Math.sin(this.bakis - this.oncekiBakis), Math.cos(this.bakis - this.oncekiBakis)) / dt : 0;
     const sure = this.durum === 'uyari' ? ayar.uyariSure * (this.kirmizi ? 1.15 : 0.9)
       : this.durum === 'saldir' ? SALDIRI : this.durum === 'toparlan' ? TOPARLAN : SARSILMA;
-    m.guncelle(dt, this.durum === 'duraksa' ? 'bekle' : this.durum, this.t, {
+    m.guncelle(dt, this.durum === 'duraksa' ? 'bekle' : this.durum === 'don' ? 'yaklas' : this.durum, this.t, {
       kirmizi: this.kirmizi, p: Math.min(1, this.t / sure), kalkanYuksek: kalkanYuksek && this.kalkanVar,
       hiz: this.itme.lengthSq() > 0.25 ? 0 : hiz, geri, donus, sendeleSure: SENDELE, parlama: this.parlama,
     });

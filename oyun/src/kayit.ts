@@ -19,8 +19,8 @@ export interface Kayit {
   ayarlar: { zorluk: Zorluk; kameraUzaklik: number; sarsinti: number; fov: number };
   /** Yalnızca deneme sahnesi için: kapsülün yeri. */
   deneme: { x: number; z: number; yon: number };
-  /** Kart 17: Sarı-Bel (yapımda): son kayıt noktası ve bulunan gizli yerler. */
-  saribel: { kayitNoktasi: string; buluntular: string[] };
+  /** Kart 17: Sarı-Bel (yapımda): son kayıt noktası ve bulunan gizli yerler. Kart 18: görülen ara sahneler (bir kez oynar). */
+  saribel: { kayitNoktasi: string; buluntular: string[]; gorulen: string[] };
   zaman: number;
 }
 
@@ -35,7 +35,7 @@ export function yeniKayit(): Kayit {
     oynamaSn: 0,
     ayarlar: { zorluk: 'dengeli', kameraUzaklik: 50, sarsinti: 100, fov: 55 },
     deneme: { x: 0, z: 3, yon: 0 },
-    saribel: { kayitNoktasi: 'K1', buluntular: [] },
+    saribel: { kayitNoktasi: 'K1', buluntular: [], gorulen: [] },
     zaman: Date.now(),
   };
 }

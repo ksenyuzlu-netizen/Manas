@@ -130,7 +130,7 @@ export class SupheIsareti {
     const gorunur = goster || (this.soluk > 0 && this.gorunen !== '' && !sakla);
     this.sprite.visible = gorunur;
     if (!gorunur) { this.gorunen = ''; return false; }
-    this.sprite.position.set(p.x, this.yukseklik, p.z);
+    this.sprite.position.set(p.x, this.yukseklik + p.y, p.z); // Kart 18: yerden ölçülür (deneme alanında p.y = 0)
     const kalan = UNLEM_SURE - this.unlemT;
     this.mat.opacity = !goster ? this.soluk : unlem && !alarm && kalan < SOLMA ? Math.max(0, kalan / SOLMA) : 1;
     if (goster) this.ciz(unlem, suphe);

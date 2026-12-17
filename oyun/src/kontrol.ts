@@ -95,6 +95,39 @@ export class Kontrol {
     katman.addEventListener('pointercancel', (e) => this.bitir(e));
 
     this.sayfaHareketleriniKapat();
+
+    // Kart 18: ara sahne katmanı. Açıkken bütün ekranı örter (oyun tuşları ve joystick dokunuş almaz); dokununca atlanır.
+    this.araKatman = document.createElement('div');
+    this.araKatman.id = 'arasahne';
+    Object.assign(this.araKatman.style, { position: 'fixed', inset: '0', zIndex: '50', display: 'none', touchAction: 'none' });
+    this.araKatman.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.atla = true; });
+    document.body.appendChild(this.araKatman);
+  }
+
+  private araKatman: HTMLDivElement;
+  /** Kart 18: ara sahnedeyken ekrana dokunuldu (bölüm okur ve sıfırlar). */
+  atla = false;
+
+  /** Kart 18: ara sahne başlar: denetim kapanır (joystick ve tuşlar bırakılır), dokunuş atlama olur. */
+  araSahneAc(): void {
+    this.atla = false;
+    this.hareket.x = this.hareket.y = 0;
+    this.joyId = this.kamId = null;
+    this.taban.hidden = true;
+    this.basilan.clear();
+    this.birakilan.clear();
+    this.basiliTus.clear();
+    for (const t of document.querySelectorAll('.tus.basili')) t.classList.remove('basili');
+    this.araKatman.style.display = 'block';
+    const k = document.getElementById('kontroller');
+    if (k) k.style.visibility = 'hidden';
+  }
+
+  araSahneKapat(): void {
+    this.atla = false;
+    this.araKatman.style.display = 'none';
+    const k = document.getElementById('kontroller');
+    if (k) k.style.visibility = '';
   }
 
   private basla(e: PointerEvent): void {

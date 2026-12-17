@@ -58,7 +58,7 @@ const gosterge = new Gosterge(renderer, scene, `sürüm ${__SURUM__} · ${__TARI
 
 const kontrol = new Kontrol();
 const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar, otlar, saribel ?? DENEME_BOLUMU);
-if (sbSahne && saribel) { sbSahne.ortamKur(renderer); saribel.piriltiKoy(sbSahne.pirilti); }
+if (sbSahne && saribel) { sbSahne.ortamKur(renderer); saribel.sahneBagla(sbSahne, kontrol); } // Kart 18: parçalar ve ara sahne
 
 // 7.8: zorluk; ilk açılışta sorulur.
 gosterge.bolumEkle(zorlukBolumu());
@@ -102,14 +102,15 @@ void (async () => {
     // Kart 17: Sarı-Bel son kayıt noktasından başlar (K1/K2); gizli yerler hatırlanır.
     saribel.kayitNoktasi = kayit.saribel.kayitNoktasi === 'K2' ? 'K2' : 'K1';
     saribel.buluntular = [...kayit.saribel.buluntular];
-    if (sbSahne) saribel.piriltiKoy(sbSahne.pirilti);
+    saribel.gorulen = [...(kayit.saribel.gorulen ?? [])];
+    saribel.piriltiKoy();
     oyuncu.yenidenBasla();
   } else oyuncu.konumKoy(kayit.deneme);
   await kayitci.izinIste();
 })();
 
 function kaydet(): void {
-  if (saribel) kayit.saribel = { kayitNoktasi: saribel.kayitNoktasi, buluntular: [...saribel.buluntular] };
+  if (saribel) kayit.saribel = { kayitNoktasi: saribel.kayitNoktasi, buluntular: [...saribel.buluntular], gorulen: [...saribel.gorulen] };
   else kayit.deneme = oyuncu.konumAl();
   const simdi = performance.now();
   kayit.ayarlar.zorluk = zorluk.adi;
@@ -131,7 +132,7 @@ gosterge.yeniOyun = () => {
   void (async () => {
     await kayitci.sifirla();
     kayit = yeniKayit();
-    if (saribel) { saribel.kayitNoktasi = 'K1'; saribel.buluntular = []; if (sbSahne) saribel.piriltiKoy(sbSahne.pirilti); }
+    if (saribel) { saribel.kayitNoktasi = 'K1'; saribel.buluntular = []; saribel.gorulen = []; saribel.piriltiKoy(); }
     oyuncu.yenidenBasla();
     oturumBasi = performance.now();
   })();

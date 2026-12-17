@@ -734,7 +734,6 @@ export class Yagmaci implements Hedef {
     // Kart 14: "?" yalnız fark etmeden önce (boşta, ararken, dönerken) şüpheyle dolar; "!" fark edince 1,2 sn.
     const algida = this.durum === 'bos' || this.durum === 'ara' || this.durum === 'don';
     this.isaret.guncelle(dt, p, algida ? this.suphe : 0, false, _uzak, !this.canli);
-    this.isaret.sprite.position.y += p.y; // Kart 17: yükseltide yerden ölçülür (deneme alanında p.y = 0)
     this.beyaz.visible = this.durum === 'uyari';
     if (this.beyaz.visible) {
       const o = Math.min(1, this.t / (ayar.uyariSure * UYARI_CARPAN));

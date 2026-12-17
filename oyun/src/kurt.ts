@@ -611,7 +611,6 @@ export class Kurt implements Hedef {
     const q = this.kamera.quaternion;
     const algida = this.durum === 'bos' || this.durum === 'ara' || this.durum === 'don';
     this.isaret.guncelle(dt, p, algida ? this.suphe : 0, false, Math.hypot(p.x - oyuncu.x, p.z - oyuncu.z), !this.canli);
-    this.isaret.sprite.position.y += p.y; // Kart 17: yükseltide yerden ölçülür (deneme alanında p.y = 0)
     const uyariyor = this.durum === 'uyari' || this.durum === 'atil';
     this.beyaz.visible = uyariyor && !this.kirmizi;
     this.kirmiziIsaret.visible = uyariyor && this.kirmizi === true;

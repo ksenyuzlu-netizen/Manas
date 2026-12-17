@@ -30,6 +30,7 @@ const GOVDE_YARICAP = 0.35;
 const BAS_YUKSEKLIK = 1.4; // kameranın baktığı nokta
 const GERI_DONUS_BEKLE = 2000; // ms, 4.7: elle oynandıktan 2 sn sonra arkaya döner
 const OMUZ = 0.45; // keşifte omuz üstü kayma (m); dövüşte 0
+const OMUZ_BOLUM = 1.3; // Kart 18: Sarı-Bel'de keşif kadrajı yan ofseti (atan(1,3/4,5) ≈ 16°)
 /**
  * 8.5 patron kamerası (sinematograf kararı): uzaklık, eğim, odak kayması k×(patron−oyuncu) (yatay, en çok ust m),
  * patron boyu (başı ekranın üst %20'sinin altında tutulur). Kocacaş uzaktayken (14 m+) fov 62°.
@@ -110,6 +111,8 @@ export class Oyuncu {
   readonly yagmacilar: Yagmaci[];
   readonly hak: SaldiriHakki;
   readonly suru = new Suru();
+  /** Kart 18: bölümün ek kurt sürüleri (Sarı-Bel Parça 2 dere kurtları; ayrı sürü, Parça 1 sürüsüyle birlikte uyanmaz). */
+  readonly ekSuruler: Suru[] = [];
   readonly gozculer: Gozcu[] = [];
   readonly kalkanlilar: Kalkanli[] = [];
   readonly uzakcilar: Uzakci[] = [];
@@ -234,6 +237,7 @@ export class Oyuncu {
     const diril = (d: { canli: boolean } | { kurtlar: { canli: boolean }[] }) => this.bolum.diril?.(d) ?? true;
     for (const y of this.yagmacilar) if ((korumaDiril || !this.malgunKorumalari.includes(y)) && diril(y)) y.sifirla();
     if (diril(this.suru)) this.suru.sifirla();
+    for (const su of this.ekSuruler) if (diril(su)) su.sifirla();
     for (const g of this.gozculer) g.sifirla();
     for (const k of this.kalkanlilar) if (diril(k)) k.sifirla();
     for (const u of this.uzakcilar) if (diril(u)) u.sifirla();
@@ -249,6 +253,17 @@ export class Oyuncu {
   }
 
   guncelle(dt: number, k: Kontrol): void {
+    // Kart 18: bölüm ara sahnesi: düşmanlar donar (güncellenmez), oyuncu denetimi kapalı; kamera önce oyuncu kamerasını
+    // hesaplar, ara sahne onu kendi çekimiyle karıştırır (başı ve sonu oyuncu kamerasına yumuşak bağlanır).
+    const ara = this.bolum.araSahne;
+    if (ara?.etkin) {
+      k.kameraSurukleAl();
+      this.hiz.set(0, 0, 0);
+      this.modelGuncelle(dt);
+      this.kameraGuncelle(dt);
+      ara.guncelle(dt, this.kamera, this);
+      return;
+    }
     // Kamera sürükleme
     const s = k.kameraSurukleAl();
     this.kamYaw -= s.x * 0.006 * ayar.kamHassas;
@@ -292,6 +307,7 @@ export class Oyuncu {
     const ab = this.almambet;
     for (const y of this.yagmacilar) if (!ab.donuk(y)) y.guncelle(dt, this.govde.position, iz);
     for (const k of this.suru.kurtlar) if (!ab.donuk(k)) k.guncelle(dt, this.govde.position, this.yon, iz);
+    for (const su of this.ekSuruler) for (const k of su.kurtlar) if (!ab.donuk(k)) k.guncelle(dt, this.govde.position, this.yon, iz);
     for (const k of this.kalkanlilar) if (!ab.donuk(k)) k.guncelle(dt, this.govde.position);
     for (const u of this.uzakcilar) if (!ab.donuk(u)) u.guncelle(dt, this.govde.position);
     this.malgun?.guncelle(dt, this.govde.position);
@@ -487,7 +503,8 @@ export class Oyuncu {
     const patron = !!pk;
     const hedefUzak = pk ? (pk.mesafe < 5 ? pk.ayar.yakinUzak : pk.ayar.uzak) + this.uzakEk : this.dovus ? ayar.kamDovus : this.gizlenme === 'comel' ? ayar.kamUzak * 0.75 : ayar.kamUzak; // yüz üstünde kamera yakınlaşmaz (yer görünsün)
     this.uzak = yay(this.uzak, hedefUzak, this.uzakHiz, gecis, dt); // 4.7: gizlenirken yakın
-    this.omuz = yay(this.omuz, patron ? PATRON_OMUZ : this.dovus ? 0 : OMUZ, this.omuzHiz, gecis, dt);
+    // Kart 18 (sinematograf, Kart 17 küçüğü): bölümde keşif kadrajı yana ~15° kayık (odak 1,3 m sağda); deneme alanında aynen.
+    this.omuz = yay(this.omuz, patron ? PATRON_OMUZ : this.dovus ? 0 : zeminVar() ? OMUZ_BOLUM : OMUZ, this.omuzHiz, gecis, dt);
 
     // Kameranın geriye doğru yönü ve ekranın sağı.
     const geri = new THREE.Vector3(

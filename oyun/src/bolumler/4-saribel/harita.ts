@@ -40,15 +40,72 @@ export const ALANLAR: Dikdortgen[] = [
 /** Gİ2 sekisi (patikanın sonu). */
 const SEKI: Dikdortgen = { ad: 'Gİ2 sekisi', x1: 53.5, x2: 58, z1: -4, z2: 0, y: 5 };
 
+// ---------------------------------------------------------------- Kart 18: Parça 2 (③ balbal düzlüğü, ④ bakış noktası, ⑤ sırt geçidi)
+// Yerleşim savaş tasarımcısının (Kart 18 planı): balbal sırası R3'e ≥30 m; iki yol arasında ~20 m yatay, ≥4,5 m dikey fark.
+/** ③ Balbal düzlüğü (nefes alanı, düşmansız). */
+export const BALBAL_DUZLUGU: Dikdortgen = { ad: 'balbal düzlüğü', x1: 58, x2: 88, z1: -54, z2: -34, y: 24 };
+/** ④ Bakış noktası çıkıntısı (sırtın kenarı); görüş çizgisi DKD. */
+export const BAKIS: Dikdortgen = { ad: 'bakış noktası', x1: 84, x2: 90, z1: -60, z2: -53, y: 24 };
+export const BAKIS_MERKEZ = { x: 87, z: -57 };
+/** Görüş çizgisi DKD (doğu-kuzeydoğu): birim yön (x doğu, z güney). */
+export const DKD = { x: Math.sin((67.5 * Math.PI) / 180), z: -Math.cos((67.5 * Math.PI) / 180) };
+/** 5 balbal: tek sıra, düzlüğün kuzey kenarında, yüzleri doğuya (uyarlama, B.7). [x, z, boy, eğim] */
+export const BALBALLAR: [number, number, number, number][] = [
+  [70, -51, 1.45, 0], [73.5, -51.2, 1.32, 0.05], [77, -51, 1.58, 0], [80.5, -50.9, 1.38, 0], [84, -51.1, 1.5, -0.04],
+];
+/** ⑤ Açık sırt yolu (bakış noktasından kemik boğazı girişine). */
+export const SIRT: Nokta3[] = [
+  { x: 87, z: -57, y: 24 }, // bakış noktası
+  { x: 100, z: -52, y: 25 },
+  { x: 122, z: -54, y: 25.5 },
+  { x: 142, z: -48, y: 25 }, // J: kemik boğazı girişi
+];
+/** ⑤ Otlu dere yolu (düzlüğün güneydoğu köşesinden aşağı, otlu dere düzlüğünden kemik boğazı girişine). */
+export const DERE: Nokta3[] = [
+  { x: 88, z: -40, y: 24 }, // çatal F
+  { x: 100, z: -29, y: 20 },
+  { x: 114, z: -27, y: 20 },
+  { x: 130, z: -30, y: 20 },
+  { x: 142, z: -46, y: 25 }, // J
+];
+export const DERE_DUZLUGU: Dikdortgen = { ad: 'otlu dere', x1: 100, x2: 128, z1: -35, z2: -18, y: 20 };
+/** Tüfekçinin kaya üstü (yoldan +2,5 m); arkadan dar rampayla çıkılır. */
+// Kart 18 (sinematograf denemesi): kaya sırtın güney yanında; kuzeydeyken tepesi bakış noktasının vadi görüşünü kapatıyordu.
+// Görüş çizgisinden ~24 m; dereden 8 m yüksekte (ALGI_DIKEY ve ateş kesme: dereyi görmez, ateş etmez).
+export const TUFEKCI_KAYASI: Dikdortgen = { ad: 'tüfekçi kayası', x1: 114, x2: 122, z1: -47, z2: -43, y: 28 };
+const TUFEKCI_RAMPA: Kapsul = { a: { x: 125, z: -52, y: 25.4 }, b: { x: 121, z: -46.5, y: 28 }, w: 1.2 };
+/** Kemik boğazı girişi (J): iki yol burada birleşir; Parça 3 sınırı (Kart 19). */
+export const KEMIK_GIRISI: Dikdortgen = { ad: 'kemik boğazı girişi', x1: 140, x2: 148, z1: -52, z2: -42, y: 25 };
+/** Gİ3 kovuğu: dere düzlüğünün doğu ucundan dar patika (yalnız dere yolundan). */
+const GI3_PATIKA: Kapsul = { a: { x: 127, z: -21, y: 20 }, b: { x: 134, z: -21, y: 20 }, w: 1.2 };
+const K2_BAGLANTI: Kapsul = { a: { x: 52, z: -34, y: 24 }, b: { x: 60, z: -38, y: 24 }, w: 2.5 };
+/** Balbal düzlüğü koruması (savaş tasarımcısı): düzlük + 2 m ve bakış çıkıntısı; düşman girmez, oyuncu buradayken peş bırakılır. */
+export const KORUNAK: { x1: number; x2: number; z1: number; z2: number }[] = [
+  { x1: 56, x2: 90, z1: -56, z2: -32 },
+  { x1: 82, x2: 92, z1: -62, z2: -54 },
+];
+export function korunakta(x: number, z: number): boolean {
+  for (const r of KORUNAK) if (x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2) return true;
+  return false;
+}
+/** Grup bölgeleri (Parça 2; oyuncu bölge dışındayken grup algılamaz). */
+export const BOLGE2 = {
+  acik: { x1: 94, x2: 140, z1: -64, z2: -44 },
+  dere: { x1: 96, x2: 132, z1: -36, z2: -17 },
+} as const;
+
 const KAPSULLER: Kapsul[] = [];
 for (let i = 0; i + 1 < YOL.length; i++) KAPSULLER.push({ a: YOL[i], b: YOL[i + 1], w: YOL_YARI_EN });
 KAPSULLER.push(PATIKA);
-const DIKDORTGENLER = [...ALANLAR, SEKI];
+for (const c of [SIRT, DERE]) for (let i = 0; i + 1 < c.length; i++) KAPSULLER.push({ a: c[i], b: c[i + 1], w: YOL_YARI_EN });
+KAPSULLER.push(TUFEKCI_RAMPA, GI3_PATIKA, K2_BAGLANTI);
+const DIKDORTGENLER = [...ALANLAR, SEKI, BALBAL_DUZLUGU, BAKIS, DERE_DUZLUGU, TUFEKCI_KAYASI, KEMIK_GIRISI];
 
 export const KAYIT_NOKTALARI = { K1: { x: -28, z: 36, yon: Math.atan2(16, -14) }, K2: { x: 48, z: -34, yon: Math.PI / 2 } } as const;
 export const GIZLI_YERLER = [
   { ad: 'Gİ1', x: -33.5, z: 12 }, // çayırın batı kenarı, kaya arkası
   { ad: 'Gİ2', x: 56, z: -2 }, // kıvrım 1'in altı, sekide
+  { ad: 'Gİ3', x: 133.5, z: -21 }, // Kart 18: dere düzlüğünün doğu ucu, kaya kovuğu (yalnız dere yolundan)
 ];
 /** Parça sınırları (Parça 2, K2'nin arkasında başlar; plan §5, §7). */
 export const PARCA2_SINIRI = { x: 46 }; // kol 3 sonundan sonra, K2 düzlüğünde
@@ -94,27 +151,39 @@ export function zeminHesap(x: number, z: number): number {
   const uzak = Math.min(1, Math.max(0, (enAz - 2) / 10));
   const kuzey = Math.max(0, (-z - 10) * 0.55) + Math.max(0, (x - 55) * 0.4) * (z < 5 ? 1 : 0.3) + Math.max(0, (-x - 38) * 0.5);
   const dalga = Math.sin(x * 0.21) * Math.cos(z * 0.17) * 1.2 + Math.sin(x * 0.07 + z * 0.11) * 1.5;
-  y += uzak * (Math.max(0, kuzey - y * 0.4) * 0.6 + dalga);
-  return y;
+  const ek1 = Math.max(0, kuzey - y * 0.4) * 0.6 + dalga;
+  // Kart 18 (Parça 2, x > 56'dan yumuşak geçiş): sırtın kuzeyi (bakış noktasının DKD'si) vadiye iner ki uzak sur görünsün;
+  // derenin güneyi hafif iner; kemik boğazının doğusu (kuzey vadiye değil) yükselir.
+  const p2 = Math.min(1, Math.max(0, (x - 56) / 16));
+  if (p2 <= 0) return y + uzak * ek1;
+  const kuzeyDus = -Math.min(30, Math.max(0, -z - 56) * 1.0);
+  const guneyDus = -Math.min(10, Math.max(0, z + 14) * 0.35);
+  const doguYuk = Math.min(22, Math.max(0, x - 150) * 0.45) * Math.min(1, Math.max(0, (z + 75) / 20));
+  const ek2 = kuzeyDus + guneyDus + doguYuk + dalga * 0.7;
+  return y + uzak * ((1 - p2) * ek1 + p2 * ek2);
 }
 
 // ---------------------------------------------------------------- ön hesaplı ızgara (O(1) bilineer)
-export const SINIR = { x1: -70, x2: 90, z1: -80, z2: 70 };
+/** Zemin ağının sınırı (Kart 18: Parça 2 ve sise kadar uzanan vadi için genişledi). */
+export const SINIR = { x1: -70, x2: 240, z1: -140, z2: 70 };
+/** Ön hesaplı ızgaranın sınırı: yürünebilir alan + pay (dışı seyrek çağrılır, doğrudan hesaplanır). */
+const IZ = { x1: -70, x2: 160, z1: -80, z2: 70 };
 const ADIM = 0.5;
-const NX = Math.round((SINIR.x2 - SINIR.x1) / ADIM) + 1;
-const NZ = Math.round((SINIR.z2 - SINIR.z1) / ADIM) + 1;
+const NX = Math.round((IZ.x2 - IZ.x1) / ADIM) + 1;
+const NZ = Math.round((IZ.z2 - IZ.z1) / ADIM) + 1;
 let izgara: Float32Array | null = null;
 
 function izgaraKur(): Float32Array {
   const g = new Float32Array(NX * NZ);
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) g[j * NX + i] = zeminHesap(SINIR.x1 + i * ADIM, SINIR.z1 + j * ADIM);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) g[j * NX + i] = zeminHesap(IZ.x1 + i * ADIM, IZ.z1 + j * ADIM);
   return g;
 }
 
 export function zeminY(x: number, z: number): number {
+  if (x < IZ.x1 || x > IZ.x2 || z < IZ.z1 || z > IZ.z2) return zeminHesap(x, z);
   const g = izgara ?? (izgara = izgaraKur());
-  const fx = Math.min(NX - 1.0001, Math.max(0, (x - SINIR.x1) / ADIM));
-  const fz = Math.min(NZ - 1.0001, Math.max(0, (z - SINIR.z1) / ADIM));
+  const fx = Math.min(NX - 1.0001, Math.max(0, (x - IZ.x1) / ADIM));
+  const fz = Math.min(NZ - 1.0001, Math.max(0, (z - IZ.z1) / ADIM));
   const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
   const a = g[j * NX + i], b = g[j * NX + i + 1], c = g[(j + 1) * NX + i], d = g[(j + 1) * NX + i + 1];
   return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
@@ -153,8 +222,48 @@ export function sinirla(p: { x: number; z: number }, r: number): void {
 }
 
 // ---------------------------------------------------------------- yol izleme (düğümler)
-const YOL_BIRIKIM: number[] = [0];
-for (let i = 1; i < YOL.length; i++) YOL_BIRIKIM.push(YOL_BIRIKIM[i - 1] + Math.hypot(YOL[i].x - YOL[i - 1].x, YOL[i].z - YOL[i - 1].z));
+function birikim(c: Nokta3[]): number[] {
+  const b = [0];
+  for (let i = 1; i < c.length; i++) b.push(b[i - 1] + Math.hypot(c[i].x - c[i - 1].x, c[i].z - c[i - 1].z));
+  return b;
+}
+const YOL_BIRIKIM = birikim(YOL);
+/**
+ * Kart 18: yol düğümleri üç çizgidir. Parça 1'in YOL'u aynen; Parça 2 için K2'den sırta ve K2'den dereye iki kol.
+ * Çizgi, yürüyenin kendi yerine göre seçilir (teknik sanatçı: F/J yakınında iki çizgi arasında gidip gelmesin):
+ * x < 55 → YOL; Parça 2'de z < −42 → sırt, değilse dere.
+ */
+const K2_NOKTA: Nokta3 = { x: 48, z: -34, y: 24 };
+const SIRT_TAM: Nokta3[] = [K2_NOKTA, { x: 60, z: -38, y: 24 }, { x: 80, z: -50, y: 24 }, ...SIRT];
+const DERE_TAM: Nokta3[] = [K2_NOKTA, { x: 60, z: -38, y: 24 }, ...DERE];
+const CIZGILER = [
+  { c: YOL, b: YOL_BIRIKIM },
+  { c: SIRT_TAM, b: birikim(SIRT_TAM) },
+  { c: DERE_TAM, b: birikim(DERE_TAM) },
+];
+function cizgiSec(x: number, z: number): (typeof CIZGILER)[number] {
+  return x < 55 ? CIZGILER[0] : z < -42 ? CIZGILER[1] : CIZGILER[2];
+}
+function cizgiParam(ci: (typeof CIZGILER)[number], x: number, z: number): number {
+  const { c, b } = ci;
+  let en = Infinity, s = 0;
+  for (let i = 0; i + 1 < c.length; i++) {
+    const k = kapsulYakin({ a: c[i], b: c[i + 1], w: 0 }, x, z);
+    const d = k.d + Math.abs(zeminY(x, z) - (c[i].y + (c[i + 1].y - c[i].y) * k.t)) * 2;
+    if (d < en) { en = d; s = b[i] + k.t * (b[i + 1] - b[i]); }
+  }
+  return s;
+}
+function cizgiNoktasi(ci: (typeof CIZGILER)[number], s: number): { x: number; z: number } {
+  const { c, b } = ci;
+  for (let i = 0; i + 1 < c.length; i++) {
+    if (s <= b[i + 1] || i + 2 === c.length) {
+      const t = Math.max(0, Math.min(1, (s - b[i]) / (b[i + 1] - b[i])));
+      return { x: c[i].x + (c[i + 1].x - c[i].x) * t, z: c[i].z + (c[i + 1].z - c[i].z) * t };
+    }
+  }
+  return c[c.length - 1];
+}
 
 /** Noktanın yol çizgisi üzerindeki yeri (m, K1'den). */
 export function yolParam(x: number, z: number): number {
@@ -198,9 +307,13 @@ export function yolYonu(x: number, z: number, yx: number, yz: number, kalan: num
   kalan = Math.max(kalan, 0.5);
   const hx = x + yx * kalan, hz = z + yz * kalan;
   if (dogruAcik(x, z, hx, hz)) return null;
-  const s = yolParam(x, z), sh = yolParam(hx, hz);
+  // Parça 1'de (x < 55) Kart 17'deki hesap aynen (yolParam, yolNoktasi); Parça 2'de yürüyenin çizgisi.
+  const ci = cizgiSec(x, z);
+  const p1 = ci === CIZGILER[0];
+  const s = p1 ? yolParam(x, z) : cizgiParam(ci, x, z), sh = p1 ? yolParam(hx, hz) : cizgiParam(ci, hx, hz);
   if (Math.abs(sh - s) < 1) return null;
-  const n = yolNoktasi(s + Math.sign(sh - s) * Math.min(4, Math.abs(sh - s)));
+  const hs = s + Math.sign(sh - s) * Math.min(4, Math.abs(sh - s));
+  const n = p1 ? yolNoktasi(hs) : cizgiNoktasi(ci, hs);
   const dx = n.x - x, dz = n.z - z, d = Math.hypot(dx, dz);
   if (d < 0.05) return null;
   return { x: dx / d, z: dz / d };

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
+import { algiUzak, yolYonuHam, zeminVar } from './bolumler/zemin';
 
 /** Kart 05: sabit engellere çarpma yarıçapı (canlıyken carp.r ile aynı). */
 const YARICAP_CARPISMA = 0.3;
@@ -73,6 +74,11 @@ export class Gozcu implements Hedef {
   private model: GozcuModel;
   private bitirildi = false;
   private oncekiKonum = new THREE.Vector3();
+  /** Kart 18 (Kart 17 engelleyici notu): bölümde yol izleme yönü; 0,5 sn tutulur (kıvrımda titremesin). */
+  private yolYon: { x: number; z: number } | null = null;
+  private yolSure = 0;
+  private aramaEnYakin = Infinity;
+  private aramaTakili = 0;
 
   /** Kart 14: ortak "?" / "!" işareti (supheOrtak.ts). */
   readonly isaret: SupheIsareti;
@@ -163,6 +169,16 @@ export class Gozcu implements Hedef {
     return `${this.ad}: can ${Math.round(this.can)}/${CAN} · şüphe ${Math.round(this.suphe * 100)}% · ${this.durum}${this.gordu && this.canli ? ' · görüyor' : ''}${this.boruCaldi ? ' · boru çaldı' : ''}`;
   }
 
+  /** Kart 18: boru çaldı mı (bölüm tüfekçiyi uyandırır). */
+  get boruCaldiMi(): boolean { return this.boruCaldi; }
+
+  /** Kart 18 (#105): oyuncu korunaklı alana (balbal düzlüğü) girince aramayı bırakır, yürüyerek devriyesine döner. */
+  nobeteDon(): void {
+    if (!this.canli || this.durum === 'devriye' || this.durum === 'sarsildi') return;
+    this.suphe = Math.min(this.suphe, SUPHELI * 0.9);
+    this.durumaGec('devriye');
+  }
+
   /** Başka bir gözcünün borusu: oyuncunun yerini aramaya gelir. */
   boruDuydu(yer: THREE.Vector3): void {
     if (!this.canli || this.durum === 'alarm' || this.durum === 'tetik') return;
@@ -206,13 +222,14 @@ export class Gozcu implements Hedef {
 
   private durumaGec(d: Durum): void {
     if (d === 'supheli' && this.durum === 'devriye') supheSesi();
+    if (d === 'ariyor') { this.aramaEnYakin = Infinity; this.aramaTakili = 0; }
     this.durum = d;
     this.t = 0;
   }
 
   /** Gözle görüş: yakınlık, açı ve araya giren duvar/kaya. */
   private gorebilir(p: THREE.Vector3, uzak: number): boolean {
-    if (uzak > ayar.gozcuMenzil) return false;
+    if (algiUzak(this, this.konum.y, p.y, uzak) > ayar.gozcuMenzil) return false; // Kart 18: bölümde uyku/bölge kapısı ve |Δy|>4 (deneme alanında aynen)
     const yon = Math.atan2(p.x - this.konum.x, p.z - this.konum.z);
     if (uzak > 1.2 && Math.abs(aciFark(yon, this.bakis)) > GORUS_ACI) return false;
     return !this.arada(this.konum.x, this.konum.z, p.x, p.z);
@@ -244,8 +261,16 @@ export class Gozcu implements Hedef {
       const e = Math.hypot(ex, ez);
       if (e > 0.05) {
         const adim = Math.min(e, hiz * dt);
-        this.tasi(k.x + (ex / e) * adim, k.z + (ez / e) * adim);
-        yuz(Math.atan2(ex, ez), 6);
+        let ux = ex / e, uz = ez / e;
+        if (zeminVar()) {
+          // Kart 18: doğrudan gidiş yürünebilir alandan çıkıyorsa yol düğümlerini izler; yoldan, yamaçtan düşmez.
+          this.yolSure -= dt;
+          if (this.yolYon && this.yolYon.x * ux + this.yolYon.z * uz < 0) this.yolSure = 0;
+          if (this.yolSure <= 0) { this.yolYon = yolYonuHam(k.x, k.z, ux, uz, Math.min(e, 25)); this.yolSure = 0.5; }
+          if (this.yolYon) { ux = this.yolYon.x; uz = this.yolYon.z; }
+        }
+        this.tasi(k.x + ux * adim, k.z + uz * adim);
+        yuz(Math.atan2(ux, uz), 6);
         this.ic.position.y = Math.abs(Math.sin(performance.now() / 1000 * 8)) * 0.03;
       } else this.ic.position.y = 0;
       return e;
@@ -287,6 +312,12 @@ export class Gozcu implements Hedef {
         // Son görülen yere gider, orada bakınır.
         if (this.suphe >= 1) { this.alarmaGec(); break; }
         const e = yuru(this.sonGorulen.x, this.sonGorulen.z, ARAMA_HIZ);
+        // Kart 18: bölümde son görülen yer yürünebilir alanın dışındaysa (yamaç) yolun kenarında takılır: 1,5 sn yaklaşamazsa
+        // bulunduğu yer "varılan yer" sayılır, orada bakınır (sonsuza dek beklemesin). Deneme alanında bu durum olmaz.
+        if (zeminVar()) {
+          if (e < this.aramaEnYakin - 0.1) { this.aramaEnYakin = e; this.aramaTakili = 0; }
+          else if ((this.aramaTakili += dt) > 1.5) { this.sonGorulen.set(k.x, k.y, k.z); this.aramaEnYakin = Infinity; this.aramaTakili = 0; }
+        }
         if (e < 0.6) {
           yuz(this.bakis + 1.2 * Math.sign(Math.sin(this.t * 0.9)), 2.5);
           if (!this.gordu && this.t > ARAMA_SURE) {

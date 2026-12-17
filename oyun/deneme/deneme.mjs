@@ -147,8 +147,10 @@ function izleyiciKur() {
   return ev(() => {
     const o = window.oyun;
     const d = (window.__d = { saat: 0, koru: true, enCokSaldiran: 0, enCokHak: 0, enCokCagri: 0, enCokUcgen: 0, adimlar: [], turler: [], yuvarlandi: false, yagmaciSavurdu: false, kutEnCok: 0, sonAn: performance.now() });
-    const yakinlar = () => [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar];
-    const hepsi = () => [...o.yagmacilar, ...o.suru.kurtlar, ...o.kalkanlilar, ...o.uzakcilar, ...o.gozculer];
+    // Kart 18: bölümün ek kurt sürüleri de sayılır (deneme alanında boş: önceki maddeler aynı).
+    const ek = () => (o.ekSuruler ?? []).flatMap((s) => s.kurtlar);
+    const yakinlar = () => [...o.yagmacilar, ...o.suru.kurtlar, ...ek(), ...o.kalkanlilar, ...o.uzakcilar];
+    const hepsi = () => [...o.yagmacilar, ...o.suru.kurtlar, ...ek(), ...o.kalkanlilar, ...o.uzakcilar, ...o.gozculer];
     const THREE_ = { v: null };
     const f = () => {
       const simdi = performance.now();
@@ -1744,7 +1746,7 @@ async function efektMalgunIkinci() {
 }
 
 
-// ---------------------------------------------------------------- 41–46. Sarı-Bel (Kart 17)
+// ---------------------------------------------------------------- 41–48. Sarı-Bel (Kart 17)
 // Deneme alanının 40 maddesinden sonra koşar: panelden dokunarak Sarı-Bel'e geçilir (sayfa o bölümle yeniden açılır).
 const SB = { yuruSn: 150, kovalaSn: 30, butceYerleri: [[-28, 36], [8, 10], [0, -6], [20, -10], [45, -16], [20, -22], [-5, -28], [20, -34], [48, -34]] };
 async function sbAcilis() {
@@ -1948,6 +1950,343 @@ async function sbGizliParca() {
     `bulunan ${r1.b.join(',') || 'yok'}; K2: kayıt ${r2.kn}, yüklü ${r2.sayi} (Parça 2 ${r2.iki ? 'var' : 'yok'}); Parça 3 gelince yüklü ${r2.sonra}, atılan ${r2.atilan.join(',')}`);
 }
 
+// ---------------------------------------------------------------- 49–58. Sarı-Bel Parça 2 (Kart 18)
+const SB2 = {
+  sirt: [[48, -34], [60, -38], [80, -50], [87, -57], [100, -52], [122, -54], [142, -48], [144, -47]],
+  dere: [[48, -34], [60, -38], [88, -40], [100, -29], [114, -27], [130, -30], [142, -46], [144, -47]],
+  gecis: [[48, -34], [60, -38], [88, -40], [100, -29], [112, -27.5], [100, -29], [88, -40], [80, -50], [87, -57], [100, -52], [122, -54], [142, -48], [144, -47]],
+  butce12: [[48, -34], [62, -44], [74, -48], [86, -44]],
+  butce2: [[100, -52], [118, -53], [136, -50], [104, -29], [120, -27], [143, -47], [132, -21]],
+};
+const dusmanlarIfade = 'window.bolum.dusmanlar';
+/** Sarı-Bel'de K2'den başlangıç: Parça 2 yüklü (düşmanları kurulu); ara sahne görülmüş sayılır (istenirse). */
+async function sb2Hazir(araGoruldu = true) {
+  await sbTemiz();
+  await ev((g) => { const b = window.bolum; b.kayitNoktasi = 'K2'; b.gorulen = g ? ['Beejin'] : []; window.oyun.yenidenBasla(); }, araGoruldu);
+  await sn(0.5);
+}
+/** Otomatik yürüyüş, verilen noktalar boyunca (kamera göre çubuk). Kemik boğazı girişine varınca durur. dovus: yuruKur'daki taklit. */
+function yuruNokta(noktalar, dovus = false) {
+  return ev(({ noktalar, dovus }) => {
+    const o = window.oyun, k = window.kontrol, b = window.bolum, h = b.harita;
+    const y = (window.__yuru = { i: 1, aktif: true, yFark: 0, disari: 0, kare: 0, enUzunDur: 0, dur: 0, son: null, vardi: false, yenilen: 0 });
+    const yakin = new Map();
+    const J = h.KEMIK_GIRISI;
+    const f = () => {
+      if (!y.aktif) { k.hareket.x = k.hareket.y = 0; return; }
+      const pp = o.govde.position;
+      if (dovus) {
+        let durak = false;
+        for (const d of b.dusmanlar) {
+          if (!d.canli) continue;
+          if (Math.abs(d.konum.y - pp.y) > 3) continue;
+          const u = Math.hypot(d.konum.x - pp.x, d.konum.z - pp.z);
+          if (u < 4.5) durak = true;
+          const t = u < 4.5 ? (yakin.get(d) ?? 0) + window.__d.kare : 0;
+          yakin.set(d, t);
+          if (t >= 1.5) { d.bitir({ x: 0, y: 1 }); y.yenilen++; }
+        }
+        if (durak) { k.hareket.x = k.hareket.y = 0; y.son = null; y.kare++; requestAnimationFrame(f); return; }
+      }
+      const t = noktalar[Math.min(y.i, noktalar.length - 1)];
+      const dx = t[0] - pp.x, dz = t[1] - pp.z, d = Math.hypot(dx, dz);
+      if (d < 1.5 && y.i < noktalar.length - 1) y.i++;
+      const a = o.kamYaw, ux = dx / (d || 1), uz = dz / (d || 1);
+      k.hareket.y = -Math.sin(a) * ux - Math.cos(a) * uz;
+      k.hareket.x = Math.cos(a) * ux - Math.sin(a) * uz;
+      y.kare++;
+      y.yFark = Math.max(y.yFark, Math.abs(pp.y - h.zeminY(pp.x, pp.z)));
+      if (!h.icinde(pp.x, pp.z, -0.05)) y.disari++;
+      if (y.son && Math.hypot(pp.x - y.son.x, pp.z - y.son.z) < 0.01) { y.dur++; y.enUzunDur = Math.max(y.enUzunDur, y.dur); } else y.dur = 0;
+      y.son = { x: pp.x, z: pp.z };
+      if (y.i === noktalar.length - 1 && pp.x >= J.x1 && pp.x <= J.x2 && pp.z >= J.z1 && pp.z <= J.z2) y.vardi = true;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  }, { noktalar, dovus });
+}
+async function yuruBitir() {
+  const r = await ev(() => { const y = window.__yuru; y.aktif = false; return { ...y, son: null, p: window.oyun.konumAl() }; });
+  await sn(0.2);
+  return r;
+}
+const olduR = () => ev((i) => { for (const d of eval(i)) if (d.canli) d.bitir({ x: 0, y: 1 }); }, dusmanlarIfade);
+
+async function sb2Parca() {
+  // (a) K2'de Parça 2 yüklenir; Parça 2 tamamen içerideyken (x > 90) Parça 1 atılır; geri dönünce yeniden kurulur; ≤2 parça.
+  // Teknik sanatçı: "at → yeniden kur" döngüsü 5 kez; geometri ve doku sayısı artmamalı (sızıntı yok).
+  await sbTemiz();
+  const k2 = await ev(() => { const b = window.bolum, k = b.harita.KAYIT_NOKTALARI.K2; window.oyun.konumKoy({ x: k.x - 1, z: k.z, yon: 0 }); return 0; });
+  await sn(1);
+  const r1 = await ev(() => { const b = window.bolum; return { iki: b.parcalar.yukluMu(2), bir: b.parcalar.yukluMu(1), sayi: b.parcalar.sayi, dusman2: b.dusmanlar.length }; });
+  let enCok = 0;
+  const bellek = [];
+  for (let i = 0; i < 5; i++) {
+    await konum(100, -52, 1.6); await sn(0.5);
+    const a = await ev(() => { const b = window.bolum, s = window.oyun.kamera.parent ?? null; let p1 = false; window.oyun.govde.parent.traverse((o) => { if (o.name === 'Parça 1') p1 = true; }); return { sayi: b.parcalar.sayi, bir: b.parcalar.yukluMu(1), p1Sahnede: p1, yagmaciSahnede: !!window.oyun.yagmacilar[0].grup.parent }; });
+    await konum(60, -40, -1.6); await sn(0.5);
+    const g = await ev(() => { const b = window.bolum, m = window.cizer.info.memory; return { sayi: b.parcalar.sayi, bir: b.parcalar.yukluMu(1), bekleyen: b.parcalar.bekleyen, geo: m.geometries, doku: m.textures, yagmaciSahnede: !!window.oyun.yagmacilar[0].grup.parent }; });
+    enCok = Math.max(enCok, a.sayi, g.sayi);
+    bellek.push({ a, g });
+  }
+  const atilan = await ev(() => window.bolum.parcalar.atilan.filter((x) => x === 1).length);
+  const ilk = bellek[1].g, son = bellek[4].g;
+  const ok = r1.iki && r1.sayi <= 2 && r1.dusman2 === 15 && bellek.every(({ a, g }) => !a.bir && !a.p1Sahnede && !a.yagmaciSahnede && g.bir && g.yagmaciSahnede) && enCok <= 2 && atilan >= 5 && son.geo <= ilk.geo && son.doku <= ilk.doku;
+  yaz(49, 'Sarı-Bel Parça 2: K2\'de yüklenir, sonra Parça 1 atılır ve geri dönünce kurulur; ≤2 parça; sızıntı yok (a)', ok,
+    `K2: Parça 2 ${r1.iki ? 'yüklü' : 'yok'}, yüklü ${r1.sayi}, düşman ${r1.dusman2} (10+5); 5 döngü: en çok ${enCok} parça, Parça 1 ${atilan} kez atıldı; geometri ${ilk.geo}→${son.geo}, doku ${ilk.doku}→${son.doku}`);
+}
+
+async function sb2AraSahne() {
+  // (b) İlk girişte oynar: düşmanlar donar, denetim kapalı; dokununca (tap) atlanır; ikinci girişte, doğuştan sonra ve
+  // kayıttan sonra (sayfa yeniden açılınca) oynamaz. En sonda koşar (sayfayı yeniden açar).
+  await sb2Hazir(false);
+  await konum(84, -48, 0); await sn(0.3);
+  await ev(() => window.oyun.konumKoy({ x: 87, z: -56.5, yon: 1.2 }));
+  await sn(0.4);
+  const r1 = await ev(() => { const b = window.bolum, g = b.gozculer[0]; window.__ara = { gx: g.konum.x, gz: g.konum.z, px: window.oyun.govde.position.x, pz: window.oyun.govde.position.z }; window.kontrol.hareket.y = 1; return { etkin: b.araSahne.etkin, sayi: b.araSahneSayisi, katman: document.getElementById('arasahne').style.display }; });
+  await sn(1.5);
+  const r2 = await ev(() => { const b = window.bolum, g = b.gozculer[0], a = window.__ara, pp = window.oyun.govde.position; window.kontrol.hareket.y = 0; return { donuk: Math.hypot(g.konum.x - a.gx, g.konum.z - a.gz), oyuncu: Math.hypot(pp.x - a.px, pp.z - a.pz), w: b.araSahne.w, etkin: b.araSahne.etkin }; });
+  // Dokunmatik atlama: ekranın ortasına CDP dokunuşu (fare değil).
+  const gi = await ev(() => window.__girdi);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 437, y: 200, id: 5 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await girdiBekle(gi + 2);
+  await sn(0.6);
+  const r3 = await ev(() => { const b = window.bolum; return { etkin: b.araSahne.etkin, atlandi: b.araSahne.atlandi, katman: document.getElementById('arasahne').style.display, gorulen: [...b.gorulen] }; });
+  // İkinci giriş ve doğuştan sonra.
+  await konum(80, -45, 0); await sn(0.5);
+  await konum(87, -56.5, 1.2); await sn(0.5);
+  const ikinci = await ev(() => ({ etkin: window.bolum.araSahne.etkin, sayi: window.bolum.araSahneSayisi }));
+  await ev(() => window.oyun.yenidenBasla()); await sn(0.3);
+  await konum(87, -56.5, 1.2); await sn(0.5);
+  const dogus = await ev(() => ({ etkin: window.bolum.araSahne.etkin, sayi: window.bolum.araSahneSayisi }));
+  // Kayıttan sonra: sayfa yeniden açılır (Sarı-Bel saklı seçim), kayıt yüklenir.
+  await sn(1);
+  await p.reload();
+  const t0 = Date.now();
+  let hazir = false;
+  while (!hazir && Date.now() - t0 < 120000) {
+    hazir = await ev(() => { if (window.__adim) window.__adim(1); return window.oyun?.model?.hazir === true && !!window.bolum; }).catch(() => false);
+    if (!hazir) await uyu(20);
+  }
+  await izleyiciKur();
+  await ev((dt) => { window.__d.kare = dt; }, DT);
+  await sn(1.5);
+  await konum(87, -56.5, 1.2); await sn(0.5);
+  const kayit = hazir ? await ev(() => ({ etkin: window.bolum.araSahne.etkin, sayi: window.bolum.araSahneSayisi, gorulen: [...window.bolum.gorulen], kn: window.bolum.kayitNoktasi })) : null;
+  const ok = r1.etkin && r1.sayi === 1 && r1.katman === 'block' && r2.donuk < 0.01 && r2.oyuncu < 0.01 && r2.etkin && !r3.etkin && r3.atlandi && r3.katman === 'none' && r3.gorulen.includes('Beejin')
+    && !ikinci.etkin && ikinci.sayi === 1 && !dogus.etkin && dogus.sayi === 1 && !!kayit && !kayit.etkin && kayit.sayi === 0 && kayit.gorulen.includes('Beejin');
+  yaz(50, 'Sarı-Bel ara sahne: ilk girişte oynar, dokununca (tap) atlanır, ikinci girişte / doğuştan / kayıttan sonra oynamaz (b)', ok,
+    `ilk giriş: ${r1.etkin ? 'oynadı' : 'oynamadı'}; 1,5 sn'de gözcü ${r2.donuk.toFixed(3)} m, oyuncu ${r2.oyuncu.toFixed(3)} m kıpırdadı (donuk); dokununca ${r3.etkin ? 'sürüyor' : 'atlandı'}; ikinci giriş ${ikinci.etkin ? 'oynadı' : 'oynamadı'}, doğuştan sonra ${dogus.etkin ? 'oynadı' : 'oynamadı'}; yeniden açılış: ${kayit ? `kayıt ${kayit.kn}, görülen ${kayit.gorulen.join(',')}, ${kayit.etkin ? 'oynadı' : 'oynamadı'}` : 'açılmadı'}`);
+}
+
+async function sb2Yuruyus() {
+  // (c) K2'den kemik boğazı girişine iki yoldan da yürüyerek varır (düşmanlar ölü), zeminY'de kalır, alan dışına çıkmaz.
+  const sonuc = [];
+  for (const [ad, rota] of [['açık sırt', SB2.sirt], ['otlu dere', SB2.dere]]) {
+    await sb2Hazir(true);
+    await olduR();
+    await yuruNokta(rota);
+    const vardi = await bekle('window.__yuru.vardi', null, 120);
+    const r = await yuruBitir();
+    sonuc.push({ ad, vardi, ...r });
+  }
+  const ok = sonuc.every((r) => r.vardi && r.yFark < 0.05 && r.disari === 0 && r.enUzunDur < 30);
+  yaz(51, 'Sarı-Bel Parça 2: K2 → kemik boğazı iki yoldan yürüyerek, zeminY\'de, düşmeden (c)', ok,
+    sonuc.map((r) => `${r.ad}: ${r.vardi ? 'vardı' : `varamadı (${r.p.x.toFixed(0)},${r.p.z.toFixed(0)})`} ${(r.kare * DT).toFixed(1)} sn, yerden ${r.yFark.toFixed(3)} m, alan dışı ${r.disari}, takılma ${r.enUzunDur}`).join(' · '));
+}
+
+async function sb2YoldaKalir() {
+  // (d) Gözcüler (devriye + yamaçtaki bir yeri arama) ve dere kurtları (kovalama) yolda kalır, yamaçtan düşmez.
+  await sb2Hazir(true);
+  await konum(103, -21.5, 1.6); // dere düzlüğü, otsuz: kurtlar kokuyu alır (rüzgâr doğuya)
+  await ev(() => {
+    const b = window.bolum, h = b.harita;
+    b.gozculer[0].boruDuydu({ x: 108, y: 22, z: -38 }); // sırtla dere arasındaki yamaç (yürünemez)
+    b.gozculer[1].boruDuydu({ x: 128, y: 22, z: -40 });
+    const z = (window.__yk = { disari: 0, yFark: 0, kare: 0, kurtDurum: new Set(), gozDurum: new Set() });
+    const f = () => {
+      for (const d of b.dusmanlar) {
+        if (!d.canli || !(d.ad.startsWith('S gözcü') || d.ad.startsWith('dere'))) continue;
+        const k = d.konum;
+        if (!h.icinde(k.x, k.z, -0.05)) z.disari++;
+        z.yFark = Math.max(z.yFark, Math.abs(k.y - h.zeminY(k.x, k.z)));
+        (d.ad.startsWith('dere') ? z.kurtDurum : z.gozDurum).add(d.durum);
+      }
+      z.kare++;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  await sn(8);
+  await konum(122, -33, 1.6); // oyuncu dere düzlüğünde koşar gibi yer değiştirir: kurtlar izler
+  await sn(10);
+  await konum(144, -47, 1.6); // bölge dışı: bırakıp nöbete dönerler, gözcüler devriyeye
+  await sn(12);
+  const r = await ev(() => ({ ...window.__yk, kurtDurum: [...window.__yk.kurtDurum].join(','), gozDurum: [...window.__yk.gozDurum].join(',') }));
+  const kovaladi = /saldir|yaklas|kos|cember|uyari|atil|farkEtti|kovala/.test(r.kurtDurum);
+  const aradi = r.gozDurum.includes('ariyor');
+  yaz(52, 'Sarı-Bel Parça 2: gözcüler ve kurtlar yolda kalır, yamaçtan düşmez (d)', r.disari === 0 && r.yFark < 0.05 && kovaladi && aradi,
+    `alan dışı ${r.disari} kare, yerden en çok ${r.yFark.toFixed(3)} m (${(r.kare * DT).toFixed(0)} sn); kurt durumları: ${r.kurtDurum}; gözcü durumları: ${r.gozDurum}`);
+}
+
+async function sb2Balbal() {
+  // (e) Hiçbir düşman balbal düzlüğüne girmez (peşte bile); balbal vurulmaz (hedef değil, kıvılcım yok), üstüne çıkılmaz.
+  await sb2Hazir(true);
+  await ev(() => {
+    const b = window.bolum, h = b.harita;
+    const z = (window.__bb = { giren: 0, enYakin: Infinity, kare: 0 });
+    const f = () => {
+      for (const d of b.dusmanlar) {
+        if (!d.canli) continue;
+        if (h.korunakta(d.konum.x, d.konum.z)) z.giren++;
+        for (const [bx, bz] of h.BALBALLAR) z.enYakin = Math.min(z.enYakin, Math.hypot(d.konum.x - bx, d.konum.z - bz));
+      }
+      z.kare++;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  // 1) R3 kalkanlı peşte: K2'de fark eder, oyuncu düzlüğe kaçar.
+  await konum(40, -34, -1.6); await sn(3);
+  const kalkanliPeste = await ev(() => window.oyun.kalkanlilar[0].durum);
+  await konum(62, -42, 1.6); await sn(8);
+  const kalkanliSonra = await ev(() => window.oyun.kalkanlilar[0].durum);
+  // 2) Dere kurtları peşte: oyuncu dereden düzlüğe.
+  await konum(103, -21.5, 1.6); await sn(4);
+  const kurtPeste = await ev(() => window.bolum.dusmanlar.filter((d) => d.ad.startsWith('dere')).map((d) => d.durum).join(','));
+  await konum(64, -44, 1.6); await sn(8);
+  // 3) Gözcü düzlükteki bir yeri arar.
+  await ev(() => window.bolum.gozculer[0].boruDuydu({ x: 70, y: 24, z: -45 }));
+  await sn(10);
+  // Balbal: hedef değil; vurulunca kıvılcım yok; üstüne çıkılmaz (doğudan 2 sn itilir).
+  const [bx, bz] = await ev(() => window.bolum.harita.BALBALLAR[0]);
+  await konum(bx + 1.1, bz, -Math.PI / 2);
+  await sn(0.3);
+  const kiv0 = await ev(() => window.efekt.cikan.kivilcim);
+  for (let i = 0; i < 3; i++) { await dokun('.tus-vurus'); await sn(0.7); }
+  const vurus = await ev(({ bx, bz }) => ({ kiv: window.efekt.cikan.kivilcim, hedef: window.oyun.savas.hedefler.filter((h) => Math.hypot(h.konum.x - bx, h.konum.z - bz) < 1.5).length }), { bx, bz });
+  await ev(() => { window.kontrol.hareket.y = 1; });
+  await konum(bx + 1.5, bz, -Math.PI / 2);
+  await sn(2);
+  const ust = await ev(({ bx, bz }) => { window.kontrol.hareket.y = 0; const pp = window.oyun.govde.position; return { u: Math.hypot(pp.x - bx, pp.z - bz), y: pp.y, zy: window.bolum.harita.zeminY(pp.x, pp.z) }; }, { bx, bz });
+  const r = await ev(() => window.__bb);
+  const ok = r.giren === 0 && r.enYakin >= 15 && kalkanliPeste !== 'bos' && ['bos', 'don'].includes(kalkanliSonra) && vurus.kiv === kiv0 && vurus.hedef === 0 && ust.u >= 0.6 && Math.abs(ust.y - ust.zy) < 0.05;
+  yaz(53, 'Sarı-Bel balbal düzlüğü: düşman girmez (peşte bile), balbal vurulmaz, üstüne çıkılmaz (e)', ok,
+    `düzlüğe giren ${r.giren} kare, balbala en yakın düşman ${r.enYakin.toFixed(1)} m; kalkanlı ${kalkanliPeste} → ${kalkanliSonra}; dere kurtları peşte: ${kurtPeste}; vuruşta kıvılcım ${vurus.kiv - kiv0}, yakında hedef ${vurus.hedef}; balbala itilen oyuncu merkezden ${ust.u.toFixed(2)} m, yerden ${(ust.y - ust.zy).toFixed(3)} m`);
+}
+
+async function sb2E3() {
+  // (f) Ekranda ≤6 düşman, ≤2 saldıran: sırtta dövüşerek, derede koşup geçerek ve dere ↔ sırt geçişinde.
+  const sonuc = [];
+  for (const [ad, rota, dovus] of [['sırt dövüş', SB2.sirt, true], ['dere koşu', SB2.dere, false], ['dere ↔ sırt geçişi', SB2.gecis, false]]) {
+    await sb2Hazir(true);
+    await ev(() => { const d = window.__d; d.enCokSaldiran = 0; d.enCokEkranda = 0; window.bolum.enCokPeste = 0; });
+    await yuruNokta(rota, dovus);
+    const vardi = await bekle('window.__yuru.vardi', null, 200);
+    const r = await yuruBitir();
+    const s = await ev(() => ({ s: window.__d.enCokSaldiran, e: window.__d.enCokEkranda, peste: window.bolum.enCokPeste }));
+    sonuc.push({ ad, vardi, sn: r.kare * DT, yenilen: r.yenilen, ...s });
+  }
+  const ok = sonuc.every((r) => r.e <= 6 && r.s <= 2 && r.peste <= 4 && r.vardi);
+  yaz(54, 'Sarı-Bel Parça 2: ekranda ≤6 düşman, ≤2 saldıran (dövüş, koşup geçme, dere ↔ sırt) (f, E.3)', ok,
+    sonuc.map((r) => `${r.ad}: ekranda ${r.e}, saldıran ${r.s}, peşte ${r.peste}, ${r.vardi ? 'vardı' : 'varamadı'} (${r.sn.toFixed(0)} sn${r.yenilen ? `, yenilen ${r.yenilen}` : ''})`).join(' · '));
+}
+
+async function sb2Koku() {
+  // (g) Dere: rüzgâr doğuya; rüzgâr altındaki kurtlar (oyuncunun doğusunda) kokuyu otta eğikken bile alır; kuzey kenardan
+  // otla ve rüzgâr yanından (≈14 m yanal) geçiş mümkün.
+  await sb2Hazir(true);
+  await konum(104, -25, 1.6); // otta eğik, kurtların batısında (rüzgâr üstü: koku kurtlara gider)
+  await sn(4);
+  const koku = await ev(() => ({ gizli: window.oyun.gizli, r: [window.__d ? 0 : 0], durum: window.bolum.dusmanlar.filter((d) => d.ad.startsWith('dere')).map((d) => d.durum), ruzgar: 0 }));
+  await sb2Hazir(true);
+  await konum(100.5, -33, 1.6);
+  await ev(() => { window.__ky = { gordu: false, gizliKare: 0, kare: 0 }; });
+  await yuruNokta([[100.5, -33], [127, -33], [130, -30], [142, -46], [144, -47]]);
+  await ev(() => { const f = () => { const y = window.__ky; if (window.bolum.dusmanlar.some((d) => d.ad.startsWith('dere') && d.durum !== 'bos')) y.gordu = true; if (window.oyun.gizli) y.gizliKare++; y.kare++; if (window.__yuru?.aktif) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  const vardi = await bekle('window.__yuru.vardi', null, 120);
+  await yuruBitir();
+  const gecis = await ev(() => window.__ky);
+  const ok = koku.gizli && koku.durum.some((d) => d !== 'bos') && vardi && !gecis.gordu && gecis.gizliKare > 0;
+  yaz(55, 'Sarı-Bel dere: rüzgâr altındaki kurtlar kokuyu alır; otla ve rüzgâr yanından geçiş mümkün (g)', ok,
+    `otta eğik (${koku.gizli ? 'gizli' : 'açıkta'}), rüzgâr üstünde 11,7 m: kurtlar ${koku.durum.join(',')}; kuzey kenardan geçiş: ${vardi ? 'kemik boğazına vardı' : 'varamadı'}, kurtlar ${gecis.gordu ? 'fark etti' : 'fark etmedi'}, gizli ${(gecis.gizliKare * DT).toFixed(1)} sn`);
+}
+
+async function sb2Gi3() {
+  // (h) Gİ3 yalnız dere yolundan: dere düzlüğü kapatılınca Gİ3'ten yürünebilir alanda başka yere varılamaz; dereden yürüyerek bulunur.
+  await sb2Hazir(true);
+  const r = await ev(() => {
+    const h = window.bolum.harita, g = h.GIZLI_YERLER.find((x) => x.ad === 'Gİ3'), D = { x1: 100, x2: 128, z1: -35, z2: -18 };
+    const tara = (kapali) => {
+      const gor = new Set(), q = [[Math.round(g.x), Math.round(g.z)]];
+      let sirt = false;
+      while (q.length && gor.size < 20000) {
+        const [x, z] = q.pop();
+        const a = `${x},${z}`;
+        if (gor.has(a) || !h.icinde(x, z, 0.3)) continue;
+        if (kapali && x >= D.x1 && x <= D.x2 && z >= D.z1 && z <= D.z2) continue;
+        gor.add(a);
+        if (Math.hypot(x - 100, z + 52) < 2 || Math.hypot(x - 122, z + 54) < 2) sirt = true;
+        q.push([x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]);
+      }
+      return { n: gor.size, sirt };
+    };
+    return { kapali: tara(true), acik: tara(false) };
+  });
+  await ev(() => { window.bolum.buluntular = window.bolum.buluntular.filter((x) => x !== 'Gİ3'); });
+  await olduR();
+  await yuruNokta([[114, -27], [126, -22], [133.5, -21], [133.6, -21]]);
+  await konum(114, -27, 1.6);
+  const bulundu = await bekle('window.bolum.buluntular.includes("Gİ3")', null, 40);
+  await yuruBitir();
+  const yazi = await ev(() => window.oyun.savunma.son);
+  const ok = !r.kapali.sirt && r.kapali.n < 60 && r.acik.sirt && bulundu;
+  yaz(56, 'Sarı-Bel Gİ3: yalnız dere yolundan bulunur (h)', ok,
+    `dere düzlüğü kapalıyken Gİ3'ten ulaşılan ${r.kapali.n} m² (sırta ${r.kapali.sirt ? 'ulaşıyor' : 'ulaşmıyor'}); açıkken sırta ${r.acik.sirt ? 'ulaşıyor (J üzerinden)' : 'ulaşmıyor'}; dereden yürüyerek ${bulundu ? 'bulundu' : 'bulunamadı'}${yazi ? ` ("${yazi}")` : ''}`);
+}
+
+async function sb2Ates() {
+  // (i) Okçu ve tüfekçi |Δy| > 3 ve > 10 m'de ateş etmez (histerezis < 2,5'te yeniden); uzak ateşin keyfi kesilmez:
+  // sırttaki oyuncuya (Δy ≈ 2,7) tüfekçi nişan alır; dereden (Δy 8) almaz.
+  await sb2Hazir(true);
+  const tablo = await ev(() => { const f = window.bolum.harita.atesKesik; return [f(28, 24.5, 12), f(28, 25.5, 12), f(28, 24.5, 9), f(28, 25.3, 12, true), f(28, 25.6, 12, true)]; });
+  const izle = () => ev(() => { const t = window.bolum.dusmanlar.find((d) => d.ad === 'S tüfekçi'); window.__ates = { nisan: 0 }; const f = () => { if (t.durum === 'nisan' || t.durum === 'ger') window.__ates.nisan++; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await konum(112, -27, 1.6); // dere (Δy 8)
+  await izle();
+  await ev(() => window.bolum.dusmanlar.find((d) => d.ad === 'S tüfekçi').uyandir(0));
+  await sn(8);
+  const dere = await ev(() => ({ n: window.__ates.nisan, d: window.bolum.dusmanlar.find((d) => d.ad === 'S tüfekçi').durum }));
+  await sb2Hazir(true);
+  await konum(108, -53, 1.6); // sırt yolu, tüfekçiye ~12 m (Δy ≈ 2,7)
+  await izle();
+  await ev(() => window.bolum.dusmanlar.find((d) => d.ad === 'S tüfekçi').uyandir(0));
+  await sn(8);
+  const sirt = await ev(() => ({ n: window.__ates.nisan }));
+  const okTablo = tablo.join(',') === 'true,false,false,true,false';
+  yaz(57, 'Sarı-Bel: okçu ve tüfekçi |Δy| > 3 ve > 10 m\'de ateş etmez; sırtta ateş eder (i)', okTablo && dere.n === 0 && sirt.n > 0,
+    `kural tablosu ${okTablo ? 'doğru' : tablo.join(',')}; dereden (Δy 8): nişan ${dere.n} kare (${dere.d}); sırttan (Δy ≈ 2,7, ~12 m): nişan/germe ${sirt.n} kare`);
+}
+
+async function sb2Butce() {
+  // (j) Bütçe: Parça 1+2 birlikte (K2, düzlük) ve Parça 2 tek başına (sırt, dere, J); her yerde iki yön, her kare çizilir.
+  await sb2Hazir(true);
+  const olc = async (yerler) => {
+    await ev(() => { window.__ciz = true; const d = window.__d; d.enCokCagri = 0; d.enCokUcgen = 0; });
+    let parcalar = new Set();
+    for (const [x, z] of yerler) {
+      for (const yon of [Math.PI / 2, -Math.PI / 2, 0]) { await konum(x, z, yon); await sn(0.3); parcalar.add(await ev(() => window.bolum.parcalar.satir())); }
+    }
+    await ev(() => { window.__ciz = false; });
+    return { ...(await ev(() => ({ c: window.__d.enCokCagri, t: window.__d.enCokUcgen }))), parcalar: [...parcalar].join('/') };
+  };
+  const iki = await olc(SB2.butce12);
+  const tek = await olc(SB2.butce2);
+  const ok = iki.c <= BUTCE.cagri && iki.t <= BUTCE.ucgen && tek.c <= BUTCE.cagri && tek.t <= BUTCE.ucgen && !tek.parcalar.includes('1');
+  yaz(58, `Sarı-Bel bütçe: Parça 1+2 birlikte ve Parça 2 tek başına (çizim ≤ ${BUTCE.cagri}, üçgen ≤ ${BUTCE.ucgen.toLocaleString('tr-TR')}) (j)`, ok,
+    `Parça 1+2 (${iki.parcalar}): en çok ${iki.c} çağrı, ${iki.t.toLocaleString('tr-TR')} üçgen; Parça 2 tek (${tek.parcalar}): en çok ${tek.c} çağrı, ${tek.t.toLocaleString('tr-TR')} üçgen (gölge geçişi dahil; FPS iPhone'da ölçülür)`);
+}
+
 // ---------------------------------------------------------------- ana akış
 let sunucu, tarayici;
 try {
@@ -2008,7 +2347,7 @@ try {
     }
     if (hatalar.length) yaz(2, 'Açılış: deneme boyunca konsol hatası', false, hatalar.slice(0, 3).join(' | '));
     // Kart 17: Sarı-Bel (deneme alanından sonra, panelden dokunarak geçilir).
-    const sbMaddeler = [[42, 'Sarı-Bel yürüyüş', sbYuruyus], [43, 'Sarı-Bel kovalama', sbKovalama], [44, 'Sarı-Bel E.3', sbE3], [47, 'Sarı-Bel koşu', sbKosu], [48, 'Sarı-Bel K2 doğuş', sbK2Dogus], [45, 'Sarı-Bel bütçe', sbButce], [46, 'Sarı-Bel gizli yer ve parça', sbGizliParca]];
+    const sbMaddeler = [[42, 'Sarı-Bel yürüyüş', sbYuruyus], [43, 'Sarı-Bel kovalama', sbKovalama], [44, 'Sarı-Bel E.3', sbE3], [47, 'Sarı-Bel koşu', sbKosu], [48, 'Sarı-Bel K2 doğuş', sbK2Dogus], [45, 'Sarı-Bel bütçe', sbButce], [46, 'Sarı-Bel gizli yer ve parça', sbGizliParca], [49, 'Sarı-Bel Parça 2 yükleme', sb2Parca], [51, 'Parça 2 yürüyüş', sb2Yuruyus], [52, 'Parça 2 yolda kalma', sb2YoldaKalir], [53, 'Balbal düzlüğü', sb2Balbal], [54, 'Parça 2 E.3', sb2E3], [55, 'Dere kokusu', sb2Koku], [56, 'Gİ3', sb2Gi3], [57, 'Ateş kesme', sb2Ates], [58, 'Parça 2 bütçe', sb2Butce], [50, 'Ara sahne (sayfayı yeniden açar)', sb2AraSahne]];
     if (!SADECE || SADECE.some((n) => n >= 41)) {
       const hata0 = hatalar.length;
       let acik = false;
