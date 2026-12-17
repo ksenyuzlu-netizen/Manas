@@ -2171,9 +2171,11 @@ async function sb2Balbal() {
   await sn(2);
   const ust = await ev(({ bx, bz }) => { window.kontrol.hareket.y = 0; const pp = window.oyun.govde.position; return { u: Math.hypot(pp.x - bx, pp.z - bz), y: pp.y, zy: window.bolum.harita.zeminY(pp.x, pp.z) }; }, { bx, bz });
   const r = await ev(() => window.__bb);
-  const ok = r.giren === 0 && r.enYakin >= 15 && kalkanliPeste !== 'bos' && ['bos', 'don'].includes(kalkanliSonra) && vurus.kiv === kiv0 && vurus.hedef === 0 && ust.u >= 0.6 && Math.abs(ust.y - ust.zy) < 0.05;
+  // Kart 18 madde 2: düşmanların nöbet/devriye yerleri balbal sırasına ≥30 m.
+  const nobet = await ev(() => { const b = window.bolum, h = b.harita; let en = Infinity; for (const d of b.dusmanlar) { const y = [d.ev, d.a, d.b].filter(Boolean); for (const p of y) for (const [bx, bz] of h.BALBALLAR) en = Math.min(en, Math.hypot(p.x - bx, p.z - bz)); } return en; });
+  const ok = nobet >= 30 && r.giren === 0 && r.enYakin >= 15 && kalkanliPeste !== 'bos' && ['bos', 'don'].includes(kalkanliSonra) && vurus.kiv === kiv0 && vurus.hedef === 0 && ust.u >= 0.6 && Math.abs(ust.y - ust.zy) < 0.05;
   yaz(53, 'Sarı-Bel balbal düzlüğü: düşman girmez (peşte bile), balbal vurulmaz, üstüne çıkılmaz (e)', ok,
-    `düzlüğe giren ${r.giren} kare, balbala en yakın düşman ${r.enYakin.toFixed(1)} m; kalkanlı ${kalkanliPeste} → ${kalkanliSonra}; dere kurtları peşte: ${kurtPeste}; vuruşta kıvılcım ${vurus.kiv - kiv0}, yakında hedef ${vurus.hedef}; balbala itilen oyuncu merkezden ${ust.u.toFixed(2)} m, yerden ${(ust.y - ust.zy).toFixed(3)} m`);
+    `nöbet/devriye yerleri balbala en az ${nobet.toFixed(1)} m (≥30); düzlüğe giren ${r.giren} kare, balbala en yakın düşman ${r.enYakin.toFixed(1)} m; kalkanlı ${kalkanliPeste} → ${kalkanliSonra}; dere kurtları peşte: ${kurtPeste}; vuruşta kıvılcım ${vurus.kiv - kiv0}, yakında hedef ${vurus.hedef}; balbala itilen oyuncu merkezden ${ust.u.toFixed(2)} m, yerden ${(ust.y - ust.zy).toFixed(3)} m`);
 }
 
 async function sb2E3() {
@@ -2241,9 +2243,13 @@ async function sb2Gi3() {
   const bulundu = await bekle('window.bolum.buluntular.includes("Gİ3")', null, 40);
   await yuruBitir();
   const yazi = await ev(() => window.oyun.savunma.son);
-  const ok = !r.kapali.sirt && r.kapali.n < 60 && r.acik.sirt && bulundu;
+  // Pırıltı bulununca gizlenir; Parça 2 atılıp yeniden kurulsa da gizli kalır (teknik sanatçı bulgusu).
+  const pir = await ev(() => { const b = window.bolum, m = b.piriltiler.get('Gİ3'); return { var: !!m, gorunur: !!m?.visible }; });
+  await ev(() => { const b = window.bolum; b.parcalar.at(2); b.parcalar.yuklendi(2, true); });
+  const pir2 = await ev(() => { const m = window.bolum.piriltiler.get('Gİ3'); return { var: !!m, gorunur: !!m?.visible, sahnede: !!m?.parent?.parent }; });
+  const ok = !r.kapali.sirt && r.kapali.n < 60 && r.acik.sirt && bulundu && pir.var && !pir.gorunur && pir2.var && !pir2.gorunur && pir2.sahnede;
   yaz(56, 'Sarı-Bel Gİ3: yalnız dere yolundan bulunur (h)', ok,
-    `dere düzlüğü kapalıyken Gİ3'ten ulaşılan ${r.kapali.n} m² (sırta ${r.kapali.sirt ? 'ulaşıyor' : 'ulaşmıyor'}); açıkken sırta ${r.acik.sirt ? 'ulaşıyor (J üzerinden)' : 'ulaşmıyor'}; dereden yürüyerek ${bulundu ? 'bulundu' : 'bulunamadı'}${yazi ? ` ("${yazi}")` : ''}`);
+    `dere düzlüğü kapalıyken Gİ3'ten ulaşılan ${r.kapali.n} m² (sırta ${r.kapali.sirt ? 'ulaşıyor' : 'ulaşmıyor'}); açıkken sırta ${r.acik.sirt ? 'ulaşıyor (J üzerinden)' : 'ulaşmıyor'}; dereden yürüyerek ${bulundu ? 'bulundu' : 'bulunamadı'}; pırıltı ${pir.var ? (pir.gorunur ? 'görünür kaldı' : 'gizlendi') : 'kayıtsız'}, Parça 2 yeniden kurulunca ${pir2.var ? (pir2.gorunur ? 'görünür' : 'gizli') : 'kayıtsız'}`);
 }
 
 async function sb2Ates() {

@@ -178,8 +178,9 @@ export class SaribelBolumu implements Bolum {
     if (!a) return;
     const { oyuncu: o, sahne, carpismalar, kamera } = a;
     // ⑤ Açık sırt yolu: 2 gözcü devriye, 1 tüfekçi kaya üstünde (çapalı; platformdan inmez).
-    const g1 = new Gozcu('S gözcü 1', { x: 100, z: -49 }, { x: 112, z: -52 }, sahne, carpismalar, o.savas, o.yagmacilar, o.gozculer);
-    const g2 = new Gozcu('S gözcü 2', { x: 124, z: -54 }, { x: 134, z: -50 }, sahne, carpismalar, o.savas, o.yagmacilar, o.gozculer);
+    // Kart 18 (kural bekçisi): devriye uçları balbal sırasına ≥30 m (en yakın balbal (84,−51)).
+    const g1 = new Gozcu('S gözcü 1', { x: 115, z: -53.6 }, { x: 123, z: -53.8 }, sahne, carpismalar, o.savas, o.yagmacilar, o.gozculer);
+    const g2 = new Gozcu('S gözcü 2', { x: 127, z: -52.8 }, { x: 137, z: -49.8 }, sahne, carpismalar, o.savas, o.yagmacilar, o.gozculer);
     const t = new Uzakci('S tüfekçi', 'tufekci', { x: 118, z: -45 }, sahne, carpismalar, o.savas, o.savunma, kamera, o.yagmacilar, o.hak);
     t.capa = { x1: 114.5, x2: 121.5, z1: -46.5, z2: -43.5 };
     t.enAzBekle = 4;

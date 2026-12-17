@@ -35,11 +35,12 @@ export class ParcaYukleyici {
     const k = this.kur(no);
     this.yuklu.set(no, k);
     this.kurulan.push(no);
+    // Önce bölümün işi (pırıltı kaydı gibi son adımlar adimlar'a eklenebilsin), sonra kuyruk (teknik sanatçı bulgusu).
+    this.kurulunca(no, k);
     if (k) {
       this.sahne?.add(k.grup);
       this.kuyruk.push(...k.adimlar, () => { this.engeller?.push(...k.engeller); });
     }
-    this.kurulunca(no, k);
     if (hemen) this.bitir();
     while (this.yuklu.size > EN_COK_PARCA) {
       const en = [...this.yuklu.keys()].filter((x) => x !== no).sort((a, b) => Math.abs(b - no) - Math.abs(a - no))[0];
