@@ -20,7 +20,7 @@
 - Durum işaretleri: ✅ Yapıldı · ⏳ Sırada / devam ediyor · ⬜ Başlamadı · ❓ Senden cevap bekleniyor
 
 ## 📍 ŞU AN NEREDEYİZ?
-Aşama 1–6 ✅ onaylandı. Aşama 7 ✅ onaylandı (#85, iPhone denemesi). Şu an: düşman davranışı (U1 ✅, U4 ✅, U3 ve U5 sırada), sonra **Aşama 9.2 Sarı-Bel haritası**; Aşama 8 kalanları yanında sürer. Güncel sıra: `YAPILACAKLAR.md`.
+Aşama 1–6 ✅ onaylandı. Aşama 7 ✅ onaylandı (#85, iPhone denemesi). Şu an: düşman davranışı U1–U5 ✅; **Aşama 9.3–9.4 Sarı-Bel bloklarla** (Parça 1 #106, Parça 2 #107 ✅, Parça 3 sırada); Aşama 8 kalanları yanında sürer. Güncel sıra: `YAPILACAKLAR.md`.
 
 ---
 
@@ -139,8 +139,8 @@ Aşama 1–6 ✅ onaylandı. Aşama 7 ✅ onaylandı (#85, iPhone denemesi). Şu
 |---|---|---|
 | 9.1 | Hikâyeye göre mekân listesi → Karar #86, [9.1](docs/mekan/9.1-mekan-listesi.md) | ✅ |
 | 9.2 | Her bölümün kuşbakışı haritası: yollar, savaş alanları, gizli yerler, bulmacalar | 🔄 Sarı-Bel ✅ (#104) |
-| 9.3 | Zamanlama: ne zaman ne çıkacak (düşman dalgaları, ara sahneler) | ⬜ |
-| 9.4 | Bölümü bloklarla kurup oynamak | ⬜ |
+| 9.3 | Zamanlama: ne zaman ne çıkacak (düşman dalgaları, ara sahneler) | 🔄 Sarı-Bel P1–P2 (#106, #107) |
+| 9.4 | Bölümü bloklarla kurup oynamak | 🔄 Sarı-Bel P1–P2 (#106, #107) |
 
 🔒 Onay kapısı
 

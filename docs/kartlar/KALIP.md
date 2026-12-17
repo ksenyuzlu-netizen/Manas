@@ -42,7 +42,7 @@ Sen bir iş sayfasısın (Kural F). YALNIZ `docs/kartlar/NN-<ad>.md` kartını o
 - Karttaki uzmanları Agent ile çağır; onaylarını Sonuç'a yaz.
 - Meshy kredisi yalnız kartta yazıyorsa ve yazılan sınır içinde harcanır. Hiçbir sırrı iş akışına koyma.
 - GitHub Actions sonuçlarını `gh api "repos/ksenyuzlu-netizen/Manas/actions/runs?branch=claude/is-<ad>&per_page=5"` ile oku (dal denemesi: deneme.yml).
-- Bitince kartın Durum'unu "bitti" yap, Sonuç'u doldur, yalnız `claude/is-<ad>` dalına push et (commit sonuna yalnız: "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"; model adı ve kişisel bilgi yazma).
+- Bitince kartın Durum'unu "bitti" yap, Sonuç'u doldur, yalnız `claude/is-<ad>` dalına push et (commit sonuna yalnız: "Co-Authored-By: Claude <noreply@anthropic.com>"; model adı ve kişisel bilgi yazma).
 - Sonra send_message ile session_id "@parent" adresine 5 satırlık Türkçe özet gönder: ne yapıldı / deneme sonucu (CI koşu numaraları) / uzman onayları / açık kalanlar / değişen dosyalar.
 ```
 
