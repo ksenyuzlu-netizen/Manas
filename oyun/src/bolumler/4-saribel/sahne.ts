@@ -316,12 +316,13 @@ function kayalar(eb: THREE.Object3D, engeller: THREE.Object3D[], cesit: { x: num
   }
 }
 
-/** Kayıt noktası işareti (taş yığını + keçe bayrak; yer tutucu). */
+/**
+ * Kayıt noktası işareti (yer tutucu): taş yığını + direk. Kart 18 (kültür danışmanı, C.2/C.5): kırmızı keçe bayrak kaldırıldı
+ * (devlet bayrağı ve çaput geleneği çağrışımı); bez yok.
+ */
 let tasMat: THREE.MeshStandardMaterial | null = null;
-let bayrakMat: THREE.MeshStandardMaterial | null = null;
 function kayitIsareti(eb: THREE.Object3D, k: { x: number; z: number }): void {
   tasMat ??= ortak(new THREE.MeshStandardMaterial({ color: 0x9a9184, roughness: 1 }));
-  bayrakMat ??= ortak(new THREE.MeshStandardMaterial({ color: RENK.sirdak, roughness: 0.9, side: THREE.DoubleSide }));
   const g = new THREE.Group();
   const x = k.x + 3, z = k.z - 3;
   for (let i = 0; i < 3; i++) {
@@ -332,9 +333,7 @@ function kayitIsareti(eb: THREE.Object3D, k: { x: number; z: number }): void {
   }
   const direk = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 5), tasMat);
   direk.position.y = 1.4;
-  const bez = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.35), bayrakMat);
-  bez.position.set(0.3, 2.3, 0);
-  g.add(direk, bez);
+  g.add(direk);
   g.position.set(x, zeminY(x, z), z);
   eb.add(g);
 }
@@ -399,21 +398,22 @@ function balballar(eb: THREE.Object3D): void {
  * düz sur, mazgal, kare burçlar, karemsi süssüz kapı kulesi, düz çatı; kıvrık çatı, bayrak, sembol yok (B.2, C.2).
  * Kameraya bağlı düzlem (~200 m, DKD), fog:false, depthWrite:false; boyut 220 × 40 m (ekranın ≤%25'i; sinematograf).
  */
-export const BEEJIN = { uzak: 200, en: 220, boy: 40, altKenar: -2 } as const;
+// Ana sayfa geri dönüşü: alt kenar ufkun 14 m altına iner; sur tabanı ufukta, altı sis rengine yumuşakça karışır (havada durmasın).
+export const BEEJIN = { uzak: 200, en: 220, boy: 48, altKenar: -14 } as const;
 function beejinKatmani(): THREE.Mesh {
-  const W = 1024, H = 192;
+  const W = 1024, H = 256;
   const tv = document.createElement('canvas');
   tv.width = W; tv.height = H;
   const c = tv.getContext('2d')!;
   c.fillStyle = '#9fb0bd';
-  const taban = H * 0.92;
+  const taban = Math.round(H * (1 + BEEJIN.altKenar / BEEJIN.boy)); // ufuk (göz hizası) çizgisi
   // Arkadaki belirsiz yapı kitleleri (düz çatılı).
   c.globalAlpha = 0.55;
   for (let i = 0; i < 14; i++) { const x = 150 + i * 52 + ((i * 37) % 23), w = 30 + ((i * 17) % 26), h = 34 + ((i * 29) % 30); c.fillRect(x, taban - 60 - h, w, h + 10); }
   c.globalAlpha = 1;
   // Uzun sur duvarı + mazgallar.
   const duvarUst = taban - 58;
-  c.fillRect(40, duvarUst, W - 80, taban - duvarUst);
+  c.fillRect(40, duvarUst, W - 80, H - duvarUst); // duvar ufkun altına, vadi pusuna iner
   for (let x = 40; x < W - 46; x += 14) c.fillRect(x, duvarUst - 8, 8, 8);
   // Kare burçlar.
   for (const x of [70, 190, 310, 650, 770, 890]) { c.fillRect(x, duvarUst - 26, 30, 26); for (let k = 0; k < 3; k++) c.fillRect(x + k * 11, duvarUst - 33, 8, 7); }
@@ -421,11 +421,17 @@ function beejinKatmani(): THREE.Mesh {
   c.fillRect(462, duvarUst - 52, 100, 52);
   c.fillRect(478, duvarUst - 80, 68, 30);
   c.fillRect(472, duvarUst - 84, 80, 5);
+  // Ufkun altı: renk sis rengine (4b, 0xc4ced6) döner (pus).
+  c.globalCompositeOperation = 'source-atop';
+  const pus = c.createLinearGradient(0, taban - 10, 0, H);
+  pus.addColorStop(0, 'rgba(159,176,189,0)'); pus.addColorStop(1, 'rgba(196,206,214,1)');
+  c.fillStyle = pus; c.fillRect(0, taban - 10, W, H - taban + 10);
   c.globalCompositeOperation = 'destination-out';
-  c.fillRect(498, taban - 34, 28, 34);
-  // Kenar yumuşatma: üst %30, alt %40 ve yanlar %15 alfa geçişi (sinematograf).
+  c.fillRect(498, taban - 30, 28, 30);
+  // Kenar yumuşatma: üstte %25, ufkun altında tabandan alt kenara kadar alfa söner; yanlar %15 (sinematograf).
   const dik = c.createLinearGradient(0, 0, 0, H);
-  dik.addColorStop(0, 'rgba(0,0,0,1)'); dik.addColorStop(0.3, 'rgba(0,0,0,0)'); dik.addColorStop(0.6, 'rgba(0,0,0,0)'); dik.addColorStop(1, 'rgba(0,0,0,1)');
+  const tf = taban / H;
+  dik.addColorStop(0, 'rgba(0,0,0,1)'); dik.addColorStop(0.25, 'rgba(0,0,0,0)'); dik.addColorStop(tf, 'rgba(0,0,0,0)'); dik.addColorStop(1, 'rgba(0,0,0,1)');
   c.fillStyle = dik; c.fillRect(0, 0, W, H);
   const yan = c.createLinearGradient(0, 0, W, 0);
   yan.addColorStop(0, 'rgba(0,0,0,1)'); yan.addColorStop(0.15, 'rgba(0,0,0,0)'); yan.addColorStop(0.85, 'rgba(0,0,0,0)'); yan.addColorStop(1, 'rgba(0,0,0,1)');
@@ -506,7 +512,7 @@ export interface SaribelSahne extends Sahne {
   /** Kart 18: 4a → 4b ışık karışımı (0: 4a, 1: 4b). */
   isikKoy(m: number): void;
   /** Kart 18: her kare: uzak dağlar ve Beejin katmanı kameraya göre (Parça 2'de). p2: Parça 2 yüklü mü. */
-  uzakGuncelle(kamera: THREE.Camera, p2: boolean): void;
+  uzakGuncelle(kamera: THREE.Camera, p2: boolean, beejinGoster: boolean): void;
   beejin: THREE.Mesh;
   lekeler: THREE.InstancedMesh;
   daglar: THREE.Group;
@@ -578,7 +584,7 @@ export function saribelSahneKur(): SaribelSahne {
       gok.intensity = L(ISIK.gok.guc, ISIK_4B.gok.guc, m);
       gunes.intensity = L(ISIK.gunes.guc, ISIK_4B.gunes.guc, m);
     },
-    uzakGuncelle(kamera, p2) {
+    uzakGuncelle(kamera, p2, beejinGoster) {
       // Uzak dağlar Parça 1'de yerinde (paralaks aynı); Parça 2'ye doğru kamerayla kayar (yürünebilir alana girmesin), sıçramasız.
       const kp = kamera.position;
       daglar.hepsi.position.set(Math.max(0, kp.x - 50), 0, Math.min(0, kp.z + 34));
@@ -587,8 +593,9 @@ export function saribelSahneKur(): SaribelSahne {
       // Alçalır ve vadinin altına gömülür (zemin örter): yarı alçalmış dağ beyaz çadır gibi görünüyordu.
       daglar.dkd.scale.y = 1 - 0.7 * k;
       daglar.dkd.position.y = -18 * 0.7 * k - 25 * k;
-      beejin.visible = p2;
-      if (!p2) return;
+      // Kullanıcı seçimi #104: Beejin ilk kez bakış noktası ara sahnesinde görünür; ondan önce gizli.
+      beejin.visible = p2 && beejinGoster;
+      if (!beejin.visible) return;
       _v.set(kp.x + DKD.x * BEEJIN.uzak, kp.y + BEEJIN.altKenar + BEEJIN.boy / 2, kp.z + DKD.z * BEEJIN.uzak);
       beejin.position.copy(_v);
       beejin.rotation.set(0, Math.atan2(-DKD.x, -DKD.z), 0);

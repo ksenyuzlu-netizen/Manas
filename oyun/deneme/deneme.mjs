@@ -2041,11 +2041,13 @@ async function sb2AraSahne() {
   // kayıttan sonra (sayfa yeniden açılınca) oynamaz. En sonda koşar (sayfayı yeniden açar).
   await sb2Hazir(false);
   await konum(84, -48, 0); await sn(0.3);
+  // Ana sayfa (#104): Beejin katmanı ara sahneden önce görünmez.
+  const onceBeejin = await ev(() => window.bolum.sahne.beejin.visible);
   await ev(() => window.oyun.konumKoy({ x: 87, z: -56.5, yon: 1.2 }));
   await sn(0.4);
   const r1 = await ev(() => { const b = window.bolum, g = b.gozculer[0]; window.__ara = { gx: g.konum.x, gz: g.konum.z, px: window.oyun.govde.position.x, pz: window.oyun.govde.position.z }; window.kontrol.hareket.y = 1; return { etkin: b.araSahne.etkin, sayi: b.araSahneSayisi, katman: document.getElementById('arasahne').style.display }; });
   await sn(1.5);
-  const r2 = await ev(() => { const b = window.bolum, g = b.gozculer[0], a = window.__ara, pp = window.oyun.govde.position; window.kontrol.hareket.y = 0; return { donuk: Math.hypot(g.konum.x - a.gx, g.konum.z - a.gz), oyuncu: Math.hypot(pp.x - a.px, pp.z - a.pz), w: b.araSahne.w, etkin: b.araSahne.etkin }; });
+  const r2 = await ev(() => { const b = window.bolum, g = b.gozculer[0], a = window.__ara, pp = window.oyun.govde.position; window.kontrol.hareket.y = 0; return { beejin: b.sahne.beejin.visible, donuk: Math.hypot(g.konum.x - a.gx, g.konum.z - a.gz), oyuncu: Math.hypot(pp.x - a.px, pp.z - a.pz), w: b.araSahne.w, etkin: b.araSahne.etkin }; });
   // Dokunmatik atlama: ekranın ortasına CDP dokunuşu (fare değil).
   const gi = await ev(() => window.__girdi);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 437, y: 200, id: 5 }] });
@@ -2055,6 +2057,7 @@ async function sb2AraSahne() {
   const r3 = await ev(() => { const b = window.bolum; return { etkin: b.araSahne.etkin, atlandi: b.araSahne.atlandi, katman: document.getElementById('arasahne').style.display, gorulen: [...b.gorulen] }; });
   // İkinci giriş ve doğuştan sonra.
   await konum(80, -45, 0); await sn(0.5);
+  const sonraBeejin = await ev(() => window.bolum.sahne.beejin.visible);
   await konum(87, -56.5, 1.2); await sn(0.5);
   const ikinci = await ev(() => ({ etkin: window.bolum.araSahne.etkin, sayi: window.bolum.araSahneSayisi }));
   await ev(() => window.oyun.yenidenBasla()); await sn(0.3);
@@ -2074,10 +2077,10 @@ async function sb2AraSahne() {
   await sn(1.5);
   await konum(87, -56.5, 1.2); await sn(0.5);
   const kayit = hazir ? await ev(() => ({ etkin: window.bolum.araSahne.etkin, sayi: window.bolum.araSahneSayisi, gorulen: [...window.bolum.gorulen], kn: window.bolum.kayitNoktasi })) : null;
-  const ok = r1.etkin && r1.sayi === 1 && r1.katman === 'block' && r2.donuk < 0.01 && r2.oyuncu < 0.01 && r2.etkin && !r3.etkin && r3.atlandi && r3.katman === 'none' && r3.gorulen.includes('Beejin')
+  const ok = !onceBeejin && r2.beejin && sonraBeejin && r1.etkin && r1.sayi === 1 && r1.katman === 'block' && r2.donuk < 0.01 && r2.oyuncu < 0.01 && r2.etkin && !r3.etkin && r3.atlandi && r3.katman === 'none' && r3.gorulen.includes('Beejin')
     && !ikinci.etkin && ikinci.sayi === 1 && !dogus.etkin && dogus.sayi === 1 && !!kayit && !kayit.etkin && kayit.sayi === 0 && kayit.gorulen.includes('Beejin');
-  yaz(50, 'Sarı-Bel ara sahne: ilk girişte oynar, dokununca (tap) atlanır, ikinci girişte / doğuştan / kayıttan sonra oynamaz (b)', ok,
-    `ilk giriş: ${r1.etkin ? 'oynadı' : 'oynamadı'}; 1,5 sn'de gözcü ${r2.donuk.toFixed(3)} m, oyuncu ${r2.oyuncu.toFixed(3)} m kıpırdadı (donuk); dokununca ${r3.etkin ? 'sürüyor' : 'atlandı'}; ikinci giriş ${ikinci.etkin ? 'oynadı' : 'oynamadı'}, doğuştan sonra ${dogus.etkin ? 'oynadı' : 'oynamadı'}; yeniden açılış: ${kayit ? `kayıt ${kayit.kn}, görülen ${kayit.gorulen.join(',')}, ${kayit.etkin ? 'oynadı' : 'oynamadı'}` : 'açılmadı'}`);
+  yaz(50, 'Sarı-Bel ara sahne: Beejin ondan önce görünmez; ilk girişte oynar, dokununca (tap) atlanır, ikinci girişte / doğuştan / kayıttan sonra oynamaz (b)', ok,
+    `Beejin katmanı: ara sahneden önce ${onceBeejin ? 'görünür' : 'gizli'}, ara sahnede ${r2.beejin ? 'görünür' : 'gizli'}, sonra ${sonraBeejin ? 'görünür' : 'gizli'}; ilk giriş: ${r1.etkin ? 'oynadı' : 'oynamadı'}; 1,5 sn'de gözcü ${r2.donuk.toFixed(3)} m, oyuncu ${r2.oyuncu.toFixed(3)} m kıpırdadı (donuk); dokununca ${r3.etkin ? 'sürüyor' : 'atlandı'}; ikinci giriş ${ikinci.etkin ? 'oynadı' : 'oynamadı'}, doğuştan sonra ${dogus.etkin ? 'oynadı' : 'oynamadı'}; yeniden açılış: ${kayit ? `kayıt ${kayit.kn}, görülen ${kayit.gorulen.join(',')}, ${kayit.etkin ? 'oynadı' : 'oynamadı'}` : 'açılmadı'}`);
 }
 
 async function sb2Yuruyus() {

@@ -56,7 +56,7 @@ export class AraSahne {
   guncelle(dt: number, kamera: THREE.PerspectiveCamera, o: Oyuncu): void {
     this.t += dt;
     this.bolum.isikAdim(dt);
-    this.sahne.uzakGuncelle(kamera, true);
+    this.sahne.uzakGuncelle(kamera, true, true);
     if (this.kontrol.atla && !this.atlaniyor) { this.atlandi = this.atlaniyor = true; this.cikis = ARA_SURE.atla; this.cikisW = this.w; }
     this.kontrol.atla = false;
     // Oyuncu kamerası (bu karenin).

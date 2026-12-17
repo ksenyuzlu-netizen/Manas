@@ -296,7 +296,7 @@ export class SaribelBolumu implements Bolum {
       this.kaydetIste();
     }
     this.lekeGuncelle(o);
-    if (this.sahne && this.arac) this.sahne.uzakGuncelle(this.arac.kamera, this.parcalar.yukluMu(2));
+    if (this.sahne && this.arac) this.sahne.uzakGuncelle(this.arac.kamera, this.parcalar.yukluMu(2), this.gorulen.includes('Beejin'));
   }
 
   /** Kart 18 (savaş tasarımcısı): balbal düzlüğü koruması. */
