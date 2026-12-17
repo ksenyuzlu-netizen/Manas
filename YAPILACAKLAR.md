@@ -3,7 +3,7 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Sırada: Kart 18 Sarı-Bel Parça 2 (balbal düzlüğü, Beejin ara sahnesi, sırt geçidi; Kart 17 Sonuç'undaki notlar), sonra Kart 19 Parça 3; destan parçası metinleri ayrı iş (kültür + kullanıcı onayı).
+- **Kart 18 iş sayfasında (2026-12-17):** Sarı-Bel Parça 2 (balbal düzlüğü, Beejin ara sahnesi, sırt geçidi; Kart 17 notları), dal `claude/is-saribel-2`. Sonra Kart 19 Parça 3; destan parçası metinleri ayrı iş (kültür + kullanıcı onayı).
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
 1. Aşama 9.3–9.4: Sarı-Bel'i bloklarla kurup oynamak (plan #104), kod klasörü `oyun/src/bolumler/4-saribel/` (#88). Navmesh gerekmez (yol düğümleri).
