@@ -13,6 +13,7 @@ import type { OyuncuIzi } from './supheOrtak';
 import type { Kalkanli } from './kalkanli';
 import type { Uzakci } from './uzakci';
 import type { Malgun } from './malgun';
+import type { Katir } from './katir';
 import type { Kocacas } from './kocacas';
 import type { Albarsti } from './albarsti';
 import { KirkCilten } from './cilten';
@@ -119,6 +120,9 @@ export class Oyuncu {
   readonly malgunKorumalari: Yagmaci[] = [];
   /** Patronlar yalnız deneme alanında kurulur (Kart 17); başka bölümde null. */
   malgun: Malgun | null = null;
+  /** Kart 21: Sarı-Bel arenasının katırı (kamera koşulları A ve B); başka yerde null. */
+  katir: Katir | null = null;
+  private katirW = 0; // 0..1: katır uyarısı/hücumu kamera ağırlığı
   kocacas: Kocacas | null = null;
   albarsti: Albarsti | null = null;
   readonly cilten: KirkCilten;
@@ -468,6 +472,12 @@ export class Oyuncu {
 
   private kameraGuncelle(dt: number): void {
     const pk = this.patronKam();
+    // Kart 21 (sinematograf A, B): katır uyarısı başında yaw 0,6 sn'de duvar normaline (kamera güneyde, duvara bakar);
+    // uyarıda 0,5 sn'de 1,5 m geri ve 0,05 rad dik; bitince 1 sn'de eski yerine.
+    const katirIste = !!pk && !!this.katir?.kameraIste;
+    this.katirW = THREE.MathUtils.clamp(this.katirW + (katirIste ? dt / 0.5 : -dt / 1.0), 0, 1);
+    const kw = THREE.MathUtils.smoothstep(this.katirW, 0, 1);
+    if (katirIste) this.kamYaw += aciFark(0, this.kamYaw) * Math.min(1, 5 * dt);
     // Kocacaş uzaktayken görüş açısı genişler (14 m+); yumuşak geçiş.
     const fovHedef = pk && pk.tur === 'kocacas' && pk.mesafe > 14 ? Math.max(ayar.fov, 62) : ayar.fov;
     if (this.fovHedef === 0) this.fovHedef = ayar.fov;
@@ -484,6 +494,9 @@ export class Oyuncu {
       kayHedef.set(pk.konum.x - p.x, 0, pk.konum.z - p.z).multiplyScalar((pk.mesafe < 4 ? 0.15 : pk.ayar.k) * this.kayCarp);
       if (kayHedef.length() > pk.ayar.ust) kayHedef.setLength(pk.ayar.ust);
     }
+    // Kart 21 (sinematograf): uyarı ve hücumda odak katıra doğru x'te en çok 3 m kayar (saldırgan kadrajda kalsın).
+    // Malgun'a doğru patron kayması söner (Malgun yana çekilir; kadrajı oyuncu, şerit ve katır alır).
+    if (kw > 0 && this.katir) { kayHedef.multiplyScalar(1 - kw); kayHedef.x += THREE.MathUtils.clamp((this.katir.konum.x - p.x) * 0.5, -3, 3) * kw; }
     this.odakKay.lerp(kayHedef, Math.min(1, dt / 0.25));
     bas.add(this.odakKay);
     bas.y += this.dikeyEk;
@@ -509,10 +522,12 @@ export class Oyuncu {
     this.omuz = yay(this.omuz, patron ? PATRON_OMUZ : this.dovus ? 0 : zeminVar() ? kadraj?.omuz ?? OMUZ_BOLUM : OMUZ, this.omuzHiz, gecis, dt);
 
     // Kameranın geriye doğru yönü ve ekranın sağı.
+    const egim = this.kamPitch + 0.05 * kw;
+    const uzakK = this.uzak + 1.5 * kw;
     const geri = new THREE.Vector3(
-      Math.sin(this.kamYaw) * Math.cos(this.kamPitch),
-      Math.sin(this.kamPitch),
-      Math.cos(this.kamYaw) * Math.cos(this.kamPitch),
+      Math.sin(this.kamYaw) * Math.cos(egim),
+      Math.sin(egim),
+      Math.cos(this.kamYaw) * Math.cos(egim),
     );
     const sag = new THREE.Vector3(Math.cos(this.kamYaw), 0, -Math.sin(this.kamYaw));
     // Omuz kayması duvara girmesin.
@@ -525,16 +540,16 @@ export class Oyuncu {
 
     // Kalın ışın: merkez + 4 yan ışın; en yakın çarpma kazanır.
     const ust = new THREE.Vector3().crossVectors(geri, sag).normalize();
-    let engel = this.uzak;
+    let engel = uzakK;
     for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const cikis = kok.clone().addScaledVector(sag, a * ISIN_KAYMA).addScaledVector(ust, b * ISIN_KAYMA);
-      const d = this.isinAt(cikis, geri, this.uzak + KAM_PAY);
+      const d = this.isinAt(cikis, geri, uzakK + KAM_PAY);
       if (d !== null) engel = Math.min(engel, d - KAM_PAY);
     }
     // Kart 17 (sinematograf): yamaç kamerayı kapatmasın: ışın boyunca zeminY örneklemesi (en çok 12 örnek, ≥0,5 m adım);
     // zemin ışının üstüne çıkarsa kamera o noktanın 0,3 m önüne gelir. Deneme alanında çalışmaz.
     if (zeminVar()) {
-      const boy = this.uzak + KAM_PAY;
+      const boy = uzakK + KAM_PAY;
       const adim = Math.max(0.5, boy / 12);
       for (let d = adim; d <= boy + 1e-6; d += adim) {
         const x = kok.x + geri.x * d, z = kok.z + geri.z * d;
@@ -542,7 +557,7 @@ export class Oyuncu {
       }
     }
     engel = Math.max(KAM_EN_YAKIN, engel);
-    this.carpti = engel < this.uzak - 0.05;
+    this.carpti = engel < uzakK - 0.05;
     // Yaklaşmak anında (duvarın içi görünmesin), uzaklaşmak yumuşak (titreme olmasın).
     if (engel < this.gercekUzak) { this.gercekUzak = engel; this.gercekHiz.v = 0; }
     else this.gercekUzak = yay(this.gercekUzak, engel, this.gercekHiz, 0.25, dt);

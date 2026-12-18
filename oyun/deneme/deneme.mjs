@@ -2638,6 +2638,238 @@ async function sb3Butce() {
     `Parça 3 tek (${tek.parcalar}): en çok ${tek.c} çağrı, ${tek.t.toLocaleString('tr-TR')} üçgen; Parça 2+3 (${iki.parcalar}): ${iki.c} çağrı, ${iki.t.toLocaleString('tr-TR')} üçgen; arenadan dönüş (Parça 2 kurulurken): ${don.c} çağrı, ${don.t.toLocaleString('tr-TR')} üçgen (gölge dahil; FPS iPhone'da ölçülmedi)`);
 }
 
+// ---------------------------------------------------------------- 68–76. Malgun'un boz katırı (Kart 21)
+const KATIR = { uyari: 1.4, hasar: 25, yana: 1.3, pencere: 2.0, can: 90, cizgi: [3, 6.5], malgunPay: 4.5, yuruDogal: 3.25, kosDogal: 27.7, kayma: 0.3 };
+const katirIfade = 'window.bolum.katir';
+
+async function katirDenemeAlani() {
+  // (a) Deneme alanındaki Malgun'da katır yok (Kart 21: yalnız Sarı-Bel arenası).
+  const r = await ev(() => ({ var: !!window.oyun.malgun, katir: window.oyun.malgun ? window.oyun.malgun.katir : 'yok', hedef: window.oyun.savas.hedefler.some((h) => h.ad === 'Katır') }));
+  yaz(68, 'Katır: deneme alanındaki Malgun\'da katır yok (a)', r.var && r.katir === null && !r.hedef, `deneme alanı Malgun ${r.var ? 'var' : 'yok'}, katır ${r.katir === null ? 'yok' : 'VAR'}, hedef listesinde katır ${r.hedef ? 'VAR' : 'yok'}`);
+}
+
+/** Sarı-Bel arenası, Malgun aşama 2'de (korumalar ölü), oyuncu arenada. can: Malgun'un canı. */
+async function katirHazir(can = 190, oyuncuZ = -63.5) {
+  await sb3Hazir();
+  await konum(170, -58, Math.PI); await sn(0.3);
+  await ev(() => { for (const y of window.bolum.korumalar) y.vurul({ x: 0, y: 1 }, 1, 9999, 0); });
+  const a2 = await bekle(`window.bolum.malgun.asama >= 2 && window.bolum.malgun.durum !== 'gecis'`, null, 8);
+  await ev((c) => { const m = window.bolum.malgun; m.can = c; m.asamaBasiCan = c; window.__d.koru = true; }, can);
+  await konum(166, oyuncuZ, 0); await sn(0.2);
+  return a2;
+}
+/** Malgun'u çağırmaya hazırla (iki yaya saldırı sayılmış, aralık dolmuş) ve katırın uyarısına dek bekle. */
+async function katirCagir() {
+  await ev(() => { const m = window.bolum.malgun; m.yayaSayac = 2; m.sonCagri = -Infinity; if (m.durum !== 'bekle') m.durumaGec('bekle'); });
+  return bekle(`${katirIfade}.durum === 'uyari'`, null, 6);
+}
+
+async function katirCagri() {
+  // (a) Katır yalnız Aşama 2'nin ikinci yarısında çağrılır (iki yaya saldırıdan sonra, kendiliğinden); %66 üstünde ve
+  // Aşama 3'te çağrılmaz; Aşama 3'e geçişte ürker ve çöker (arenada kalır).
+  await katirHazir(250);
+  await sn(14); // %66 üstü: Malgun saldırır ama çağırmaz
+  const ust = await ev(() => ({ d: window.bolum.katir.durum, c: window.bolum.malgun.cagriSayisi }));
+  await ev(() => { const m = window.bolum.malgun; m.can = 190; m.asamaBasiCan = 190; });
+  const t0 = await ev(() => performance.now());
+  const geldi = await bekle(`window.bolum.malgun.cagriSayisi >= 1`, null, 25);
+  const r1 = await ev((t0) => ({ sure: (performance.now() - t0) / 1000, d: window.bolum.katir.durum, gorunur: window.bolum.katir.grup.visible }), t0);
+  // Aşama 3: can eşiğe çekilir, geçiş göz vuruşuyla (kısayol: vurul açıkken).
+  await bekle(`['bekle','donus'].includes(${katirIfade}.durum)`, null, 12);
+  await ev(() => { const m = window.bolum.malgun; m.can = 101; m.durumaGec('gozAcik'); m.vurul({ x: 0, y: 1 }, 1, 10); });
+  const a3 = await bekle('window.bolum.malgun.asama >= 3', null, 4);
+  await sn(1);
+  const r3 = await ev(() => { const k = window.bolum.katir, h = window.bolum.harita; return { d: k.durum, canli: k.canli, ic: h.arenada(k.konum.x, k.konum.z), c: window.bolum.malgun.cagriSayisi }; });
+  await ev(() => { const m = window.bolum.malgun; m.yayaSayac = 9; m.sonCagri = -Infinity; });
+  await sn(15);
+  const c3 = await ev(() => window.bolum.malgun.cagriSayisi);
+  const ok = ust.c === 0 && ust.d === 'yok' && geldi && r1.gorunur && a3 && !r3.canli && r3.d === 'yerde' && r3.ic && c3 === r3.c;
+  yaz(69, 'Katır: yalnız Sarı-Bel Aşama 2\'nin ikinci yarısında çağrılır; %66 üstünde ve Aşama 3\'te yok (a)', ok,
+    `%66 üstünde 14 sn: çağrı ${ust.c}, katır ${ust.d}; %66 altında ilk çağrı ${geldi ? r1.sure.toFixed(1) + ' sn' : 'gelmedi'} (iki yaya saldırıdan sonra); aşama 3 ${a3 ? 'geldi' : 'gelmedi'}: katır ${r3.d}, arenada ${r3.ic}; aşama 3'te 15 sn ek çağrı ${c3 - r3.c}`);
+}
+
+async function katirUyari() {
+  // (b) Uyarı 1,4 sn, kırmızı şerit (uyarı 3,0 m, hasar alanı 2,4 m, ≥30 px kalın); şeritte kalan 25 hasar alır,
+  // ≥1,3 m yana çıkan almaz; dokunmatikle Kaçın'a basan (tap) kurtulur.
+  await katirHazir(190);
+  await ev(() => { window.__d.koru = false; window.oyun.savunma.can = 100; window.oyun.savunma.canHedef = 100; });
+  if (!(await katirCagir())) { yaz(70, 'Katır: uyarı ve şerit (b)', false, 'katır uyarısı gelmedi'); return; }
+  const t0 = await ev(() => performance.now());
+  // Şerit kalınlığı ekranda (874×402): çizginin ortasında şeridin iki kenarı.
+  await sn(0.7);
+  const px = await ev(() => {
+    const k = window.bolum.katir, c = window.oyun.kamera, V = k.konum.clone();
+    const orta = (k.yon > 0 ? 1 : -1);
+    const x = window.oyun.govde.position.x; void orta; // oyuncunun hizasında (şerit oyuncunun önünden geçer)
+    const a = V.clone().set(x, k.konum.y + 0.05, k.cizgiZ - 1.2).project(c), b = V.clone().set(x, k.konum.y + 0.05, k.cizgiZ + 1.2).project(c);
+    const ua = V.clone().set(x, k.konum.y + 0.05, k.cizgiZ - 1.5).project(c), ub = V.clone().set(x, k.konum.y + 0.05, k.cizgiZ + 1.5).project(c);
+    return { hasar: Math.abs(a.y - b.y) * 201, uyari: Math.abs(ua.y - ub.y) * 201, serit: k.serit.visible };
+  });
+  const hucum = await bekle(`${katirIfade}.durum === 'hucum'`, null, 2);
+  const sure = await ev((t0) => (performance.now() - t0) / 1000, t0);
+  // Uyarı sonunda yön kilitli: oyuncu şeridin ortasına (önünde) konur → 25 hasar.
+  await ev(() => { const k = window.bolum.katir; window.oyun.konumKoy({ x: window.bolum.harita.ARENA.x + 2 * k.yon, z: k.cizgiZ, yon: 0 }); window.__can0 = window.oyun.savunma.can; });
+  await bekle(`${katirIfade}.durum === 'sendele'`, null, 4);
+  const r1 = await ev(() => ({ s: window.bolum.katir.sonSonuc, d: window.__can0 - window.oyun.savunma.can }));
+  // İkinci hücum: oyuncu şerit ortasından 1,4 m yanda.
+  await bekle(`${katirIfade}.durum === 'bekle'`, null, 10);
+  await ev(() => { window.oyun.savunma.can = 100; window.oyun.savunma.canHedef = 100; window.bolum.malgun.sonCagri = -Infinity; });
+  await katirCagir();
+  await bekle(`${katirIfade}.durum === 'hucum'`, null, 2);
+  await ev(() => { const k = window.bolum.katir; window.oyun.konumKoy({ x: window.bolum.harita.ARENA.x, z: k.cizgiZ + 1.4, yon: 0 }); window.__can0 = window.oyun.savunma.can; });
+  await bekle(`${katirIfade}.durum === 'sendele'`, null, 4);
+  const r2 = await ev(() => ({ s: window.bolum.katir.sonSonuc, d: window.__can0 - window.oyun.savunma.can }));
+  // Üçüncü: şeridin ortasında, katır yaklaşınca Kaçın'a dokunulur (yana yuvarlanma / dokunulmazlık).
+  await bekle(`${katirIfade}.durum === 'bekle'`, null, 10);
+  await ev(() => { window.oyun.savunma.can = 100; window.oyun.savunma.canHedef = 100; window.bolum.malgun.sonCagri = -Infinity; });
+  await katirCagir();
+  await bekle(`${katirIfade}.durum === 'hucum'`, null, 2);
+  await ev(() => { const k = window.bolum.katir; window.oyun.konumKoy({ x: window.bolum.harita.ARENA.x + 2 * k.yon, z: k.cizgiZ, yon: 0 }); window.__can0 = window.oyun.savunma.can; });
+  await bekle(`Math.abs(window.oyun.govde.position.x - ${katirIfade}.konum.x) < 5.5`, null, 2);
+  await dokun('.tus-kacin');
+  await bekle(`${katirIfade}.durum === 'sendele'`, null, 4);
+  const r3 = await ev(() => ({ s: window.bolum.katir.sonSonuc, d: window.__can0 - window.oyun.savunma.can }));
+  await ev(() => { window.__d.koru = true; window.oyun.savunma.yenile(); });
+  const ok = hucum && Math.abs(sure - KATIR.uyari) <= DT + 1e-6 && px.serit && px.hasar >= 30 && r1.s === 'darbe aldın' && r1.d === KATIR.hasar && r2.s === null && r2.d === 0 && r3.d === 0;
+  yaz(70, 'Katır: uyarı 1,4 sn ve kırmızı şerit; şeritte kalan 25 hasar alır, yana çıkan ve Kaçın\'a dokunan almaz (b)', ok,
+    `uyarı ${sure.toFixed(2)} sn; şerit ekranda hasar alanı ${px.hasar.toFixed(0)} px, uyarı ${px.uyari.toFixed(0)} px; şeritte: ${r1.s} (${r1.d}); 1,4 m yanda: ${r2.s ?? 'kurtuldu'} (${r2.d}); Kaçın (tap, yana adım): ${r3.s ?? 'kurtuldu'} (${r3.d})`);
+}
+
+async function katirPencere() {
+  // (c) Koşu sonunda 2 sn sendeleme (vurma penceresi): katıra vurulur (tap), Malgun bu sürede saldırı başlatmaz.
+  await katirHazir(190);
+  await katirCagir();
+  await bekle(`${katirIfade}.durum === 'sendele'`, null, 6);
+  await ev(() => {
+    const k = window.bolum.katir, m = window.bolum.malgun;
+    window.__pen = { malgun: new Set(), t: 0 };
+    const f = () => { if (k.durum === 'sendele') { window.__pen.malgun.add(m.durum); window.__pen.t = k.t; requestAnimationFrame(f); } };
+    requestAnimationFrame(f);
+    window.oyun.konumKoy({ x: k.konum.x - 2.2 * k.yon, z: k.konum.z + 1.5, yon: 0 });
+    window.oyun.savas.hedef = k; window.oyun.savas.dokunarakSecildi = true; window.__kcan = k.can;
+  });
+  for (let j = 0; j < 3; j++) { await dokun('.tus-vurus'); await sn(0.45); }
+  await bekle(`${katirIfade}.durum !== 'sendele'`, null, 3);
+  const r = await ev(() => ({ sure: window.__pen.t, malgun: [...window.__pen.malgun], hasar: window.__kcan - window.bolum.katir.can }));
+  const saldiri = r.malgun.filter((d) => ['uyari', 'saldir', 'cagir', 'hucumUyari', 'hucum'].includes(d));
+  const ok = Math.abs(r.sure + DT - KATIR.pencere) <= 2 * DT && saldiri.length === 0 && r.hasar > 0;
+  yaz(71, 'Katır: koşu sonrası 2 sn vurma penceresi; vurulur (tap), Malgun bu sürede saldırı başlatmaz (c)', ok,
+    `pencere ${(r.sure + DT).toFixed(2)} sn; katıra ${r.hasar.toFixed(0)} hasar; Malgun durumları ${r.malgun.join(', ')}`);
+}
+
+async function katirOlum() {
+  // (d) Katır 90 canla yere serilir (yan yatar, yerde kalır, arenadan çıkmaz); kalan hücumlar gelmez.
+  await katirHazir(190);
+  await katirCagir();
+  await bekle(`${katirIfade}.durum === 'sendele'`, null, 6);
+  const can0 = await ev(() => window.bolum.katir.can);
+  let vurus = 0;
+  for (let i = 0; i < 40 && (await ev(() => window.bolum.katir.canli)); i++) {
+    await ev(() => { const k = window.bolum.katir; window.oyun.konumKoy({ x: k.konum.x + (k.durum === 'donus' ? 2.6 : -2.6) * k.yon, z: k.konum.z + 1.5, yon: 0 }); window.oyun.savas.hedef = k; window.oyun.savas.dokunarakSecildi = true; });
+    await dokun('.tus-vurus'); await sn(0.45); vurus++;
+  }
+  await sn(1.5);
+  const r = await ev(() => { const k = window.bolum.katir, h = window.bolum.harita; return { d: k.durum, canli: k.canli, ic: h.arenada(k.konum.x, k.konum.z), gorunur: k.grup.visible, yatis: k.yatis, c: window.bolum.malgun.cagriSayisi }; });
+  await ev(() => { const m = window.bolum.malgun; m.yayaSayac = 9; m.sonCagri = -Infinity; });
+  await sn(15);
+  const c2 = await ev(() => window.bolum.malgun.cagriSayisi);
+  const ok = can0 === KATIR.can && r.d === 'yerde' && !r.canli && r.ic && r.gorunur && r.yatis === 1 && c2 === r.c;
+  yaz(72, 'Katır: 90 canla yere serilir (yan yatar, yerde kalır, arenada); kalan hücumlar gelmez (d)', ok,
+    `can ${can0}, ${vurus} dokunuşla ${r.d}; yatış ${r.yatis}, görünür ${r.gorunur}, arenada ${r.ic}; sonra 15 sn ek çağrı ${c2 - r.c}`);
+}
+
+async function katirCizgi() {
+  // (e) Çizgi oyuncunun hizasında, duvardan 3–6,5 m; Malgun şeritle çakışmaz (çizgi ortasından ≥4,5 m: şeritten ≥3 m).
+  const sonuc = [];
+  let ok = true;
+  for (const [oz, aciklama] of [[-65.5, 'duvardan 3,0'], [-63.5, '5,0'], [-60, '8,5']]) {
+    await katirHazir(190, oz);
+    await ev(() => { window.__mz = Infinity; window.__mx = Infinity; const k = window.bolum.katir, m = window.bolum.malgun, o = window.oyun; const f = () => { if (k.durum === 'hucum' || k.durum === 'yavasla') { window.__mz = Math.min(window.__mz, Math.abs(m.konum.z - k.cizgiZ)); window.__mx = Math.min(window.__mx, Math.abs(m.konum.x - o.govde.position.x)); } requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await katirCagir();
+    await bekle(`${katirIfade}.durum === 'hucum'`, null, 3);
+    const r = await ev(() => { const k = window.bolum.katir, h = window.bolum.harita; return { d: k.cizgiD, oyuncu: window.oyun.govde.position.z - h.ARENA.z, malgun: window.bolum.malgun.konum.z - h.ARENA.z }; });
+    await bekle(`${katirIfade}.durum === 'sendele'`, null, 4);
+    const [mz, mx] = await ev(() => [window.__mz, window.__mx]);
+    const bekl = Math.min(Math.max(Math.min(r.oyuncu, r.malgun - KATIR.malgunPay), KATIR.cizgi[0]), KATIR.cizgi[1]);
+    const iyi = r.d >= KATIR.cizgi[0] - 1e-6 && r.d <= KATIR.cizgi[1] + 1e-6 && Math.abs(r.d - bekl) < 0.3 && mz >= KATIR.malgunPay - 0.05;
+    ok &&= iyi;
+    sonuc.push(`oyuncu ${r.oyuncu.toFixed(1)} m → çizgi ${r.d.toFixed(2)} m, Malgun çizgiden en az ${mz.toFixed(2)} m, oyuncudan yana ${mx.toFixed(1)} m${iyi ? '' : ' ✗'}`);
+  }
+  yaz(73, 'Katır: hücum çizgisi oyuncunun hizasında, duvardan 3–6,5 m; Malgun şeritle çakışmaz (e)', ok, sonuc.join('; '));
+}
+
+async function katirE3() {
+  // (f) Katır hücumu sürerken ekranda ≤6, saldıran ≤2 (Malgun + katır).
+  await katirHazir(190);
+  await ev(() => {
+    const d = window.__d; d.enCokEkranda = 0;
+    window.__k3 = { s: 0, e: 0 };
+    const k = window.bolum.katir, m = window.bolum.malgun, o = window.oyun;
+    const f = () => {
+      const s = (['uyari', 'saldir', 'hucumUyari', 'hucum'].includes(m.durum) ? 1 : 0) + (k.saldiriyor ? 1 : 0) + window.bolum.korumalar.filter((y) => y.canli && ['uyari', 'savur', 'atil', 'saldir'].includes(y.durum)).length;
+      window.__k3.s = Math.max(window.__k3.s, s);
+      const v = o.kamera.position.clone();
+      const e = [m, k, ...window.bolum.korumalar].filter((y) => y.canli && y.grup.visible && (v.copy(y.konum).setY(y.konum.y + 1).project(o.kamera), v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1)).length;
+      window.__k3.e = Math.max(window.__k3.e, e + (d.enCokEkranda ?? 0) * 0);
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  for (let i = 0; i < 2; i++) { await ev(() => { window.bolum.malgun.sonCagri = -Infinity; }); await katirCagir(); await bekle(`${katirIfade}.durum === 'bekle'`, null, 12); }
+  await sn(4);
+  const r = await ev(() => ({ ...window.__k3, genel: window.__d.enCokEkranda }));
+  const ok = r.s <= 2 && r.e <= 6 && r.genel <= 6;
+  yaz(74, 'Katır: hücum sürerken ekranda ≤6, saldıran ≤2 (f)', ok, `saldıran en çok ${r.s} (Malgun + katır), arena düşmanı ekranda en çok ${r.e}, genel sayaç ${r.genel}`);
+}
+
+async function katirKayma() {
+  // (g) Ayak kayması: koşu ve yürüyüşte klip hızı × oynatma ≈ gerçek hız (±%30, rig-animasyon); oynatma sınır içinde.
+  await katirHazir(190);
+  await ev(() => {
+    window.__ky = { kos: [], yuru: [] };
+    const k = window.bolum.katir;
+    const f = () => {
+      const kr = k.model.k;
+      if (kr) {
+        const e = kr.eylem;
+        if (k.durum === 'hucum') window.__ky.kos.push([k.hiz, e.get('kos').timeScale, kr.agirlik.get('kos') ?? 0]);
+        if (k.durum === 'donus' || k.durum === 'gelis') window.__ky.yuru.push([k.hiz, e.get('yuru').timeScale, kr.agirlik.get('yuru') ?? 0, e.get('kos').timeScale]);
+      }
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  await katirCagir();
+  await bekle(`${katirIfade}.durum === 'bekle'`, null, 12);
+  const r = await ev(() => window.__ky);
+  const kos = r.kos.filter((x) => x[0] > 1 && x[2] > 0.5).map(([h, ts]) => Math.abs(ts * KATIR.kosDogal - h) / h);
+  // Yürüyüş/geliş: yürü klibi baskınken (ağırlık > 0,9; geçiş kareleri hariç) klip hızı.
+  const yuru = r.yuru.filter((x) => x[0] > 1 && x[2] > 0.9).map(([h, ts]) => Math.abs(ts * KATIR.yuruDogal - h) / h);
+  const enKos = kos.length ? Math.max(...kos) : 1, enYuru = yuru.length ? Math.max(...yuru) : 1;
+  const ok = kos.length > 10 && yuru.length > 10 && enKos <= KATIR.kayma && enYuru <= KATIR.kayma;
+  yaz(75, 'Katır: ayak kayması (koşu ve yürüyüş klip hızı) eşik içinde (±%30) (g)', ok,
+    `koşu ${kos.length} kare, en büyük sapma %${(enKos * 100).toFixed(0)} (oynatma ${r.kos[0]?.[1]?.toFixed(2)}); yürüyüş/geliş ${yuru.length} kare, en büyük sapma %${(enYuru * 100).toFixed(0)}`);
+}
+
+async function katirButce() {
+  // (h) Bütçe: arenada katır hücumu sürerken (Parça 3 + katır) ve Parça 2+3 birlikte katır görünürken; her kare çizilir.
+  await katirHazir(190);
+  await ev(() => { window.__ciz = true; const d = window.__d; d.enCokCagri = 0; d.enCokUcgen = 0; });
+  await katirCagir();
+  await bekle(`${katirIfade}.durum === 'sendele'`, null, 4);
+  const arena = await ev(() => { window.__ciz = false; return { c: window.__d.enCokCagri, t: window.__d.enCokUcgen, p: window.bolum.parcalar.satir() }; });
+  // Parça 2+3: K3 önünden arenaya bakarken katır görünür (uyarıda).
+  await ev(() => { const k = window.bolum.katir; k.grup.visible = true; });
+  await ev(() => { window.__ciz = true; const d = window.__d; d.enCokCagri = 0; d.enCokUcgen = 0; });
+  // Madde 67'nin Parça 2+3 noktaları (dört yön) + arenaya bakan noktalar.
+  for (const [x, z] of SB3.butce23) for (const yon of [Math.PI, Math.PI / 2, -Math.PI / 2, 0]) { await konum(x, z, yon); await sn(0.3); }
+  for (const [x, z, yon] of [[166, -48.5, Math.PI], [170, -51.5, Math.PI], [163, -46, Math.PI * 0.85]]) { await konum(x, z, yon); await sn(0.4); }
+  const iki = await ev(() => { window.__ciz = false; return { c: window.__d.enCokCagri, t: window.__d.enCokUcgen, p: window.bolum.parcalar.satir() }; });
+  const ok = [arena, iki].every((r) => r.c <= BUTCE.cagri && r.t <= BUTCE.ucgen);
+  yaz(76, `Katır: bütçe arenada (hücum sürerken) ve Parça 2+3 ile (çizim ≤ ${BUTCE.cagri}, üçgen ≤ ${BUTCE.ucgen.toLocaleString('tr-TR')}) (h)`, ok,
+    `arena (${arena.p}) + katır: ${arena.c} çağrı, ${arena.t.toLocaleString('tr-TR')} üçgen; Parça ${iki.p} + katır: ${iki.c} çağrı, ${iki.t.toLocaleString('tr-TR')} üçgen (gölge dahil; FPS iPhone'da ölçülmedi)`);
+}
+
 // ---------------------------------------------------------------- ana akış
 let sunucu, tarayici;
 try {
@@ -2692,13 +2924,13 @@ try {
   p.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
   p.on('pageerror', (e) => hatalar.push(String(e)));
   if (await acilis()) {
-    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi], [27, 'Tüfekçinin dibine girme', tufekciDibe], [28, 'Gözcü gizlenme penceresi', gozcuPencere], [29, 'En çok 2 saldıran', ikiSaldiran], [30, 'Yağmacı gizlenme', yagmaciGizlenme], [31, 'Kurt rüzgârı', kurtRuzgar], [32, 'Son görülen yer', sonGorulenYer], [33, 'İşaret sınırı', isaretSiniri], [34, 'Tüfekçi dipçiği', tufekciDipcik], [35, 'Kıvılcım', efektKivilcim], [36, 'Toz', efektToz], [37, 'Namlu dumanı', efektNamlu], [38, 'Parçacık bütçesi', efektButce], [39, 'Efekt havuzu', efektHavuz], [40, 'Malgun çift yere vurma tozu', efektMalgunIkinci]]) {
+    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi], [27, 'Tüfekçinin dibine girme', tufekciDibe], [28, 'Gözcü gizlenme penceresi', gozcuPencere], [29, 'En çok 2 saldıran', ikiSaldiran], [30, 'Yağmacı gizlenme', yagmaciGizlenme], [31, 'Kurt rüzgârı', kurtRuzgar], [32, 'Son görülen yer', sonGorulenYer], [33, 'İşaret sınırı', isaretSiniri], [34, 'Tüfekçi dipçiği', tufekciDipcik], [35, 'Kıvılcım', efektKivilcim], [36, 'Toz', efektToz], [37, 'Namlu dumanı', efektNamlu], [38, 'Parçacık bütçesi', efektButce], [39, 'Efekt havuzu', efektHavuz], [40, 'Malgun çift yere vurma tozu', efektMalgunIkinci], [68, 'Deneme alanında katır yok', katirDenemeAlani]]) {
       if (SADECE && no && !SADECE.includes(no)) continue;
       try { await f(); } catch (e) { yaz(no, ad, false, `deneme çöktü: ${String(e.message ?? e).split('\n')[0]}`); }
     }
     if (hatalar.length) yaz(2, 'Açılış: deneme boyunca konsol hatası', false, hatalar.slice(0, 3).join(' | '));
     // Kart 17: Sarı-Bel (deneme alanından sonra, panelden dokunarak geçilir).
-    const sbMaddeler = [[42, 'Sarı-Bel yürüyüş', sbYuruyus], [43, 'Sarı-Bel kovalama', sbKovalama], [44, 'Sarı-Bel E.3', sbE3], [47, 'Sarı-Bel koşu', sbKosu], [48, 'Sarı-Bel K2 doğuş', sbK2Dogus], [45, 'Sarı-Bel bütçe', sbButce], [46, 'Sarı-Bel gizli yer ve parça', sbGizliParca], [49, 'Sarı-Bel Parça 2 yükleme', sb2Parca], [51, 'Parça 2 yürüyüş', sb2Yuruyus], [52, 'Parça 2 yolda kalma', sb2YoldaKalir], [53, 'Balbal düzlüğü', sb2Balbal], [54, 'Parça 2 E.3', sb2E3], [55, 'Dere kokusu', sb2Koku], [56, 'Gİ3', sb2Gi3], [57, 'Ateş kesme', sb2Ates], [58, 'Parça 2 bütçe', sb2Butce], [59, 'Parça 3 yükleme', sb3Parca], [60, 'Parça 3 yürüyüş', sb3Yuruyus], [61, 'Kemik boğazı', sb3Bogaz], [62, 'Malgun arenası', sb3Malgun], [63, 'Patronda ölüm', sb3Olum], [65, 'Katır çizgisi', sb3Katir], [66, '4c ışığı', sb3Isik], [67, 'Parça 3 bütçe', sb3Butce], [64, 'Sarı-Bel sonu (sayfayı yeniden açar)', sb3Son], [50, 'Ara sahne (sayfayı yeniden açar)', sb2AraSahne]];
+    const sbMaddeler = [[42, 'Sarı-Bel yürüyüş', sbYuruyus], [43, 'Sarı-Bel kovalama', sbKovalama], [44, 'Sarı-Bel E.3', sbE3], [47, 'Sarı-Bel koşu', sbKosu], [48, 'Sarı-Bel K2 doğuş', sbK2Dogus], [45, 'Sarı-Bel bütçe', sbButce], [46, 'Sarı-Bel gizli yer ve parça', sbGizliParca], [49, 'Sarı-Bel Parça 2 yükleme', sb2Parca], [51, 'Parça 2 yürüyüş', sb2Yuruyus], [52, 'Parça 2 yolda kalma', sb2YoldaKalir], [53, 'Balbal düzlüğü', sb2Balbal], [54, 'Parça 2 E.3', sb2E3], [55, 'Dere kokusu', sb2Koku], [56, 'Gİ3', sb2Gi3], [57, 'Ateş kesme', sb2Ates], [58, 'Parça 2 bütçe', sb2Butce], [59, 'Parça 3 yükleme', sb3Parca], [60, 'Parça 3 yürüyüş', sb3Yuruyus], [61, 'Kemik boğazı', sb3Bogaz], [62, 'Malgun arenası', sb3Malgun], [63, 'Patronda ölüm', sb3Olum], [65, 'Katır çizgisi', sb3Katir], [66, '4c ışığı', sb3Isik], [67, 'Parça 3 bütçe', sb3Butce], [69, 'Katır çağrısı', katirCagri], [70, 'Katır uyarısı', katirUyari], [71, 'Katır vurma penceresi', katirPencere], [72, 'Katırın yıkılışı', katirOlum], [73, 'Katır çizgisi', katirCizgi], [74, 'Katır E.3', katirE3], [75, 'Katır ayak kayması', katirKayma], [76, 'Katır bütçesi', katirButce], [64, 'Sarı-Bel sonu (sayfayı yeniden açar)', sb3Son], [50, 'Ara sahne (sayfayı yeniden açar)', sb2AraSahne]];
     if (!SADECE || SADECE.some((n) => n >= 41)) {
       const hata0 = hatalar.length;
       let acik = false;
@@ -2710,7 +2942,7 @@ try {
       }
       if (hatalar.length > hata0) yaz(41, 'Sarı-Bel: deneme boyunca konsol hatası', false, hatalar.slice(hata0, hata0 + 3).join(' | '));
     }
-  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]) yaz(no, 'denenemedi (açılış düştü)', false);
+  } else for (const no of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 68]) yaz(no, 'denenemedi (açılış düştü)', false);
 } catch (e) {
   yaz(0, 'Deneme seti kurulamadı', false, String(e.message ?? e));
 } finally {

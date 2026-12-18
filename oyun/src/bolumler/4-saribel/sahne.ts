@@ -651,8 +651,9 @@ function kemikBogazi(eb: THREE.Object3D, engeller: THREE.Object3D[]): void {
   engeller.push(levha);
 }
 
-/** Kart 19 (sinematograf): arena kaya duvarının rengi. */
-export const DUVAR_RENK = 0x7a7080;
+/** Kart 19 (sinematograf): arena kaya duvarının rengi. Kart 21 (sinematograf): koyulaştı (#7a7080 → #5e5666): kül gri
+ * katır ve Malgun silueti duvardan ayrılsın (Kart 19 küçüğü). */
+export const DUVAR_RENK = 0x5e5666;
 /**
  * Kart 19: ⑦ arena: kuzeyde yüksek kırık kaya duvarı (≥6 m; 32 × 9 m görünür, köşeleri gürültüyle kırık) ve yan/güney
  * kenarda alçak taşlar (≤1 m; güneyde 4 m kapı boşluğu). Duvar kamera engelidir; taşlar değil (kamerayı örtmez).

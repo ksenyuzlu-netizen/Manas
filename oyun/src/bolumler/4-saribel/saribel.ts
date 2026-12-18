@@ -10,6 +10,7 @@ import { Kalkanli } from '../../kalkanli';
 import { Uzakci } from '../../uzakci';
 import { Gozcu } from '../../gozcu';
 import { Malgun } from '../../malgun';
+import { Katir } from '../../katir';
 import {
   ARENA, ARENA_BOLGE, ARENA_KAPI, DUSMANSIZ, KATIR_CIZGISI, KEMIK_BOGAZI, arenada, dusmansiz,
   BAKIS, BALBALLAR, BOLGE2, DERE, DKD, GIZLI_YERLER, KAYIT_NOKTALARI, KEMIK_GIRISI, KORUNAK, SIRT, TUFEKCI_KAYASI, YOL,
@@ -88,6 +89,8 @@ export class SaribelBolumu implements Bolum {
   yerYazisi: (metin: string) => void = () => {};
   /** Kart 19: Malgun ve korumaları (Parça 3 ilk kurulunca bir kez). */
   malgun: Malgun | null = null;
+  /** Kart 21: Malgun'un boz katırı (yalnız bu arenada; Aşama 2'nin ikinci yarısında çağrılır). */
+  katir: Katir | null = null;
   korumalar: { canli: boolean; konum: THREE.Vector3; grup: THREE.Group }[] = [];
   /** Kart 19: oyuncu arenadan uzak (Malgun donuk). */
   malgunDonuk = false;
@@ -201,6 +204,11 @@ export class SaribelBolumu implements Bolum {
     };
     m.sifirla(); // sınır ve yükseklikle yeniden yerine
     m.arenaDisi = () => this.malgunDonuk;
+    // Kart 21: katır (Malgun günceller; deneme alanındaki Malgun'da katır yok).
+    const k = new Katir(sahne, ARENA, o.savas, o.savunma, kamera);
+    m.katir = k;
+    o.katir = k;
+    this.katir = k;
     m.bitince = () => this.bitti();
     o.malgun = m;
     this.malgun = m;
