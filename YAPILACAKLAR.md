@@ -3,7 +3,7 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Sırada: **katırla hücum kartı** (katır modeli + kredi, kullanıcı onayıyla), destan parçası metinleri (Gİ1–3; kültür + kullanıcı onayı), cila kartı. Sarı-Bel bloklarla baştan sona oynanır (#106–#108).
+- **Kart 20 iş sayfasında (2026-12-18):** Malgun'un bineği hazırlığı (kullanıcı seçimi: sıradaki iş katırla hücum). Hayvan kimliği kaynaktan, hücum tasarımı, üretim yolu ve kredi hesabı; üretim yok. Sonra kullanıcıya hayvan ve kredi sorulur, üretim ayrı kartta. Sonra: destan parçası metinleri (Gİ1–3), cila kartı. Sarı-Bel bloklarla baştan sona oynanır (#106–#108).
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
 1. Aşama 9.3–9.4: Sarı-Bel'i bloklarla kurup oynamak (plan #104), kod klasörü `oyun/src/bolumler/4-saribel/` (#88). Navmesh gerekmez (yol düğümleri).
