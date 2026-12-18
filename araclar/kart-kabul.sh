@@ -94,4 +94,4 @@ case "$CI" in
 esac
 
 if (( ${#NEDEN[@]} == 0 )); then echo "KABUL"; exit 0; fi
-printf 'RET: %s' "${NEDEN[0]}"; printf '; %s' "${NEDEN[@]:1}"; echo; exit 1
+printf 'RET: %s' "${NEDEN[0]}"; (( ${#NEDEN[@]} > 1 )) && printf '; %s' "${NEDEN[@]:1}"; echo; exit 1
