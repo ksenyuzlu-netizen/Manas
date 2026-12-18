@@ -5,6 +5,16 @@ import { BOLUM_ADLARI, bolumeGec, type BolumKimlik } from './bolumler/bolum';
 // Sınırlar 5.4 stil kurallarında (Karar #41).
 const SINIR = { cagri: 1000, ucgen: 750_000 }; // Karar #41: iPhone 16 Pro ölçümünün yarısı
 const GRAFIK_SN = 60;
+/** Kart 22: telefonda denenecek keskinlik (piksel oranı tavanı) seçenekleri; ilki bugünkü varsayılan. */
+const KESKINLIKLER = [2, 1.5, 1] as const;
+
+/** Kart 22: her saniyenin kaydı (bütün oturum; rapor özetler). */
+interface SaniyeKaydi { fps: number; enKotuMs: number; bolum: string; parca: string; kayit: string }
+/** Bir saniyede oyuncunun yeri (main.ts bağlar). */
+export interface YerBilgisi { bolum: string; parca: string; kayit: string }
+
+const sure = (sn: number) => `${Math.floor(sn / 60)}:${String(Math.floor(sn % 60)).padStart(2, '0')}`;
+const sayi = (n: number, k = 0) => n.toLocaleString('tr-TR', { minimumFractionDigits: k, maximumFractionDigits: k });
 
 type Durum = 'iyi' | 'sınırda' | 'aşıldı';
 function durum(deger: number, sinir: number): Durum {
@@ -40,7 +50,11 @@ export class Gosterge {
 
   private dokunusMs: number[] = []; // dokunuş → karenin çizilmesi
   private saniyelik: number[] = []; // her saniyenin FPS'i (ısınma tahmini)
+  private kayitlar: SaniyeKaydi[] = []; // Kart 22: bütün oturumun saniyeleri (yer bilgisiyle)
   private baslangic = performance.now();
+  private ilkKareMs: number | null = null; // sayfa açılışından ilk çizilen kareye
+  private keskinlik: number = KESKINLIKLER[0];
+  private golge = true;
 
   private yuk = new THREE.Group();
   private ayriSayisi = 0;
@@ -63,10 +77,16 @@ export class Gosterge {
   yeniOyun: () => void = () => {};
   /** Başka adımların panele eklediği satırlar (rapora da girer). */
   ekSatirlar: () => string[] = () => [];
+  /** Kart 22: her saniye oyuncunun bölümü, parçası ve son kayıt noktası (main.ts bağlar). */
+  yerBilgisi: () => YerBilgisi = () => ({ bolum: '-', parca: '-', kayit: '-' });
+  /** Kart 22: açılış satırı (model yükleme süresi; main.ts bağlar). */
+  acilisBilgisi: () => string = () => 'modeller: ölçülmedi';
+  /** Kart 22: gölge düğmesi (main.ts güneşin gölgesini açar/kapar). */
+  golgeUygula: (acik: boolean) => void = () => {};
 
   constructor(
     private renderer: THREE.WebGLRenderer,
-    scene: THREE.Scene,
+    private scene: THREE.Scene,
     private surum: string,
   ) {
     renderer.info.autoReset = false; // gölge geçişleri dahil karenin toplamı
@@ -87,6 +107,8 @@ export class Gosterge {
         <input id="ayri" type="range" min="0" max="2000" step="50" value="0"></label>
       <label>Ağır model üçgeni: <b id="agirD">0</b>
         <input id="agir" type="range" min="0" max="2000000" step="50000" value="0"></label>
+      <div class="dugmeler" id="keskinlik">${KESKINLIKLER.map((k) => `<button data-keskinlik="${k}">Keskinlik ${sayi(k, k % 1 ? 1 : 0)}</button>`).join('')}</div>
+      <div class="dugmeler"><button id="golge">Gölge: açık</button></div>
       <div class="dugmeler"><button id="otomatik">Otomatik test</button></div>
       <div class="dugmeler"><button id="kopyala">Raporu kopyala</button><button id="sifirla">Yükü sıfırla</button></div>
       <div class="dugmeler"><button id="yenioyun">Yeni oyun</button></div>
@@ -119,6 +141,12 @@ export class Gosterge {
       etiketle();
     });
     (this.panel.querySelector('#kopyala') as HTMLButtonElement).addEventListener('click', () => this.kopyala());
+    // Kart 22: keskinlik ve gölge deneme düğmeleri (varsayılan: keskinlik 2, gölge açık; seçim saklanmaz, rapora yazılır).
+    for (const d of this.panel.querySelectorAll<HTMLButtonElement>('#keskinlik button')) {
+      d.addEventListener('click', () => this.keskinlikKoy(Number(d.dataset.keskinlik)));
+    }
+    (this.panel.querySelector('#golge') as HTMLButtonElement).addEventListener('click', () => this.golgeKoy(!this.golge));
+    this.dugmeleriIsaretle();
     const yeniDugme = this.panel.querySelector('#yenioyun') as HTMLButtonElement;
     let onayBekliyor = false;
     yeniDugme.addEventListener('click', () => {
@@ -134,6 +162,34 @@ export class Gosterge {
     });
     // Panele dokunuş oyuna geçmesin.
     this.panel.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+
+  private keskinlikKoy(k: number): void {
+    this.keskinlik = k;
+    // setPixelRatio çizim alanını aynı CSS boyutuyla yeniden kurar.
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, k));
+    this.dugmeleriIsaretle();
+  }
+
+  private golgeKoy(acik: boolean): void {
+    this.golge = acik;
+    this.golgeUygula(acik);
+    this.dugmeleriIsaretle();
+  }
+
+  private dugmeleriIsaretle(): void {
+    for (const d of this.panel.querySelectorAll<HTMLButtonElement>('#keskinlik button')) {
+      const k = Number(d.dataset.keskinlik);
+      d.textContent = `Keskinlik ${sayi(k, k % 1 ? 1 : 0)}${k === this.keskinlik ? ' ✓' : ''}`;
+    }
+    (this.panel.querySelector('#golge') as HTMLButtonElement).textContent = `Gölge: ${this.golge ? 'açık' : 'kapalı'}`;
+  }
+
+  /** Kart 22: deneme ayarlarının satırı (panel ve rapor). */
+  denemeSatiri(): string {
+    const cizim = new THREE.Vector2();
+    this.renderer.getDrawingBufferSize(cizim);
+    return `Deneme ayarı: keskinlik ${sayi(this.keskinlik, this.keskinlik % 1 ? 1 : 0)} (piksel oranı ${sayi(this.renderer.getPixelRatio(), 2)}, çizim ${cizim.x}×${cizim.y}) · gölge ${this.golge ? 'açık' : 'kapalı'}${this.keskinlik === KESKINLIKLER[0] && this.golge ? ' (varsayılan)' : ''}`;
   }
 
   /** Panelin başına bölüm ekler (ör. ayar sürgüleri). */
@@ -184,6 +240,7 @@ export class Gosterge {
     }
 
     const simdi = performance.now();
+    this.ilkKareMs ??= simdi;
     const dt = simdi - this.sonKare;
     this.sonKare = simdi;
     this.enKotu = Math.max(this.enKotu, dt);
@@ -195,6 +252,7 @@ export class Gosterge {
       this.kareMs = gecen / this.kareSayisi;
       this.enKotuMs = this.enKotu;
       this.saniyelik.push(this.fps);
+      this.kayitlar.push({ fps: this.fps, enKotuMs: this.enKotu, ...this.yerBilgisi() });
       this.testAdim();
       this.kareSayisi = 0;
       this.enKotu = 0;
@@ -237,7 +295,8 @@ export class Gosterge {
       `Çizim çağrısı ${i.render.calls} / ${SINIR.cagri}: ${c}`,
       `Üçgen ${i.render.triangles.toLocaleString('tr-TR')} / ${SINIR.ucgen.toLocaleString('tr-TR')}: ${u}`,
       `Dokunuş → kare: ${this.dokunusMs.length ? `son ${this.dokunusMs[this.dokunusMs.length - 1].toFixed(0)} ms, ort ${(this.dokunusMs.reduce((a, b) => a + b, 0) / this.dokunusMs.length).toFixed(0)} ms (${this.dokunusMs.length} ölçüm; ekrana yansıma ~1 kare daha)` : 'bir tuşa bas'}`,
-      `Bellek: ${i.memory.geometries} model, ${i.memory.textures} doku · not: gölge, çağrı ve üçgeni yaklaşık ikiye katlar`,
+      `Bellek: ${i.memory.geometries} model, ${i.memory.textures} doku (~${sayi(this.dokuMb())} MB tahmini) · not: gölge, çağrı ve üçgeni yaklaşık ikiye katlar`,
+      this.denemeSatiri(),
       `Yük: ${this.ayriSayisi} ayrı nesne, ${this.agirUcgen.toLocaleString('tr-TR')} üçgenlik ağır model`,
       `Isınma: ${this.isinma()} · açık ${dk} dk`,
       `Kayıt: ${this.kayitSatiri()}`,
@@ -384,17 +443,94 @@ export class Gosterge {
     (this.panel.querySelector('#otomatik') as HTMLButtonElement).textContent = 'Otomatik test';
   }
 
+  /**
+   * Kart 22: doku belleği tahmini (MB). Sahnedeki malzemelerin, ortamın ve arka planın dokuları tekil sayılır:
+   * genişlik × yükseklik × piksel başına bayt (8 bit RGBA 4, yarım kayan 8, kayan 16), mipmap varsa ×4/3.
+   * Sıkıştırılmış doku yok (KTX2 kullanılmıyor). Sahneye henüz eklenmemiş modeller sayılmaz.
+   */
+  dokuMb(): number {
+    const dokular = new Set<THREE.Texture>();
+    const ekle = (d: unknown) => { if (d instanceof THREE.Texture) dokular.add(d); };
+    this.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      if (!m) return;
+      for (const mal of Array.isArray(m) ? m : [m]) for (const v of Object.values(mal)) ekle(v);
+    });
+    ekle(this.scene.environment);
+    ekle(this.scene.background);
+    let bayt = 0;
+    for (const d of dokular) {
+      const goruntu = d.image as { width?: number; height?: number } | { width?: number; height?: number }[] | null;
+      const kare = Array.isArray(goruntu) ? goruntu : [goruntu];
+      const bpp = d.type === THREE.HalfFloatType ? 8 : d.type === THREE.FloatType ? 16 : 4;
+      const mip = d.generateMipmaps && d.minFilter !== THREE.LinearFilter && d.minFilter !== THREE.NearestFilter ? 4 / 3 : 1;
+      for (const g of kare) bayt += (g?.width ?? 0) * (g?.height ?? 0) * bpp * mip;
+    }
+    return bayt / 1048576;
+  }
+
+  /** Kart 22: indirilen bayt (sayfa + bütün dosyalar; önbellekten gelen 0 sayılır, sıkıştırılmamış boy yedek). */
+  private inenMb(): number {
+    let bayt = 0;
+    for (const e of performance.getEntriesByType('resource') as PerformanceResourceTiming[]) bayt += e.transferSize || e.encodedBodySize || 0;
+    return bayt / 1048576;
+  }
+
+  /** Kart 22: bütün oturumun özeti (rapor başı; kısa, tek parça). */
+  private ozet(): string[] {
+    const k = this.kayitlar;
+    const ort = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+    const yer = (r: SaniyeKaydi) => `${r.bolum} ${r.parca} ${r.kayit}`;
+    const fen = k.length ? k.reduce((a, b) => (b.fps < a.fps ? b : a)) : null;
+    const s: string[] = [
+      '— ÖZET (bütün oturum) —',
+      `Oturum ${sure(k.length)} ölçüldü · ort ${sayi(ort(k.map((r) => r.fps)))} FPS · en düşük ${fen ? `${sayi(fen.fps)} FPS (${sure(k.indexOf(fen))}, ${yer(fen)})` : '-'} · 55 altı ${k.filter((r) => r.fps < 55).length} sn`,
+      `Açılış: ilk kare ${this.ilkKareMs === null ? '-' : sayi(this.ilkKareMs)} ms · ${this.acilisBilgisi()} · inen ${sayi(this.inenMb(), 1)} MB`,
+      `Doku belleği ~${sayi(this.dokuMb())} MB (tahmin) · GPU'da ${this.renderer.info.memory.textures} doku`,
+      this.denemeSatiri(),
+      `Cihaz: ekran ${window.innerWidth}×${window.innerHeight}, piksel oranı ${window.devicePixelRatio}, tam ekran ${this.tamEkran() ? 'evet' : 'hayır'}`,
+    ];
+    // Parça başına (bölüm + parça): en düşük / ortalama / süre
+    const parcalar = new Map<string, number[]>();
+    for (const r of k) {
+      const a = `${r.bolum} ${r.parca}`;
+      if (!parcalar.has(a)) parcalar.set(a, []);
+      parcalar.get(a)!.push(r.fps);
+    }
+    s.push('Parça başına FPS (en düşük / ort / süre):');
+    for (const [a, f] of parcalar) s.push(`  ${a}: ${sayi(Math.min(...f))} / ${sayi(ort(f))} / ${sure(f.length)}`);
+    // En kötü 5 saniye
+    const kotu = k.map((r, i) => ({ r, i })).sort((a, b) => a.r.fps - b.r.fps || b.r.enKotuMs - a.r.enKotuMs).slice(0, 5);
+    s.push('En kötü 5 sn (zaman · FPS · en uzun kare · yer):');
+    for (const { r, i } of kotu) s.push(`  ${sure(i)} · ${sayi(r.fps)} · ${sayi(r.enKotuMs)} ms · ${yer(r)}`);
+    // Yer değişimleri (bölüm, parça, kayıt) zaman çizelgesi: uzun oturumda da kısa kalır
+    const cizelge: string[] = [];
+    let onceki = '';
+    k.forEach((r, i) => { const y = yer(r); if (y !== onceki) { cizelge.push(`${sure(i)} ${y}`); onceki = y; } });
+    if (cizelge.length) s.push(`Yer çizelgesi: ${cizelge.slice(0, 30).join(' → ')}${cizelge.length > 30 ? ` … (+${cizelge.length - 30})` : ''}`);
+    // Dakika ortalamaları (ısınma ve genel gidiş)
+    const dk: string[] = [];
+    for (let i = 0; i < k.length; i += 60) dk.push(sayi(ort(k.slice(i, i + 60).map((r) => r.fps))));
+    if (dk.length) s.push(`Dakika ort FPS: ${dk.join(' ')}`);
+    return s;
+  }
+
+  private tamEkran(): boolean {
+    return window.matchMedia('(display-mode: fullscreen)').matches ||
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  }
+
   private kopyala(): void {
     const gl = this.renderer.getContext();
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
     const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'bilinmiyor';
-    const cizim = new THREE.Vector2();
-    this.renderer.getDrawingBufferSize(cizim);
     const rapor = [
       `Kökcal performans raporu · ${this.surum}`,
+      ...this.ozet(),
+      '— AYRINTI (şu an) —',
       ...this.satirlar(),
       `Son 60 sn FPS: ${this.saniyelik.slice(-60).map((f) => f.toFixed(0)).join(' ')}`,
-      `Ekran: ${window.innerWidth}×${window.innerHeight}, piksel oranı ${window.devicePixelRatio}, çizim ${cizim.x}×${cizim.y}`,
       `GPU: ${gpu}`,
       `Tarayıcı: ${navigator.userAgent}`,
     ].join('\n');

@@ -1,11 +1,12 @@
 # Dal denemesi (Kart 10): iş sayfası dallarında (claude/is-*) oyun değişince
 # tsc + build + deneme seti bağımsız makinede koşar. Yayın YAPMAZ.
+# Kart 22: 60 dk sınır; derleme bir kez (deneme seti dist'i yeniden derlemez, yalnız denetler); tarayıcı önbellekte.
 name: Dal denemesi
 
 on:
   push:
     branches: ['claude/is-*']
-    paths: ['oyun/**', '.github/workflows/deneme.yml']
+    paths: ['oyun/**', '.github/workflows/**']
   workflow_dispatch:
 
 permissions:
@@ -18,10 +19,12 @@ concurrency:
 jobs:
   dene:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: oyun
+    env:
+      PLAYWRIGHT_SURUM: 1.63.0
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -30,13 +33,20 @@ jobs:
           cache: npm
           cache-dependency-path: oyun/package-lock.json
       - run: npm ci
-      - name: Tür denetimi (tsc)
-        run: npx tsc --noEmit
+      # tsc --noEmit + vite build (tek derleme)
       - run: npm run build
       # Playwright package.json'a eklenmez (yerel ortam kendi tarayıcısını kullanır); sürüm yerelle aynı.
+      - name: Playwright tarayıcı önbelleği
+        id: pw-onbellek
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_SURUM }}-chromium
       - name: Playwright kur
         run: |
-          npm i --no-save playwright@1.63.0
-          npx playwright install --with-deps chromium
+          npm i --no-save playwright@$PLAYWRIGHT_SURUM
+          if [ "${{ steps.pw-onbellek.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
       - name: Deneme seti
         run: npm run deneme
+        env:
+          DENEME_DERLENDI: '1'

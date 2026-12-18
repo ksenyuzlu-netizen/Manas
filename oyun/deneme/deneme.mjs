@@ -42,8 +42,12 @@ const uyu = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---------------------------------------------------------------- 1. Derleme
 function derleme() {
   try {
-    execSync('npx tsc --noEmit', { cwd: OYUN, stdio: 'pipe' });
-    execSync('npx vite build', { cwd: OYUN, stdio: 'pipe' });
+    // Kart 22: CI derlemeyi (npm run build = tsc + vite) önceden yapar ve DENEME_DERLENDI=1 verir; çift derleme olmaz.
+    // Dist üzerindeki "window.oyun yok" kontrolü her durumda koşar.
+    if (process.env.DENEME_DERLENDI !== '1') {
+      execSync('npx tsc --noEmit', { cwd: OYUN, stdio: 'pipe' });
+      execSync('npx vite build', { cwd: OYUN, stdio: 'pipe' });
+    }
     const klasor = path.join(OYUN, 'dist', 'assets');
     let say = 0;
     for (const f of readdirSync(klasor)) if (f.endsWith('.js')) say += (readFileSync(path.join(klasor, f), 'utf8').match(/window\.oyun/g) ?? []).length;

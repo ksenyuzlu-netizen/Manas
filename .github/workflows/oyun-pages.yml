@@ -1,13 +1,14 @@
 # Oyunu her kaydetmede GitHub Pages'e yükler (Adım 6.2).
-# Yayın kapısı (Kart 10, Kural F.6): tsc ve deneme seti yüklemeden ÖNCE koşar; biri düşerse
+# Yayın kapısı (Kart 10, Kural F.6): tsc, lisans kapısı ve deneme seti yüklemeden ÖNCE koşar; biri düşerse
 # yükleme ve yayın olmaz, eski sürüm yayında kalır.
+# Kart 22: 60 dk sınır; derleme bir kez (deneme seti dist'i yeniden derlemez, yalnız denetler); tarayıcı önbellekte.
 # Bir kerelik ayar: Settings → Pages → Source: "GitHub Actions".
 name: Oyunu yayınla
 
 on:
   push:
     branches: [claude/festive-fermi-exa8pe]
-    paths: ['oyun/**', '.github/workflows/oyun-pages.yml']
+    paths: ['oyun/**', '.github/workflows/oyun-pages.yml', 'assets/LISANSLAR.md', 'araclar/lisans-kontrol.sh']
   workflow_dispatch:
 
 permissions:
@@ -22,9 +23,12 @@ concurrency:
 jobs:
   derle:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: oyun
+    env:
+      PLAYWRIGHT_SURUM: 1.63.0
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -33,16 +37,25 @@ jobs:
           cache: npm
           cache-dependency-path: oyun/package-lock.json
       - run: npm ci
-      - name: Tür denetimi (tsc)
-        run: npx tsc --noEmit
+      # tsc --noEmit + vite build (tek derleme; yüklenen dist bu)
+      - run: npm run build
+      - name: Lisans kapısı (Kural D.1)
+        run: bash ../araclar/lisans-kontrol.sh
       # Playwright package.json'a eklenmez (yerel ortam kendi tarayıcısını kullanır); sürüm yerelle aynı.
+      - name: Playwright tarayıcı önbelleği
+        id: pw-onbellek
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_SURUM }}-chromium
       - name: Playwright kur
         run: |
-          npm i --no-save playwright@1.63.0
-          npx playwright install --with-deps chromium
+          npm i --no-save playwright@$PLAYWRIGHT_SURUM
+          if [ "${{ steps.pw-onbellek.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
       - name: Deneme seti (yayın kapısı)
         run: npm run deneme
-      - run: npm run build
+        env:
+          DENEME_DERLENDI: '1'
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -51,6 +64,7 @@ jobs:
   yayinla:
     needs: derle
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

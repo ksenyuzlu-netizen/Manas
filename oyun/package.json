@@ -10,10 +10,7 @@
     "deneme": "node deneme/deneme.mjs"
   },
   "dependencies": {
-    "@recast-navigation/three": "0.44.0",
-    "recast-navigation": "0.44.0",
-    "three": "0.187.0",
-    "three-mesh-bvh": "0.10.1"
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@gltf-transform/cli": "4.5.1",

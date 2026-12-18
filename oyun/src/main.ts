@@ -16,6 +16,13 @@ import { DENEME_BOLUMU } from './bolumler/0-deneme/deneme';
 import { SaribelBolumu } from './bolumler/4-saribel/saribel';
 import { saribelSahneKur } from './bolumler/4-saribel/sahne';
 import { bolumBolumu } from './gosterge';
+import { PARCA2_SINIRI } from './bolumler/4-saribel/harita';
+
+// Kart 22: açılış ölçümü. Bütün yükleyiciler (GLTF, doku, HDR) varsayılan yükleme yöneticisini kullanır;
+// bekleyen dosya kalmayınca onLoad gelir (sonradan yüklenenler, ör. Malgun, "son"u günceller).
+const acilis = { ilk: null as number | null, son: null as number | null, dosya: 0 };
+THREE.DefaultLoadingManager.onLoad = () => { const t = performance.now(); acilis.ilk ??= t; acilis.son = t; };
+THREE.DefaultLoadingManager.onProgress = (_u, yuklenen) => { acilis.dosya = Math.max(acilis.dosya, yuklenen); };
 
 const tuval = document.getElementById('tuval') as HTMLCanvasElement;
 const ipucu = document.getElementById('ipucu') as HTMLDivElement;
@@ -55,6 +62,10 @@ boyutla();
 
 surumKontrol(__SURUM__);
 const gosterge = new Gosterge(renderer, scene, `sürüm ${__SURUM__} · ${__TARIH__}`);
+gosterge.acilisBilgisi = () => acilis.ilk === null
+  ? `modeller yükleniyor (${acilis.dosya} dosya)`
+  : `bütün modeller ${Math.round(acilis.ilk).toLocaleString('tr-TR')} ms${acilis.son !== acilis.ilk ? ` (sonradan yüklenen son ${Math.round(acilis.son ?? 0).toLocaleString('tr-TR')} ms)` : ''} · ${acilis.dosya} dosya`;
+gosterge.golgeUygula = (acik) => { gunes.castShadow = acik; }; // Kart 22: gölge deneme düğmesi (ışık durumu değişir, malzemeler yeniden kurulur)
 
 const kontrol = new Kontrol();
 const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar, otlar, saribel ?? DENEME_BOLUMU);
@@ -129,6 +140,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) kayde
 window.addEventListener('pagehide', kaydet);
 
 if (saribel) saribel.kaydetIste = kaydet;
+// Kart 22: rapor için her saniyenin yeri. Parça oyuncunun x'inden: Parça 2 x > 46'da (harita.ts), Parça 3 J'nin doğusunda (x > 146).
+gosterge.yerBilgisi = () => {
+  if (!saribel) return { bolum: 'deneme', parca: '-', kayit: '-' };
+  const x = manas.position.x;
+  return { bolum: 'saribel', parca: x > 146 ? 'P3' : x > PARCA2_SINIRI.x ? 'P2' : 'P1', kayit: saribel.kayitNoktasi };
+};
 gosterge.kayitSatiri = () => {
   const zaman = kayitci.sonKayit ? new Date(kayitci.sonKayit).toLocaleTimeString('tr-TR') : 'henüz yok';
   const k = oyuncu.konumAl();
