@@ -3,10 +3,10 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- **Telefon denemesi bekleniyor (2026-12-18):** Kart 22 yayında (#112). Kullanıcı Sarı-Bel'i baştan sona oynar, sağ üstteki FPS kutusuna dokunup panelde "Raporu kopyala"ya basar, metni yapıştırır; sonra kısa anket.
+- **Kart 23 iş sayfasında (2026-12-18):** oyun ayar menüsü (sol üst ⏸, 3 sekme, gerçek duraklatma) + geliştirici paneli ayrı (FPS kutusundan, 3 sekme) (#113).
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla; temel planı #111)
-1. (Şu an) kullanıcı telefonda Sarı-Bel'i baştan sona oynar, "Raporu kopyala" metnini yapıştırır + kısa anket (akıcılık, ısınma, vuruş hissi, savuşturma, ses).
+1. Kart 23 bitince: kullanıcı telefonda Sarı-Bel'i baştan sona oynar, "Raporu kopyala" metnini yapıştırır + kısa anket (akıcılık, ısınma, vuruş hissi, savuşturma, ses).
 2. Ana sayfa: ham Meshy dosyalarını saklama yeri araştırması (depo dışı; sınırlar) → kullanıcıya öneri.
 3. Kart D: deneme setini bölümlere ayırma (madde tablosu, bölüm seçimi, süre, sonuç dosyası, yükleme döngüleri sanal saate).
 4. Kart F: bölüm altyapısını genelleştirme (bölüm kayıt defteri, kayıt bölümden bağımsız + göç, yeteneklerin bölümler arası taşınması).
