@@ -1,5 +1,5 @@
 # Kart 20: Malgun'un bineği ve hücumu, hazırlık (araştırma + tasarım + kredi hesabı; üretim YOK)
-Durum: açık
+Durum: bitti
 Dal: claude/is-katir-hazirlik   (yayın dalına dokunulmaz, F.2)
 Dayanak: kullanıcı seçimi (2026-12-18: sıradaki iş "katırla hücum"); #104 (katır çizgisi duvara paralel, duvardan 4 m, ~21 m); #108 (arena kuruldu, çizgi boş; Malgun duvardan 4,5 m); A.8 yapım hattı; 4.4 Malgun saldırıları ("katırla saldırı")
 
@@ -72,10 +72,19 @@ Bu kart **yalnız hazırlıktır**. Oyun koduna dokunulmaz, model üretilmez, kr
 - `kural-bekcisi`: sonda belgeyi kesin kurallarla karşılaştırır → ONAY/RET.
 
 ## Bitti sayılması için
-- [ ] `docs/teknik/katir-hazirlik.md` yazıldı: kısa özet + kaynaklı ayrıntı + "Kullanıcıya sorulacaklar"
-- [ ] Hayvanın kimliği destan dizesiyle alıntılı (ya da "doğrulanmadı")
-- [ ] Kredi hesabı kalem kalem, toplam ve yedek payı; o anki bakiye
-- [ ] Oyun koduna dokunulmadı, kredi harcanmadı
-- [ ] Uzman onayları Sonuç'a yazıldı
+- [x] `docs/teknik/katir-hazirlik.md` yazıldı: kısa özet + kaynaklı ayrıntı + "Kullanıcıya sorulacaklar"
+- [x] Hayvanın kimliği destan dizesiyle alıntılı (ya da "doğrulanmadı")
+- [x] Kredi hesabı kalem kalem, toplam ve yedek payı; o anki bakiye
+- [x] Oyun koduna dokunulmadı, kredi harcanmadı
+- [x] Uzman onayları Sonuç'a yazıldı
 
 ## Sonuç (iş sayfası doldurur)
+
+- **Belge:** `docs/teknik/katir-hazirlik.md` (kısa özet + kaynaklı ayrıntı + 7 soru). Görsel yok (`katir-gorseller/` açılmadı).
+- **Hayvan: boz katır** ✅ Karalayev cilt 1 (archive.org OCR): "Боз качырга мингизсе, / Айбандан күлүк чоң эшек" (L.61351–61352 civarı; ±4 satır kayma). "Чоң эшек" benzetme. Destanda Malgun katıra binemez; Sırgak Narkesken'le katırı vurur (L.61617–61652). Sagımbay/Radloff: doğrulanmadı.
+- **Dövüş:** katır ayrı düşman, Malgun binmez; yalnız Aşama 2'nin ikinci yarısı; duvara paralel ~20 m kırmızı hücum, 2 sn sendeleme penceresi (katıra vurulur), can 90, çöker (kaçmaz, #91); aşama 3 ve deneme alanında yok. Sayılar tasarım önerisi ⚠️.
+- **Kredi (harcanmadı):** beklenen 112 (en az 85, en çok 182), önerilen tavan 150. Bakiye 527 (GET, 2026-12-18). Bütçe 698k + 16k = 714k üçgen (%95), ~256 çizim.
+- **Uzman onayları:** kültür ONAY; savaş koşullu ONAY (+ geometri düzeltmesi ONAY); kostüm ONAY; konsept koşullu ONAY; teknik sanatçı koşullu ONAY; iskelet-animasyon koşullu ONAY; Meshy uzmanı ONAY (ara plan); sinematograf koşullu ONAY; kural bekçisi RET → ONAY. Engelleyici kalmadı.
+- **Ana sayfaya sorulacak:** (1) hayvan: boz katır önerilir; (2) kredi tavanı 150; (3) katırın ölümü: oyuncu yere serer / Sırgak vurur; (4) katır yıkılınca ödül; (5) kürk rengi; (6) aşama 3'te katır yok; (7) hücum çizgisi #104'ü değiştirir mi (dinamik 3–6,5 m önerilir). Ayrıca: 3.2 ve Kart 16'daki "eşek" ifadeleri "boz katır" olarak düzeltilmeli; destanda Malgun'un ayrıca "ev gibi aybalta"sı var (L.61658), gürzle ilişkisi ayrı konu; A.8 yapımcı adımı ekipte ajan olmadığı için uzman listesiyle kapatıldı; Meshy at klipleri ve `rig_type`/v1 kapanışı doğrulanmadı (meshy.ai bu oturumda açılmadı).
+- Oyun koduna dokunulmadı; kredi harcanmadı.
+
