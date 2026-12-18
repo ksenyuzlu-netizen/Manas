@@ -233,7 +233,7 @@ Kapsam dışı:
   - E.1: ≤1.000, ≤750 bin. Parça 2+3 üçgen sınırın %93'ü.
   - **FPS iPhone'da ölçülmedi.** Izgara kurulum süresi de iPhone'da ölçülmedi.
 - Deneme düzeltmesi (var olan maddelerin ölçümü değişmedi): `olduR` yardımcısı patronu öldürmez; `yuruNokta` isteğe bağlı arena hedefi aldı.
-- GitHub dal denemesi (deneme.yml): CI_SONUC.
+- GitHub dal denemesi (deneme.yml): **#18 yeşil** (fdf8e28; bu belge düzeltmesi yalnız kart metni).
 - **Görüntüler** `docs/kartlar/19-gorseller/`:
   - 01 kemik boğazı ve K3; 02, 02b kemik ve gürz izi yakın;
   - 03 arena girişi (4c geçişinin ortası, ışık 1,5), 03b 4c;
@@ -251,7 +251,7 @@ Kapsam dışı:
 | sinematograf | Plan: sayılar verildi → son: **KOŞULLU ONAY** (engelleyici yok) | Kamera 15 → 14 m ve ust 3,5 → 3,0 uygulandı (önerisi 13,5; kart 14–16 m alt sınırında kalındı). Kalan küçükler: Malgun'un koyu gövdesi mor duvara karşı yakın çekimde düşük kontrastlı (aşama 2–3 uzak kadrajda ayrılıyor); alt kenarda Almambet yarım kesiliyor. Kart 18 küçükleri (dağ dilimi, sırt kamerası, yol rengi, yazı şeridi, balbal) onaylandı |
 | kültür danışmanı | Ön: KOŞULLU ONAY → son: **KOŞULLU ONAY → koşul uygulandı** | Kafatası dağ keçisi, kemikler dağınık, insan/kan yok: onay. Koşul: levhadaki çukurlar siyah delik gibi → kaya tonunun koyusu, küçük, 2 kısa çatlak yapıldı ("yeniden göstermeden geçebilirsiniz"). Balbal onay |
 | kural bekçisi | Son: **UYGUN** | Değişen dosyalar izinli listede; C.2, B.1/B.2, E.3, E.4, #91, #30 çelişki yok. Açık: iPhone FPS; C.6 (hukukçu) yayın öncesi açık (önceden var) |
-| testçi | Deneme setini iş sayfası koştu (2 tur) | 2 tur 67/67; GitHub dal denemesi: CI_SONUC |
+| testçi | Deneme setini iş sayfası koştu (2 tur) | 2 tur 67/67; GitHub dal denemesi #18 yeşil |
 
 **B.7 uyarlama notu (kültür danışmanı):** Sarı-Bel'in gerçek yeri doğrulanmamıştır; kemik boğazı ve Malgun'un arenası bu oyunda serbest tasarımdır, Malgun'un destandaki kör kaçışı oyunda yoktur (#91).
 
