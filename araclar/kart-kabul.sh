@@ -64,8 +64,8 @@ BOS_KUTU=$(printf '%s\n' "$KART_METNI" \
 echo "Bitti bölümünde boş kutu: $BOS_KUTU"
 
 # ---- 4. GitHub'daki deneme.yml sonucu: oyun/ ya da deneme.yml'e dokunan SON commit için
-# (deneme.yml yalnız bu yollar değişince koşar; sonraki yalnız-belge commit'lerinde koşu olmaz)
-CI_SHA=$(git log -1 --format=%H FETCH_HEAD -- oyun/ .github/workflows/deneme.yml)
+# (deneme.yml yalnız oyun/** ya da .github/workflows/** değişince koşar; sonraki yalnız-belge commit'lerinde koşu olmaz)
+CI_SHA=$(git log -1 --format=%H FETCH_HEAD -- oyun/ .github/workflows/)  # Kart 22: deneme.yml paths ile aynı
 [[ -z "$CI_SHA" ]] && CI_SHA=$SHA
 echo "CI için bakılan commit: ${CI_SHA:0:7}"
 CI_KOSU=$(gh api "repos/$DEPO/actions/runs?branch=$DAL&head_sha=$CI_SHA&per_page=20" \

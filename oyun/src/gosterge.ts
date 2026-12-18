@@ -449,6 +449,16 @@ export class Gosterge {
    * Sıkıştırılmış doku yok (KTX2 kullanılmıyor). Sahneye henüz eklenmemiş modeller sayılmaz.
    */
   dokuMb(): number {
+    // Panel açıkken her saniye sahne gezilmesin (teknik sanatçı): 5 sn önbellek.
+    const simdi = performance.now();
+    if (this.dokuOnbellek && simdi - this.dokuOnbellek.an < 5000) return this.dokuOnbellek.mb;
+    const mb = this.dokuHesapla();
+    this.dokuOnbellek = { an: simdi, mb };
+    return mb;
+  }
+  private dokuOnbellek: { an: number; mb: number } | null = null;
+
+  private dokuHesapla(): number {
     const dokular = new Set<THREE.Texture>();
     const ekle = (d: unknown) => { if (d instanceof THREE.Texture) dokular.add(d); };
     this.scene.traverse((o) => {
@@ -469,11 +479,14 @@ export class Gosterge {
     return bayt / 1048576;
   }
 
-  /** Kart 22: indirilen bayt (sayfa + bütün dosyalar; önbellekten gelen 0 sayılır, sıkıştırılmamış boy yedek). */
-  private inenMb(): number {
-    let bayt = 0;
-    for (const e of performance.getEntriesByType('resource') as PerformanceResourceTiming[]) bayt += e.transferSize || e.encodedBodySize || 0;
-    return bayt / 1048576;
+  /** Kart 22: ağdan inen bayt (önbellekten gelen 0 sayılır) ve önbellek dahil dosya boyu (MB; ana HTML hariç). */
+  private inenMb(): { ag: number; toplam: number } {
+    let ag = 0, toplam = 0;
+    for (const e of performance.getEntriesByType('resource') as PerformanceResourceTiming[]) {
+      ag += e.transferSize || 0;
+      toplam += e.encodedBodySize || 0;
+    }
+    return { ag: ag / 1048576, toplam: toplam / 1048576 };
   }
 
   /** Kart 22: bütün oturumun özeti (rapor başı; kısa, tek parça). */
@@ -485,8 +498,8 @@ export class Gosterge {
     const s: string[] = [
       '— ÖZET (bütün oturum) —',
       `Oturum ${sure(k.length)} ölçüldü · ort ${sayi(ort(k.map((r) => r.fps)))} FPS · en düşük ${fen ? `${sayi(fen.fps)} FPS (${sure(k.indexOf(fen))}, ${yer(fen)})` : '-'} · 55 altı ${k.filter((r) => r.fps < 55).length} sn`,
-      `Açılış: ilk kare ${this.ilkKareMs === null ? '-' : sayi(this.ilkKareMs)} ms · ${this.acilisBilgisi()} · inen ${sayi(this.inenMb(), 1)} MB`,
-      `Doku belleği ~${sayi(this.dokuMb())} MB (tahmin) · GPU'da ${this.renderer.info.memory.textures} doku`,
+      `Açılış: ilk kare ${this.ilkKareMs === null ? '-' : sayi(this.ilkKareMs)} ms · ${this.acilisBilgisi()} · inen ${sayi(this.inenMb().ag, 1)} MB (önbellek dahil ${sayi(this.inenMb().toplam, 1)} MB)`,
+      `Doku belleği ~${sayi(this.dokuMb())} MB (tahmin: sahnedeki malzeme, ortam ve arka plan dokuları; gölge haritası ve sahneye girmemiş modeller hariç) · GPU'da ${this.renderer.info.memory.textures} doku`,
       this.denemeSatiri(),
       `Cihaz: ekran ${window.innerWidth}×${window.innerHeight}, piksel oranı ${window.devicePixelRatio}, tam ekran ${this.tamEkran() ? 'evet' : 'hayır'}`,
     ];
