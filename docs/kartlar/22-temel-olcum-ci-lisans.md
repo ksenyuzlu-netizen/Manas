@@ -1,5 +1,5 @@
 # Kart 22: Temel 1: telefon raporu, deneme makinesi, lisans ve temizlik
-Durum: açık
+Durum: bitti
 Dal: claude/is-temel-1   (yayın dalına dokunulmaz, F.2)
 Dayanak: Karar #111 (temel denetimi ve kullanıcı seçimleri), denetim belgesi `docs/denetim/2026-12-18-temel-denetimi.md` (kanıtlar "Teknik ek"te: P2, P4, P6, P7, C1, C10, Z2, Z10, V1, V4, V5, M10)
 
@@ -102,15 +102,106 @@ Kapsam dışı:
 - `kural-bekcisi`: lisans kayıtları (D.1), silinen dosyalar, kart-kabul kuralları → ONAY/RET.
 
 ## Bitti sayılması için
-- [ ] Rapor bütün oturumu özetliyor; 874×402 dokunmatikle "Raporu kopyala" denendi; örnek rapor metni Sonuç'ta
-- [ ] Keskinlik ve gölge düğmeleri dokunmatikle çalışıyor, rapora yazılıyor; varsayılanlar aynı
-- [ ] CI zaman sınırları 60 dk; çift derleme yok; tarayıcı önbellekte
-- [ ] kart-kabul.sh: "DEĞİŞMEZ" yol izinsiz, boş kutu RET; hatalı örnekle denendi
-- [ ] lisans-kontrol.sh yayın kapısında; `oyun/public/` altındaki her dosya LISANSLAR'da
-- [ ] Meshy iş numaraları yazıldı (ya da "bulunamadı")
-- [ ] Kullanılmayan dokular, kitaplıklar ve kök dosyalar temizlendi (grep kanıtı Sonuç'ta)
-- [ ] `cd oyun && npx tsc --noEmit && npm run build` geçti
-- [ ] `cd oyun && npm run deneme` 2 tur 76/76; GitHub dal denemesi (deneme.yml) yeşil
-- [ ] Uzman onayları Sonuç'a yazıldı
+- [x] Rapor bütün oturumu özetliyor; 874×402 dokunmatikle "Raporu kopyala" denendi; örnek rapor metni Sonuç'ta
+- [x] Keskinlik ve gölge düğmeleri dokunmatikle çalışıyor, rapora yazılıyor; varsayılanlar aynı
+- [x] CI zaman sınırları 60 dk; çift derleme yok; tarayıcı önbellekte
+- [x] kart-kabul.sh: "DEĞİŞMEZ" yol izinsiz, boş kutu RET; hatalı örnekle denendi
+- [x] lisans-kontrol.sh yayın kapısında; `oyun/public/` altındaki her dosya LISANSLAR'da
+- [x] Meshy iş numaraları yazıldı (ya da "bulunamadı")
+- [x] Kullanılmayan dokular, kitaplıklar ve kök dosyalar temizlendi (grep kanıtı Sonuç'ta)
+- [x] `cd oyun && npx tsc --noEmit && npm run build` geçti
+- [x] `cd oyun && npm run deneme` 2 tur 76/76; GitHub dal denemesi (deneme.yml) yeşil
+- [x] Uzman onayları Sonuç'a yazıldı
 
 ## Sonuç (iş sayfası doldurur)
+
+**Özet:** Rapor bütün oturumu özetliyor, keskinlik/gölge düğmeleri eklendi, CI 60 dk + tek derleme + tarayıcı önbelleği, kart-kabul.sh kuralları sıkılaştı, lisans kapısı yayında, eksik lisans kayıtları yazıldı, kullanılmayanlar silindi. Oyunun görünüşü ve davranışı değişmedi (varsayılan keskinlik 2, gölge açık).
+
+### A. Telefon raporu
+- `gosterge.ts`: her saniye `{fps, en uzun kare, bölüm, parça, kayıt}` saklanır (bütün oturum). Rapor başında ÖZET, sonra AYRINTI (eski satırlar aynen).
+- Parça oyuncunun x'inden: P2 x > 46 (`harita.ts` PARCA2_SINIRI), P3 x > 146 (J'nin doğusu). Deneme alanında "deneme - -".
+- Açılış: ilk kare = sayfa açılışından ilk çizilen kareye ms. Modeller = `THREE.DefaultLoadingManager.onLoad` (ilk tamamlanma; sonradan yüklenen varsa "son" ayrı). İnen MB = `transferSize` (önbellekten 0), yanında önbellek dahil boy.
+- Doku belleği: sahnedeki malzeme + ortam + arka plan dokuları, en×boy×bpp (×4/3 mipmap). 5 sn önbellek. Sarı-Bel'de ~102 MB, denetimdeki elle tahminle aynı.
+- Düğmeler: "Keskinlik 2 / 1,5 / 1" (`setPixelRatio(min(dpr,k))`), "Gölge: açık/kapalı" (güneşin `castShadow`'u; `main.ts` bağlar). Seçim saklanmaz, rapora "Deneme ayarı" satırı olarak girer.
+- Deneme (Playwright, swiftshader, 874×402, `hasTouch`+`isMobile`, `tap`): oran 2 → 1,5 → 1 değişti; gölge kapanınca Manas'ın gölgesi kayboldu; "Raporu kopyala" → "Kopyalandı", panoda rapor. Görsel: `22-gorseller/panel-dugmeler.jpg`.
+- Örnek rapor başı (Sarı-Bel, yazılım GPU'su olduğu için FPS düşük):
+```
+Kökcal performans raporu · sürüm 93558ae · 2026-12-18 17:24
+— ÖZET (bütün oturum) —
+Oturum 0:51 ölçüldü · ort 2 FPS · en düşük 1 FPS (0:05, saribel P1 K1) · 55 altı 51 sn
+Açılış: ilk kare 1.076 ms · bütün modeller 17.283 ms · 50 dosya · inen 8,9 MB (önbellek dahil 15,6 MB)
+Doku belleği ~102 MB (tahmin: sahnedeki malzeme, ortam ve arka plan dokuları; gölge haritası ve sahneye girmemiş modeller hariç) · GPU'da 46 doku
+Deneme ayarı: keskinlik 1 (piksel oranı 1,00, çizim 874×402) · gölge kapalı
+Cihaz: ekran 874×402, piksel oranı 3, tam ekran hayır
+Parça başına FPS (en düşük / ort / süre):
+  saribel P1: 1 / 2 / 0:51
+En kötü 5 sn (zaman · FPS · en uzun kare · yer):
+  0:05 · 1 · 1.687 ms · saribel P1 K1
+  ...
+Yer çizelgesi: 0:00 saribel P1 K1
+Dakika ort FPS: 2
+— AYRINTI (şu an) —
+FPS 4 · kare 259.3 ms · ... (eski satırlar)
+```
+- Uzun oturumda kısa kalsın diye: yer çizelgesi en çok 30 geçiş, dakika ortalamaları tek satır, ham saniyeler yalnız son 60 sn.
+
+### B. Deneme makinesi
+- `deneme.yml` 30 → 60 dk; `oyun-pages.yml` derle ve yayinla işlerine 60 dk.
+- Çift derleme kalktı: iş akışı `npm run build` (tsc + vite) bir kez çalıştırır, deneme seti `DENEME_DERLENDI=1` ile derlemeyi atlar. Madde 1'in "üretimde window.oyun yok" sayımı dist üzerinde her durumda koşar (`DENEME_DERLENDI=1 DENEME_SADECE=1` ile denendi: ✅). Önce: tsc 3, vite 2 kez; şimdi tsc 1, vite 1.
+- Yayında sıra: build → lisans kapısı → deneme seti → yükleme (eskiden deneme → build; yüklenen dist aynı build).
+- Playwright tarayıcısı `actions/cache@v4` ile `~/.cache/ms-playwright` (anahtar: sürüm 1.63.0). Önbellek varsa yalnız `install-deps`.
+- `deneme.yml` paths: `oyun/**`, `.github/workflows/**`. `oyun-pages.yml` paths'e LISANSLAR.md ve lisans-kontrol.sh eklendi.
+- `kart-kabul.sh`:
+  - İzinli yol yalnız "- `yol`" satırının ilk ters tırnağı; DEĞİŞMEZ/dokunulmaz geçen satır izin vermez.
+  - "Bitti sayılması için"de boş kutu → RET.
+  - CI düşerse düşen iş ve adım yazılır.
+  - CI commit'i `oyun/` ve `.github/workflows/` yollarıyla aranır (deneme.yml ile aynı).
+  - Tek nedende sonda kalan "; " düzeltildi.
+- Hatalı örnek denemesi (ana dalın geçici kopyasında sahte Kart 99, bu dala karşı):
+  - `` `oyun/src/gosterge.ts` DEĞİŞMEZ `` izinsiz çıktı.
+  - "Not: `oyun/public/` açıklamada" satırı izin vermedi.
+  - "`oyun/package.json` ve `oyun/package-lock.json`" satırında yalnız ilki sayıldı.
+  - Boş kutu yakalandı. Sonuç: `RET: izinsiz dosya: ... oyun/src/gosterge.ts; Bitti bölümünde 1 işaretlenmemiş kutu; deneme.yml: queued #22`.
+  - Düşen CI yolu, düşmüş koşu 50300695339 (claude/is-katir #19) ile: `failure #19 (düşen: dene → Deneme seti)`.
+  - Doğru kart (claude/is-katir, Kart 21) → KABUL.
+- `lisans-kontrol.sh` (yeni): `oyun/public/` altındaki her izli dosyanın adı LISANSLAR'da geçmezse HATA. Silmeden önce 10 dokuyu yakaladı; şimdi 31 dosya, TAMAM.
+
+### C. Lisans ve temizlik
+- LISANSLAR'a eklendi: almambet, yagmaci, okcu, gozcu, tufekci, kalkanli, kurt, kurt_onder.jpg, malgun, kocacas, albarsti + albarsti_sac, manifest.webmanifest. Satır 8 ("geçici şekiller") güncellendi. Kaynaklar: 8.4 ve 8.5 planları.
+- Unity efektlerinin CC0 kanıtı (kural bekçisi sorusu) eklendi. Unity sayfası yeniden okundu; 6 kaynak zip'in hepsi CC0 yayın sayfasında tek tek bağlantılı.
+- **Meshy iş numaraları** (yalnız GET, kredi 0):
+  - Bulunanlar Not sütununda:
+    - katır: multi-image-to-3d 01a2890b…, rigging 01a2890c…, 2 klip;
+    - Kart 13 klipleri: 3 kullanılan + 4 aday;
+    - Kart 14: Push_Forward_and_Stop 01a27eed….
+  - Eşleme klip dosya adıyla doğrulandı. Öbür modeller "bulunamadı".
+  - Neden: liste 2026-12-16 11:14 UTC'den eskisini vermiyor. Meshy, Enterprise olmayan hesaplarda API işlerini en çok 3 gün saklar (docs.meshy.ai asset-retention sayfası; API'deki `expires_at` = bitiş + 3 gün).
+  - Hesap başka projelerle ortak; listedeki öteki işler bu oyunun değil.
+- Silinenler (grep kanıtı):
+  - Saribel dokuları: `sahne.ts:97` yalnız `${ad}_renk.webp` yükler; `doku(` yalnız 'kuru-cayir' (:143) ve 'toprak-patika' (:185) ile çağrılır. 10 dosya silindi: cakil_* 3, kumtasi-kaya_* 3, kuru-cayir_normal/puruz, toprak-patika_normal/puruz (≈3,0 MB).
+  - Kitaplıklar: `grep -rn "recast\|mesh-bvh" oyun/src oyun/deneme oyun/index.html oyun/vite.config.ts` = 0. `npm uninstall recast-navigation @recast-navigation/three three-mesh-bvh` yapıldı.
+  - Kök dosyalar: 4 izli png (100-ocak, 71-engel, 72-agir, 72-vurus) hiçbir yerde bağlantılı değil (grep 0), silindi.
+  - 16 html depoda hiç izlenmemiş: `git ls-files` yalnız index.html, geçmişte de yok; `.gitignore`'da. 8.2:60 da "depoda yok" diyor. Taşınacak dosya yok, `docs/gorsel/inceleme/` açılmadı, 8.2 değişmedi.
+  - Geliştirme sunucusu ve deneme seti bunlara bağlı değil.
+
+### Deneme
+- `npx tsc --noEmit && npm run build`: geçti (yalnız 800 kB parça uyarısı, eskiden de var).
+- Değişiklik öncesi taban: 76/76, parmak izi f37329939d32.
+- `npm run deneme` (testçi), iki tur da 76/76, parmak izi f37329939d32. Tabanla aynı. Tur 1: 718 sn, tur 2: 713 sn.
+- GitHub dal denemesi (deneme.yml) #23 (koşu 50351027578, commit 6b528b5): **success**, 76/76, parmak izi f37329939d32. Toplam 28 dk; deneme seti 27:10. Önceki #22 yeni push yüzünden iptal edildi. Bu koşuda Playwright önbelleği yoktu (ilk koşu), kuruldu ve kaydedildi; sonraki koşular önbellekten alır.
+
+### Uzman onayları (A.6)
+- teknik-sanatci: **ONAY**, engelleyici yok. Küçükler düzeltildi: inen MB yorumu/kodu, doku hesabına 5 sn önbellek, rapora "tahmin" kapsamı. Kalan küçükler (#67):
+  - ShaderMaterial uniform dokuları ve gölge haritası sayılmıyor (az sayar).
+  - Modeller sırayla yüklenirse onLoad erken gelebilir.
+  - Keskinlik düğmesine basınca bir kerelik takılma olur.
+  - Başka bölümde ikinci gölgeli ışık olursa gölge düğmesi onu kapatmaz.
+- kural-bekcisi: önce **RET** (engelleyici: Unity efektlerinde dosya bazında CC0 kanıtı yok). Kanıt eklendi, CI yolu düzeltildi, sonra **ONAY**.
+- testci: tsc + build geçti; 2 tur 76/76, parmak izi aynı; madde 1 dist denetimi ✅.
+
+### Açık kalanlar (ana sayfaya sorulacak)
+- Karar #90 ve Kart 02-04 recast/bvh'yi hâlâ "kurulu" diyor; denetim M10 karar güncellemesi istiyor. Karar günlüğü bu kartın dosyası değil.
+- `kart-kabul.sh`'deki depo adı sabiti (kullanıcı adı içeriyor) kişisel bilgi kuralına göre değerlendirilsin. Önceden vardı, değiştirilmedi.
+- `lisans-kontrol.sh` yalnız adın geçtiğine bakar, kaynak/lisans sütununun doluluğuna bakmaz (kartın istediği kadar).
+- Normal haritası kullanmama kararının teknik belgeye yazılması (denetim P9/V5) bu kartın dosyası değil.
+- Telefon denemesi: iPhone'da "Raporu kopyala", keskinlik ve gölge düğmeleri ana sayfada bekliyor.
