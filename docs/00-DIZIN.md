@@ -45,5 +45,8 @@ Bütün belgeleri okuma. Soruna bak, yalnız o dosyayı (ve gerekirse "Kısa öz
 
 Yeni belge eklenince bu dizine bir satır eklenir.
 
-## Denetim raporları (`docs/denetim/`): 2026-12-13 Aşama 7 kapısı öncesi
-- `docs/mekan/`: Aşama 9 mekân planı (9.1 liste)
+## Denetim raporları (`docs/denetim/`): 2026-12-13 Aşama 7 kapısı öncesi · 2026-12-18 temel denetimi (#111)
+## İş kartları (`docs/kartlar/`): KALIP.md (kart kalıbı, açılış metni, kabul adımları) · NN-*.md kartlar ve NN-gorseller/ · `araclar/kart-kabul.sh`
+## Bölüm kodu (`oyun/src/bolumler/`): bolum.ts (seçim), zemin.ts (yükselti kancası), 0-deneme/, 4-saribel/ (harita, sahne, saribel, parca, araSahne)
+- `docs/mekan/`: Aşama 9 mekân planı (9.1 liste · 9.2 Sarı-Bel kuşbakışı haritası)
+- `docs/teknik/katir-hazirlik.md`: Malgun'un boz katırı (Kart 20, #109)

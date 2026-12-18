@@ -12,7 +12,7 @@ Dayanak: Karar #.. / kullanıcı notu (tarih)
 - ...
 
 ## Dokunulabilecek dosyalar (bunların dışı yasak)
-(her dosya ayrı ters tırnak içinde TAM YOLLA yazılır: `oyun/src/a.ts`, `oyun/src/b.ts`; kısaltılmış ad yazılmaz, kart-kabul.sh yalnız tam yolu tanır)
+(her satır "- `tam/yol`" ile başlar ve tek yol taşır; kısaltılmış ad yazılmaz. Açıklama ters tırnak içine yazılmaz. Dokunulmaması gereken yol bu bölüme yazılmaz, "Geçerli kurallar"a yazılır. kart-kabul.sh yalnız satır başındaki ilk ters tırnağı tanır)
 - ...
 
 ## Geçerli kurallar (ana sayfa buraya yalnız bu işe dokunan kuralları tek satırla yazar)
@@ -27,10 +27,12 @@ Dayanak: Karar #.. / kullanıcı notu (tarih)
 ## Bitti sayılması için
 - [ ] ...
 - [ ] `cd oyun && npx tsc --noEmit && npm run build` geçti
-- [ ] deneme seti geçti (kart 01 bitince)
+- [ ] deneme seti 2 tur geçti; GitHub dal denemesi yeşil
+- [ ] görseller JPEG/WebP, en çok 1280 px, kart başına en çok 3 MB (#111)
+(Kart bitince Durum: "bitti · telefon: bekliyor"; telefon denemesi ana sayfada, E.8)
 
 ## Sonuç (iş sayfası doldurur)
-- Ne yapıldı, uzman onayları, açık kalanlar, kullanıcıya sorulacaklar
+- Ne yapıldı, uzman onayları, açık kalanlar, kullanıcıya sorulacaklar (kısa tut: en çok ~60 satır)
 ```
 
 ## İş sayfası açılış metni (ana sayfa her iş sayfasına aynen verir; yalnız NN, dosya ve dal değişir)

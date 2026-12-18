@@ -26,7 +26,7 @@ Aşağıdaki "Önce bunları oku" listesini ve başka belgeleri okuma. Kartta ya
 
 ## Git
 - Dal: `claude/festive-fermi-exa8pe`. Her onaylı adımdan sonra commit + push, sonra Pages derlemesini kontrol et.
-- Commit ve belgelerde model adı yazılmaz. Depo herkese açık: kişisel bilgi yazılmaz.
+- Commit ve belgelerde model adı yazılmaz. Commit imzası yalnız `Co-Authored-By: Claude <noreply@anthropic.com>`; model adlı hazır imza kullanılmaz (#107). Depo herkese açık: kişisel bilgi yazılmaz.
 
 ## Deneme
 - `cd oyun && npx tsc --noEmit && npm run build`

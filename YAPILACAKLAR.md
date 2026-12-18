@@ -3,16 +3,20 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Sırada: destan parçası metinleri (Gİ1–3; kültür danışmanı kaynaktan hazırlar, kullanıcı seçer), sonra cila kartı. Sarı-Bel baştan sona, Malgun'un boz katırıyla oynanır (#106–#110).
+- **Kart 22 iş sayfasında (2026-12-18):** temel 1: telefon raporu (bütün oturum, en kötü an, açılış, bellek; keskinlik/gölge düğmeleri), deneme makinesi süre sınırı ve kabul betiği açığı, lisans kayıtları + Meshy iş numaraları, kullanılmayan dosyalar (#111).
 
-## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
-1. Aşama 9.3–9.4: Sarı-Bel'i bloklarla kurup oynamak (plan #104), kod klasörü `oyun/src/bolumler/4-saribel/` (#88). Navmesh gerekmez (yol düğümleri).
-2. Aşama 8 kalanları: Albarstı'yı yeniden ele alma (kullanıcı 2026-12-15: "hiç güzel olmamış"; neyin kötü olduğu kılıklardan ÖNCE kullanıcıya sorulacak) → kılıklar modeli (keçi, sarı köpek, çam) → kamerayı kapatan düşman → 8.5 performans
-3. Sonra: model → animasyon → sinematik → ses → test ve yayın (iş sayfalarıyla)
+## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla; temel planı #111)
+1. Kart 22 bitince: kullanıcı telefonda Sarı-Bel'i baştan sona oynar, "Raporu kopyala" metnini yapıştırır + kısa anket (akıcılık, ısınma, vuruş hissi, savuşturma, ses).
+2. Ana sayfa: ham Meshy dosyalarını saklama yeri araştırması (depo dışı; sınırlar) → kullanıcıya öneri.
+3. Kart D: deneme setini bölümlere ayırma (madde tablosu, bölüm seçimi, süre, sonuç dosyası, yükleme döngüleri sanal saate).
+4. Kart F: bölüm altyapısını genelleştirme (bölüm kayıt defteri, kayıt bölümden bağımsız + göç, yeteneklerin bölümler arası taşınması).
+5. Dikey dilim: Malgun arenası son kalitede (zemin, ot, ışık, gerçek modeller) → telefonda ölçüm → kullanıcıya "görünüş bu mu".
+6. Yanında: destan parçası metinleri (Gİ1–3), Sırgak/Çubak kültür araştırması, cila kartı.
+7. İkinci bölümden önce: ortak düşman yapısı ve kamera ayrımı (yeni düşman türünden önce); Albarstı (önce kullanıcıya neyin kötü olduğu sorulur); kılıklar.
 
 ## ✅ Bu dönem bitenler
 - Aşama 7 kapısı (#85), 9.1 mekân listesi (#86), Kural F sayfa düzeni (#87, #88)
-- Deneme seti (#89) ve sanal saatle kararlı hâli (#94): 23 madde, ~1 dk; GitHub'da otomatik yayın kapısı (#97)
+- Deneme seti (#89) ve sanal saatle kararlı hâli (#94; bugün 76 madde, tur ~15 dk); GitHub'da otomatik yayın kapısı (#97)
 - Yapım verileri listesi (Kart 02), ilk indirme (#90): Sarı-Bel dokuları, gökyüzü, 4 kaya, 6 efekt atlası (CC0)
 - Düşman planı (#91); U2a duvar çarpışması (#92); U1 kişilik (#93); U4 tepkiler (#95); kurtlar kaçabilir istisnası (#96); U3 hareket doğallığı + yada taşı morale (#98); ayak kayması (#99); yeni yürüme klipleri, kurt kemikleri (#100); U5 gizlenme + tüfekçi dipçik (#102); efektler (#103); 9.2 Sarı-Bel planı (#104); bölüm altyapısı + Sarı-Bel Parça 1 (#106); Sarı-Bel Parça 2 (#107); Sarı-Bel Parça 3, bölüm baştan sona (#108); Malgun'un bineği hazırlığı, boz katır (#109); boz katır oyunda (#110)
 - Aşama 8'den: Almambet, yağmacı, okçu, gözcü, tüfekçi, kurt sürüsü, kalkanlı oyunda (#72, #73); Malgun, Kocacaş, Albarstı, patron kamerası (#79–#82); Manas zinciri (#83); okçu ve tüfekçi saldırıyor (#84). Manas modeli 15 hareketle oyunda; iPhone'da denendi (#85).
