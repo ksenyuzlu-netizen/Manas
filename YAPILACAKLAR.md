@@ -3,10 +3,10 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- **Kart 23 iş sayfasında (2026-12-18):** oyun ayar menüsü (sol üst ⏸, 3 sekme, gerçek duraklatma) + geliştirici paneli ayrı (FPS kutusundan, 3 sekme) (#113).
+- **Telefon denemesi bekleniyor (2026-12-18):** Kart 23 ayar menüsü yayında (#114). Kullanıcı sağ üstteki FPS kutusu → Sahne → "Sarı-Bel (yapımda)" seçer, baştan sona oynar, FPS kutusu → "Raporu kopyala", metni yapıştırır; ⏸ menüsünü de dener; sonra kısa anket.
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla; temel planı #111)
-1. Kart 23 bitince: kullanıcı telefonda Sarı-Bel'i baştan sona oynar, "Raporu kopyala" metnini yapıştırır + kısa anket (akıcılık, ısınma, vuruş hissi, savuşturma, ses).
+1. (Şu an) kullanıcı telefonda Sarı-Bel'i baştan sona oynar, "Raporu kopyala" metnini yapıştırır + kısa anket (akıcılık, ısınma, vuruş hissi, savuşturma, ses).
 2. Ana sayfa: ham Meshy dosyalarını saklama yeri araştırması (depo dışı; sınırlar) → kullanıcıya öneri.
 3. Kart D: deneme setini bölümlere ayırma (madde tablosu, bölüm seçimi, süre, sonuç dosyası, yükleme döngüleri sanal saate).
 4. Kart F: bölüm altyapısını genelleştirme (bölüm kayıt defteri, kayıt bölümden bağımsız + göç, yeteneklerin bölümler arası taşınması).
@@ -18,7 +18,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - Aşama 7 kapısı (#85), 9.1 mekân listesi (#86), Kural F sayfa düzeni (#87, #88)
 - Deneme seti (#89) ve sanal saatle kararlı hâli (#94; bugün 76 madde, tur ~15 dk); GitHub'da otomatik yayın kapısı (#97)
 - Yapım verileri listesi (Kart 02), ilk indirme (#90): Sarı-Bel dokuları, gökyüzü, 4 kaya, 6 efekt atlası (CC0)
-- Düşman planı (#91); U2a duvar çarpışması (#92); U1 kişilik (#93); U4 tepkiler (#95); kurtlar kaçabilir istisnası (#96); U3 hareket doğallığı + yada taşı morale (#98); ayak kayması (#99); yeni yürüme klipleri, kurt kemikleri (#100); U5 gizlenme + tüfekçi dipçik (#102); efektler (#103); 9.2 Sarı-Bel planı (#104); bölüm altyapısı + Sarı-Bel Parça 1 (#106); Sarı-Bel Parça 2 (#107); Sarı-Bel Parça 3, bölüm baştan sona (#108); Malgun'un bineği hazırlığı, boz katır (#109); boz katır oyunda (#110); temel denetimi (#111); temel 1: rapor, CI, lisans (#112)
+- Düşman planı (#91); U2a duvar çarpışması (#92); U1 kişilik (#93); U4 tepkiler (#95); kurtlar kaçabilir istisnası (#96); U3 hareket doğallığı + yada taşı morale (#98); ayak kayması (#99); yeni yürüme klipleri, kurt kemikleri (#100); U5 gizlenme + tüfekçi dipçik (#102); efektler (#103); 9.2 Sarı-Bel planı (#104); bölüm altyapısı + Sarı-Bel Parça 1 (#106); Sarı-Bel Parça 2 (#107); Sarı-Bel Parça 3, bölüm baştan sona (#108); Malgun'un bineği hazırlığı, boz katır (#109); boz katır oyunda (#110); temel denetimi (#111); temel 1: rapor, CI, lisans (#112); ayar menüsü + gerçek duraklatma (#113, #114)
 - Aşama 8'den: Almambet, yağmacı, okçu, gözcü, tüfekçi, kurt sürüsü, kalkanlı oyunda (#72, #73); Malgun, Kocacaş, Albarstı, patron kamerası (#79–#82); Manas zinciri (#83); okçu ve tüfekçi saldırıyor (#84). Manas modeli 15 hareketle oyunda; iPhone'da denendi (#85).
 
 ## 📱 iPhone denemesi (Aşama 7 kapısı) ✅ 2026-12-15
@@ -33,6 +33,7 @@ Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir
 - Meshy: API anahtarı güvenli formla kuruldu (2026-12-13), bakiye sorgusu çalışıyor. Her üretimden önce kredi sorulur.
 
 ## 📝 Sonraya notlar
+- Kart 23 küçükleri: menü açıkken çizim sürüyor (pil: düşük kare hızı); örtü koyuluğu #120e0be8 önerisi (kullanıcı zevki); Devam sonrası kısa geri sayım (isteğe bağlı); oyuncu.ts kamera geri dönüş beklemesi gerçek saatte; geliştirici paneli yayın öncesi gizlenecek (#113); "Tam ekran için" uyarısı menünün arkasında görünüyor.
 - Kart 20 notları: destanda Malgun'un silahı "ev gibi aybalta" (K L.61658 civarı); oyunda kullanıcı seçimiyle gürz (8.5). İleride kültür danışmanıyla bakılabilir. A.8'deki "yapımcı" adımını ana sayfa yürütür (ayrı ajan yok).
 - Kart 19 küçükleri (cila kartına): Malgun silueti mor duvara karşı zayıf (sırt ışığı ya da duvar bir ton açık); arenada alt kenarda Almambet kesiliyor; arena duvarı ve kaya blokları düz. Katır kartı için: Malgun duvardan 4,5 m, çizginin üstünde durur. Yer tutucular: "Beejin (yapımda)", sur silueti, "Sarı-Bel tamamlandı (yapımda)", Almambet son vuruş ara sahnesi (#30). Kart 21 küçükleri: şerit ucunda katırın arkası çevre taşlarına taşıyor (1 m pay); çağrıdan uyarıya bekleme uzun (Malgun yürüyerek çekiliyor).
 - Cila kartı (Kart 13–15 küçükleri): Kocacaş tüfeğine namlu dumanı; Albarstı ocaklarının savaş halkasına yakınlığı; `uzakci.ts`'te eski gri küre ölü kodu; dipçikte kavrama yakın çekimi ve ayak kayması ölçülmedi; dipçik uyarısına alt sınır; rüzgâr noktaları durağanda soluk (telefonda bakılacak); dur-kalk sıklığı (geçiş oranı kalkanlı %11, kurt ve yağmacı %15; eşik %10); tüfekçi sol dirseği (IK dirsek hedefi); gözcü mızrak dipçiği havada olabilir; yağmacı bıçağı bacağa yakın; kurt yatışta ön bacak dik; deneme parmak izi 6 turda 1 kez farklı (incelenecek).
