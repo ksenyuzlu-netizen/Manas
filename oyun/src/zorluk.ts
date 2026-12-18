@@ -1,6 +1,5 @@
 import { ayar } from './ayarlar';
 import type { Zorluk } from './kayit';
-import { BOLUM_ADLARI, bolumeGec, type BolumKimlik } from './bolumler/bolum';
 
 // Adım 7.8 (Karar #60): üç zorluk (#27): Hikâye · Dengeli · Zorlu; oyun sırasında değiştirilebilir.
 // Değişen (4.3): sana gelen ve senin verdiğin hasar, aynı anda saldıran sayısı, uyarı süresi,
@@ -50,6 +49,8 @@ export const zorluk = {
     uygula();
   },
   dinle(f: (z: Zorluk) => void): void { dinleyiciler.push(f); f(this.adi); },
+  /** Kart 23: seçili zorluğun değerlerini sürgülere yeniden koyar (İnce ayarları sıfırla'dan sonra). */
+  uygula(): void { uygula(); },
   satir(): string { const d = this.deger; return `Zorluk: ${d.ad}${secili ? '' : ' (seçilmedi)'} · hasar al ×${d.hasarAl} ver ×${d.hasarVer} · saldıran ${d.saldiran}`; },
 };
 
@@ -62,21 +63,15 @@ function uygula(): void {
 }
 uygula();
 
-/** İlk açılışta seçim ekranı. Seçilince kapanır. */
-export function zorlukSor(bolum: BolumKimlik = 'deneme'): void {
+/** İlk açılışta seçim ekranı: yalnız zorluk sorulur (Kart 23, #113: bölüm seçimi geliştirici panelinde). Seçilince kapanır. */
+export function zorlukSor(): void {
   if (zorluk.secildi) return;
   const kutu = document.createElement('div');
   kutu.id = 'zorluk-sec';
-  // Kart 17: zorluk sorusunun yanında bölüm seçimi; dokununca o bölümle yeniden açılır (zorluk sorusu yine gelir).
-  const bolumler = (Object.keys(BOLUM_ADLARI) as BolumKimlik[]).map((b) =>
-    `<button class="zs-bolum" data-bolum="${b}" style="display:inline-block;padding:6px 10px;margin-left:6px;font-size:13px${b === bolum ? ';border-color:#c9a24a' : ''}">${BOLUM_ADLARI[b]}${b === bolum ? ' ✓' : ''}</button>`).join('');
-  kutu.innerHTML = `<div class="zs-ic"><div class="zs-bolumler" style="font-size:13px;text-align:center">Bölüm: ${bolumler}</div><h2>Zorluk seç</h2>${(Object.keys(ZORLUKLAR) as Zorluk[]).map((z) =>
+  kutu.innerHTML = `<div class="zs-ic"><h2>Zorluk seç</h2>${(Object.keys(ZORLUKLAR) as Zorluk[]).map((z) =>
     `<button data-z="${z}"${z === 'dengeli' ? ' class="onerilen"' : ''}><b>${ZORLUKLAR[z].ad}</b><span>${ZORLUKLAR[z].aciklama}</span></button>`).join('')}
-    <p>Sonra ayarlardan değiştirebilirsin.</p></div>`;
+    <p>Sonra ⏸ menüsünden değiştirebilirsin.</p></div>`;
   kutu.addEventListener('pointerdown', (e) => e.stopPropagation());
-  kutu.querySelectorAll<HTMLButtonElement>('button[data-bolum]').forEach((b) => b.addEventListener('click', () => {
-    if (b.dataset.bolum !== bolum) bolumeGec(b.dataset.bolum as BolumKimlik);
-  }));
   kutu.querySelectorAll<HTMLButtonElement>('button[data-z]').forEach((b) => b.addEventListener('click', () => {
     zorluk.koy(b.dataset.z as Zorluk);
     kutu.remove();
@@ -84,21 +79,30 @@ export function zorlukSor(bolum: BolumKimlik = 'deneme'): void {
   document.body.appendChild(kutu);
 }
 
-/** Panel için: üç düğme. */
-export function zorlukBolumu(): HTMLElement {
-  const bolum = document.createElement('details');
-  bolum.open = true;
-  bolum.innerHTML = '<summary>Zorluk (7.8)</summary>';
-  const d = document.createElement('div');
-  d.className = 'dugmeler';
+/** Kart 23: oyuncu menüsünün Oyun sekmesinde zorluk seçimi (üç büyük düğme; seçili: altın çerçeve + ✓; altında açıklaması). */
+export function zorlukSecici(): HTMLElement {
+  const kap = document.createElement('div');
+  kap.className = 'm-ayar m-zorluk';
+  kap.innerHTML = '<div class="m-etiket"><span>Zorluk</span></div>';
+  const sira = document.createElement('div');
+  sira.className = 'm-secim';
+  const aciklama = document.createElement('p');
+  aciklama.className = 'm-aciklama';
   const dugmeler = (Object.keys(ZORLUKLAR) as Zorluk[]).map((z) => {
     const b = document.createElement('button');
-    b.addEventListener('click', () => { zorluk.koy(z); yaz(); });
+    b.dataset.z = z;
+    b.addEventListener('click', () => zorluk.koy(z));
     return { z, b };
   });
-  const yaz = () => { for (const { z, b } of dugmeler) b.textContent = `${ZORLUKLAR[z].ad}${zorluk.adi === z ? ' ✓' : ''}`; };
-  yaz();
-  d.append(...dugmeler.map((x) => x.b));
-  bolum.append(d);
-  return bolum;
+  sira.append(...dugmeler.map((x) => x.b));
+  kap.append(sira, aciklama);
+  zorluk.dinle((secilen) => {
+    for (const { z, b } of dugmeler) {
+      b.textContent = `${ZORLUKLAR[z].ad}${z === secilen ? ' ✓' : ''}`;
+      b.classList.toggle('secili', z === secilen);
+      b.setAttribute('aria-pressed', String(z === secilen));
+    }
+    aciklama.textContent = ZORLUKLAR[secilen].aciklama;
+  });
+  return kap;
 }

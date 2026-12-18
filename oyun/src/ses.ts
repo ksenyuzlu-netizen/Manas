@@ -4,8 +4,11 @@ import { ayar } from './ayarlar';
 
 let ctx: AudioContext | null = null;
 let gurultu: AudioBuffer | null = null;
+/** Kart 23: oyuncu menüsü açıkken ses askıda; menüdeki dokunuşlar sesi yeniden açmaz. */
+let askida = false;
 
 function ac(): void {
+  if (askida) return;
   if (!ctx) {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
@@ -21,6 +24,18 @@ function ac(): void {
     b.start();
   }
   if (ctx.state !== 'running') void ctx.resume();
+}
+
+/** Kart 23: menü açılınca ses askıya alınır. */
+export function sesAskiya(): void {
+  askida = true;
+  if (ctx && ctx.state === 'running') void ctx.suspend();
+}
+
+/** Kart 23: menü kapanınca (Devam dokunuşunun içinde: iOS kullanıcı hareketi ister) ses sürer. */
+export function sesDevam(): void {
+  askida = false;
+  if (ctx && ctx.state !== 'running') void ctx.resume();
 }
 
 export function sesHazirla(): void {

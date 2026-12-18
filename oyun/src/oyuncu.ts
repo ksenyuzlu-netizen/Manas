@@ -503,7 +503,7 @@ export class Oyuncu {
     bas.y += this.dikeyEk;
     if (this.ilkKare) {
       this.odak.copy(bas);
-      this.uzak = this.gercekUzak = this.dovus ? ayar.kamDovus : ayar.kamUzak;
+      this.uzak = this.gercekUzak = (this.dovus ? ayar.kamDovus : ayar.kamUzak) * ayar.kamCarpan; // Kart 23: oyuncunun kamera uzaklığı çarpanı (varsayılan 1)
       this.ilkKare = false;
     }
     // Odak noktası karakteri yaylı izler.
@@ -516,8 +516,8 @@ export class Oyuncu {
     // 4.7 / #32: patronda kamera daha geri ve yüksek bakar (dev ekrana sığsın; kilit göğüste).
     const patron = !!pk;
     const kadraj = this.bolum.kesifKadraj?.() ?? null; // Kart 19: Sarı-Bel sırtında keşif kamerası yakın (sinematograf)
-    const kesifUzak = ayar.kamUzak * (kadraj?.uzakCarpan ?? 1);
-    const hedefUzak = pk ? (pk.mesafe < 5 ? pk.ayar.yakinUzak : pk.ayar.uzak) + this.uzakEk : this.dovus ? ayar.kamDovus : this.gizlenme === 'comel' ? kesifUzak * 0.75 : kesifUzak; // yüz üstünde kamera yakınlaşmaz (yer görünsün)
+    const kesifUzak = ayar.kamUzak * ayar.kamCarpan * (kadraj?.uzakCarpan ?? 1);
+    const hedefUzak = pk ? (pk.mesafe < 5 ? pk.ayar.yakinUzak : pk.ayar.uzak) + this.uzakEk : this.dovus ? ayar.kamDovus * ayar.kamCarpan : this.gizlenme === 'comel' ? kesifUzak * 0.75 : kesifUzak; // yüz üstünde kamera yakınlaşmaz (yer görünsün)
     this.uzak = yay(this.uzak, hedefUzak, this.uzakHiz, gecis, dt); // 4.7: gizlenirken yakın
     // Kart 18 (sinematograf, Kart 17 küçüğü): bölümde keşif kadrajı yana ~15° kayık (odak 1,3 m sağda); deneme alanında aynen.
     this.omuz = yay(this.omuz, patron ? PATRON_OMUZ : this.dovus ? 0 : zeminVar() ? kadraj?.omuz ?? OMUZ_BOLUM : OMUZ, this.omuzHiz, gecis, dt);

@@ -6,10 +6,11 @@ import { surumKontrol } from './surum';
 import { Kontrol } from './kontrol';
 import { Oyuncu } from './oyuncu';
 import { Kayitci, yeniKayit, type Kayit } from './kayit';
-import { ayarBolumu, ayarSatiri } from './ayarlar';
+import { anahtarBolumu, ayarGorunumuYenile, ayarSatiri, inceAyarBolumu } from './ayarlar';
 import { sesHazirla } from './ses';
 import { Hud } from './hud';
-import { zorluk, zorlukBolumu, zorlukSor } from './zorluk';
+import { zorluk, zorlukSor } from './zorluk';
+import { Menu } from './menu';
 import { uyariOklari } from './uyariOklari';
 import { bolumSec } from './bolumler/bolum';
 import { DENEME_BOLUMU } from './bolumler/0-deneme/deneme';
@@ -73,33 +74,43 @@ const kontrol = new Kontrol();
 const oyuncu = new Oyuncu(manas, kamera, scene, engeller, carpismalar, otlar, saribel ?? DENEME_BOLUMU);
 if (sbSahne && saribel) { sbSahne.ortamKur(renderer); saribel.sahneBagla(sbSahne, kontrol); } // Kart 18: parçalar ve ara sahne
 
-// 7.8: zorluk; ilk açılışta sorulur.
-gosterge.bolumEkle(zorlukBolumu());
-gosterge.bolumEkle(bolumBolumu(bolumKimlik)); // Kart 17: bölüm seçimi (panel)
-zorlukSor(bolumKimlik);
+// 7.8: zorluk; ilk açılışta yalnız zorluk sorulur (Kart 23, #113). Sonra ⏸ menüsünden değişir.
+zorlukSor();
 
-// Adım 7.1: ayar sürgüleri ve dövüş modu düğmesi panelde; değerler rapora girer.
-gosterge.bolumEkle(ayarBolumu([
-  { ad: 'Dövüş modu', al: () => oyuncu.dovus, koy: (a) => (oyuncu.dovus = a) },
-  { ad: 'Saldıran kukla', al: () => oyuncu.savunma.acik, koy: (a) => (oyuncu.savunma.acik = a) },
+// Kart 23: geliştirici paneli Sahne sekmesi: bölüm, düşman getir, patronlar, Kut/can, dövüş modu ve kukla (yazılar aynı).
+gosterge.sekmeyeEkle('sahne', bolumBolumu(bolumKimlik)); // Kart 17
+gosterge.sekmeyeEkle('sahne', anahtarBolumu('Düşman getir', [
   { ad: 'Yağmacıları yeniden getir', eylem: () => { for (const y of oyuncu.yagmacilar) y.sifirla(); } },
   { ad: 'Kurtları yeniden getir', eylem: () => oyuncu.suru.sifirla() },
   { ad: 'Kalkanlıyı yeniden getir', eylem: () => { for (const k of oyuncu.kalkanlilar) k.sifirla(); } },
   { ad: 'Okçu ve tüfekçiyi yeniden getir', eylem: () => { for (const u of oyuncu.uzakcilar) u.sifirla(); } },
+  { ad: 'Gözcüleri yeniden getir', eylem: () => { for (const g of oyuncu.gozculer) g.sifirla(); } },
+]));
+gosterge.sekmeyeEkle('sahne', anahtarBolumu('Malgun', [
   { ad: 'Malgun\'u yeniden getir', eylem: () => { oyuncu.malgun?.sifirla(); for (const y of oyuncu.malgunKorumalari) y.sifirla(); } },
   { ad: 'Malgun: aşama 2\'ye geç', eylem: () => oyuncu.malgun?.asamayaGec(2) },
   { ad: 'Malgun: aşama 3\'e geç', eylem: () => oyuncu.malgun?.asamayaGec(3) },
   { ad: 'Malgun arenasına git', eylem: () => oyuncu.konumKoy({ x: -30, z: 16, yon: 0 }) },
-  { ad: 'Kocacaş arenasına git', eylem: () => oyuncu.konumKoy({ x: 25, z: 18, yon: 0 }) },
+]));
+gosterge.sekmeyeEkle('sahne', anahtarBolumu('Kocacaş', [
   { ad: 'Kocacaş\'ı yeniden getir', eylem: () => oyuncu.kocacas?.sifirla() },
   { ad: 'Kocacaş: aşama 3\'e geç', eylem: () => oyuncu.kocacas?.asamayaGec(3) },
-  { ad: 'Kut\'u doldur', eylem: () => { oyuncu.savas.kut = oyuncu.savas.kutEn; } },
-  { ad: 'Albarstı geçidine git', eylem: () => oyuncu.konumKoy({ x: -5, z: 44, yon: 0 }) },
+  { ad: 'Kocacaş arenasına git', eylem: () => oyuncu.konumKoy({ x: 25, z: 18, yon: 0 }) },
+]));
+gosterge.sekmeyeEkle('sahne', anahtarBolumu('Albarstı', [
   { ad: 'Albarstı\'yı yeniden getir', eylem: () => oyuncu.albarsti?.sifirla() },
   { ad: 'Albarstı: aşama 2\'ye geç', eylem: () => oyuncu.albarsti?.asamayaGec(2) },
-  { ad: 'Gözcüleri yeniden getir', eylem: () => { for (const g of oyuncu.gozculer) g.sifirla(); } },
-  { ad: 'Canı doldur', eylem: () => oyuncu.savunma.yenile() },
+  { ad: 'Albarstı geçidine git', eylem: () => oyuncu.konumKoy({ x: -5, z: 44, yon: 0 }) },
 ]));
+gosterge.sekmeyeEkle('sahne', anahtarBolumu('Oyuncu', [
+  { ad: 'Kut\'u doldur', eylem: () => { oyuncu.savas.kut = oyuncu.savas.kutEn; } },
+  { ad: 'Canı doldur', eylem: () => oyuncu.savunma.yenile() },
+  { ad: 'Dövüş modu', al: () => oyuncu.dovus, koy: (a) => (oyuncu.dovus = a) },
+  { ad: 'Saldıran kukla', al: () => oyuncu.savunma.acik, koy: (a) => (oyuncu.savunma.acik = a) },
+]));
+// Kart 23: İnce ayar sekmesi (oyuncu menüsünde olmayan sürgüler). Zorluğun koyduğu üç sürgü zorluk değişince yenilenir.
+gosterge.sekmeyeEkle('ince', inceAyarBolumu(['uyariSure', 'savusturPencere', 'supheHiz'], () => zorluk.uygula()));
+zorluk.dinle(() => ayarGorunumuYenile());
 const hud = new Hud(oyuncu.savunma, oyuncu.savas, () => oyuncu.kirkCilten(), () => oyuncu.cilten.kilitli);
 if (saribel) saribel.yerYazisi = (m) => hud.yerYazisi(m); // Kart 19: kontrastlı yer yazısı
 gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), `Gizlenme: ${oyuncu.gizli ? 'otta, eğik' : 'açıkta'}`, ...oyuncu.gozculer.map((g) => g.durumSatiri()), ...oyuncu.kalkanlilar.map((k) => k.durumSatiri()), ...oyuncu.uzakcilar.map((u) => u.durumSatiri()), oyuncu.malgun?.durumSatiri() ?? '', oyuncu.kocacas?.durumSatiri() ?? '', oyuncu.albarsti?.durumSatiri() ?? '', oyuncu.cilten.durum(), oyuncu.almambet.durumSatiri(), zorluk.satir(), ayarSatiri(), saribel?.satir() ?? ''];
@@ -154,7 +165,7 @@ gosterge.kayitSatiri = () => {
   const hata = kayitci.sonHata ? ` · HATA: ${kayitci.sonHata}` : '';
   return `son ${zaman} · açılan: ${kayitci.kaynak} · silme izni: ${kayitci.silmeIzni} · konum ${k.x.toFixed(1)}, ${k.z.toFixed(1)} · oynama ${Math.floor(kayit.oynamaSn / 60)} dk${hata}`;
 };
-gosterge.yeniOyun = () => {
+function yeniOyun(): void {
   void (async () => {
     await kayitci.sifirla();
     kayit = yeniKayit();
@@ -162,7 +173,10 @@ gosterge.yeniOyun = () => {
     oyuncu.yenidenBasla();
     oturumBasi = oyunSaati();
   })();
-};
+}
+
+// Kart 23: oyuncu menüsü (sol üst ⏸). Açıkken oyun durur; açılış ve kapanışta saatin birikmiş süresi boşa çekilir.
+const menu = new Menu({ kontrol, yeniOyun, surum: `sürüm ${__SURUM__} · ${__TARIH__}`, degisti: () => { saat.getDelta(); } });
 
 function dongu(): void {
   const dt = Math.min(saat.getDelta(), 0.1);
@@ -208,4 +222,4 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Yalnız geliştirme sunucusunda: denemeler için oyun nesnesine erişim (yayın sürümüne girmez).
-if (import.meta.env.DEV) { (window as unknown as { bolum: unknown }).bolum = saribel; (window as unknown as { kontrol: unknown }).kontrol = kontrol; (window as unknown as { oyun: unknown }).oyun = oyuncu; (window as unknown as { cizer: unknown }).cizer = renderer; (window as unknown as { efekt: unknown }).efekt = efekt; (window as unknown as { hud: unknown }).hud = hud; (window as unknown as { __saat: unknown }).__saat = saatModulu; }
+if (import.meta.env.DEV) { (window as unknown as { bolum: unknown }).bolum = saribel; (window as unknown as { kontrol: unknown }).kontrol = kontrol; (window as unknown as { oyun: unknown }).oyun = oyuncu; (window as unknown as { cizer: unknown }).cizer = renderer; (window as unknown as { efekt: unknown }).efekt = efekt; (window as unknown as { hud: unknown }).hud = hud; (window as unknown as { __saat: unknown }).__saat = saatModulu; (window as unknown as { __menu: unknown }).__menu = menu; }

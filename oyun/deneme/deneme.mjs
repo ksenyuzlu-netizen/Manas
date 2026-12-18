@@ -137,6 +137,7 @@ async function tikla(secici, yazi) {
 }
 async function panel(yazi) {
   if (await ev(() => document.getElementById('panel').hidden)) await tikla('#bilgi');
+  await tikla('#panel [data-sekme="sahne"]', 'Sahne'); // Kart 23: deneme düğmeleri Sahne sekmesinde
   await tikla('#panel button', yazi);
   await tikla('#bilgi');
 }
@@ -1756,6 +1757,7 @@ async function efektMalgunIkinci() {
 const SB = { yuruSn: 150, kovalaSn: 30, butceYerleri: [[-28, 36], [8, 10], [0, -6], [20, -10], [45, -16], [20, -22], [-5, -28], [20, -34], [48, -34]] };
 async function sbAcilis() {
   await ev(() => document.getElementById('panel').hidden).then(async (gizli) => { if (gizli) await tikla('#bilgi'); });
+  await tikla('#panel [data-sekme="sahne"]', 'Sahne'); // Kart 23
   await p.locator('#panel button[data-bolum="saribel"]').tap(); // dokunmatik (fare değil)
   await p.waitForURL(/bolum=saribel/, { timeout: 30000 });
   const t0 = Date.now();
@@ -2909,6 +2911,322 @@ async function oyunSaatiMaddesi() {
     `0,5 sn'de saat +${(t1 - t0).toFixed(0)} ms · uyarı ${geldi ? 'geldi' : 'gelmedi'} · duraklamada (1 sn) kurma t ${once.t.toFixed(3)} → ${durgun.t.toFixed(3)}, saat ${dondu ? 'dondu' : 'İLERLEDİ'} · devamda 0,1 sn sonra t ${sonra.t.toFixed(3)} (${sonra.durum}), sayaç ${sonra.sayac === once.sayac ? 'aynı' : 'DEĞİŞTİ'}`);
 }
 
+
+/** Menü sürgüsüne değer koyar (sürgü sürüklemenin yerine: input olayı, oyunun dinlediği olay). */
+const surguKoy = (yer, ad, deger) => ev(({ yer, ad, deger }) => {
+  const g = document.querySelector(`${yer} [data-ayar="${ad}"] input`);
+  g.value = String(deger); g.dispatchEvent(new Event('input', { bubbles: true }));
+  return Number(g.value);
+}, { yer, ad, deger });
+const surguOku = (yer, ad) => ev(({ yer, ad }) => Number(document.querySelector(`${yer} [data-ayar="${ad}"] input`).value), { yer, ad });
+const gorunur = (secici) => ev((s) => { const e = document.querySelector(s); if (!e || e.closest('[hidden]')) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }, secici);
+async function menuAc() { if (await ev(() => document.getElementById('menu').hidden)) await tikla('#menu-ac'); }
+async function menuKapat() { if (!(await ev(() => document.getElementById('menu').hidden))) await tikla('#devam'); }
+const anlikDurum = () => ev(() => {
+  const o = window.oyun;
+  return { saat: window.__saat.oyunSaati(), m: `${o.govde.position.x.toFixed(4)},${o.govde.position.z.toFixed(4)}`, kt: o.savunma.t, kd: o.savunma.durum,
+    y: o.yagmacilar.map((y) => `${y.durum}:${(y.t ?? 0).toFixed(4)}:${y.konum.x.toFixed(4)},${y.konum.z.toFixed(4)}`).join('|') };
+});
+
+/** 77b) Menü açılır ve oyun durur; Devam ile sürer. */
+async function menuDurur() {
+  await kuklaSahnesi();
+  await sn(0.5);
+  await tikla('#menu-ac');
+  const acildi = await gorunur('#menu') && await ev(() => window.__saat.menuDuraklatti());
+  const once = await anlikDurum();
+  await sn(1);
+  const sonra = await anlikDurum();
+  const dondu = JSON.stringify(once) === JSON.stringify(sonra);
+  await tikla('#devam');
+  const kapandi = await ev(() => document.getElementById('menu').hidden && !window.__saat.menuDuraklatti());
+  await sn(0.5);
+  const devam = await anlikDurum();
+  await ev(() => { window.oyun.savunma.acik = false; });
+  const ok = acildi && dondu && kapandi && Math.abs(devam.saat - sonra.saat - 500) < 1 && devam.y !== sonra.y;
+  yaz('77b', 'Menü: ⏸ ile açılır, oyun durur (Manas, yağmacılar, kurma 1 sn değişmez); Devam ile kapanır ve oyun sürer', ok,
+    `açıldı ${acildi} · 1 sn'de ${dondu ? 'hiçbir şey değişmedi' : `DEĞİŞTİ (${once.m} → ${sonra.m}, kukla t ${once.kt} → ${sonra.kt})`} · Devam: kapandı ${kapandi}, 0,5 sn'de saat +${(devam.saat - sonra.saat).toFixed(0)} ms, yağmacılar ${devam.y !== sonra.y ? 'hareket etti' : 'DURUYOR'}`);
+}
+
+async function menuJoystick() {
+  try { await menuJoystickIc(); } finally { await menuKapat().catch(() => {}); }
+}
+/** 77c) Joystick basılıyken menü açılır: Devam'dan sonra Manas kendiliğinden yürümez; menü açıkken sol yarı joystick başlatmaz. */
+async function menuJoystickIc() {
+  const iz = (m) => { if (process.env.DENEME_AYRINTI) console.log('  77c:', m); };
+  await temiz();
+  const joy = { x: 160, y: 260, id: 5 };
+  const g = await ev(() => window.__girdi);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [joy] });
+  await girdiBekle(g + 1);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...joy, y: 200 }] });
+  await sn(0.3);
+  const yurudu = await ev(() => window.kontrol.hareket.y > 0.5);
+  iz(`yürüdü ${yurudu}`);
+  // İkinci parmak ⏸'ya dokunur (joystick parmağı basılı kalır).
+  const { x, y } = await kutu('#menu-ac');
+  const g0 = await ev(() => window.__girdi);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...joy, y: 200 }, { x, y, id: 6 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x, y, id: 6 }] }); // yalnız ⏸ parmağı kalkar
+  await girdiBekle(g0 + 2);
+  const ikiParmak = await ev(() => !document.getElementById('menu').hidden);
+  const yol = ikiParmak ? 'iki parmak (joystick basılı)' : 'İKİ PARMAKLA AÇILMADI';
+  iz(yol);
+  if (await ev(() => document.getElementById('menu').hidden)) await tikla('#menu-ac');
+  iz('menü açık');
+  const birakildi = await ev(() => window.kontrol.hareket.x === 0 && window.kontrol.hareket.y === 0);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...joy, y: 150 }] });
+  await sn(0.1);
+  const tasimadi = await ev(() => window.kontrol.hareket.y === 0);
+  const g1 = await ev(() => window.__girdi);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await girdiBekle(g1 + 1);
+  // Menü açıkken sol yarıya yeni dokunuş: joystick başlamaz.
+  const g2 = await ev(() => window.__girdi);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 120, y: 330, id: 8 }] });
+  await girdiBekle(g2 + 1);
+  iz('sol yarı');
+  const joyYok = await ev(() => window.kontrol.joyId === null && window.kontrol.hareket.y === 0 && document.querySelector('.joy-taban').hidden);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: 120, y: 330, id: 8 }] });
+  await girdiBekle(g2 + 2);
+  await tikla('#devam');
+  await sn(0.5); // menü açılmadan önceki hızın yavaşlaması (durma 0,1 sn) biter
+  const m0 = await ev(() => window.oyun.govde.position.clone());
+  await sn(1);
+  const kaydi = await ev((m0) => Math.hypot(window.oyun.govde.position.x - m0.x, window.oyun.govde.position.z - m0.z), m0);
+  const ok = yurudu && ikiParmak && birakildi && tasimadi && joyYok && kaydi < 0.05;
+  yaz('77c', 'Menü: joystick basılıyken açılınca bırakılır; Devam\'dan sonra Manas kendiliğinden yürümez; menü açıkken sol yarı joystick başlatmaz', ok,
+    `önce yürüdü ${yurudu} · ⏸ (${yol}) · açılınca bırakıldı ${birakildi}, parmak oynayınca ${tasimadi ? 'kımıldamadı' : 'YÜRÜDÜ'} · menüde sol yarı joystick ${joyYok ? 'başlatmadı' : 'BAŞLATTI'} · Devam'dan sonra (0,5–1,5 sn) ${kaydi.toFixed(3)} m kaydı`);
+}
+
+/** 77d) Sekme geçişi: her sekmede içerik görünür, öteki sekmeler gizli. */
+async function menuSekmeler() {
+  await menuAc();
+  const sonuc = [];
+  let ok = await ev(() => !document.querySelector('#menu section[data-icerik="oyun"]').hidden); // her açılış Oyun'da
+  for (const s of ['goruntu', 'kontrol', 'oyun']) {
+    await tikla(`#menu [data-sekme="${s}"]`);
+    const r = await ev((s) => {
+      const b = [...document.querySelectorAll('#menu section[data-icerik]')];
+      const bu = b.find((x) => x.dataset.icerik === s);
+      return { gorunur: !bu.hidden && bu.getBoundingClientRect().height > 40 && bu.querySelectorAll('button, input').length > 0, digerGizli: b.filter((x) => x !== bu).every((x) => x.hidden) };
+    }, s);
+    sonuc.push(`${s}: ${r.gorunur ? 'içerik var' : 'BOŞ'}${r.digerGizli ? '' : ', öteki sekme AÇIK'}`);
+    ok &&= r.gorunur && r.digerGizli;
+  }
+  await menuKapat();
+  yaz('77d', 'Menü: Oyun / Görüntü / Kontrol sekmeleri dokunuşla geçer, yalnız seçilen sekme görünür', ok, sonuc.join(' · '));
+}
+
+/** 77e) Ayar değişir, saklanır ve yeniden açılışta korunur; Görüntü 'varsayılana döndür' yalnız kendi ayarlarını döndürür. */
+async function menuAyarSaklanir() {
+  await menuAc();
+  await tikla('#menu [data-sekme="goruntu"]');
+  // Sürgüye dokunmatik dokunuş: değer dokunulan yere atlar (sol uca yakın).
+  const sb = await p.locator('#menu [data-ayar="sarsinti"] input').boundingBox();
+  await p.locator('#menu [data-ayar="sarsinti"] input').tap({ position: { x: Math.round(sb.width * 0.2), y: Math.round(sb.height / 2) } });
+  await sn(0.1);
+  const yeni = await surguOku('#menu', 'sarsinti');
+  const sakli = await ev(() => JSON.parse(localStorage.getItem('kokcal.ince.1') ?? '{}').sarsinti);
+  // Yeniden açılış: aynı tarayıcıda ikinci sayfa (kayıt yuvalarına yazmaz), menüdeki sürgü saklanan değerle gelir.
+  const p2 = await p.context().newPage();
+  await p2.addInitScript(() => { const y = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (!String(k).startsWith('kokcal.kayit')) y.call(this, k, v); }; });
+  await p2.goto(ADRES);
+  await p2.waitForSelector('#menu [data-ayar="sarsinti"] input', { state: 'attached', timeout: 60000 });
+  const yeniden = await p2.evaluate(() => Number(document.querySelector('#menu [data-ayar="sarsinti"] input').value));
+  await p2.close();
+  // Varsayılana döndür: sarsıntı, efekt, görüş açısı döner; ses ve kamera hassasiyeti kalır.
+  await surguKoy('#menu', 'fov', 70);
+  await surguKoy('#menu', 'efektYogunluk', 0.5);
+  await surguKoy('#menu', 'ses', 0.5);
+  await surguKoy('#menu', 'kamHassas', 1.5);
+  await tikla('#menu section[data-icerik="goruntu"] .m-sifir');
+  const d = {};
+  for (const k of ['sarsinti', 'efektYogunluk', 'fov', 'ses', 'kamHassas']) d[k] = await surguOku('#menu', k);
+  const dondu = d.sarsinti === 60 && d.efektYogunluk === 1 && d.fov === 55 && d.ses === 0.5 && d.kamHassas === 1.5;
+  // Geri: varsayılanlar.
+  await surguKoy('#menu', 'ses', 0.8);
+  await tikla('#menu [data-sekme="kontrol"]');
+  await tikla('#menu section[data-icerik="kontrol"] .m-sifir');
+  const son = await ev(() => JSON.parse(localStorage.getItem('kokcal.ince.1')));
+  await menuKapat();
+  const ok = yeni !== 60 && sakli === yeni && yeniden === yeni && dondu && son.ses === 0.8 && son.kamHassas === 1 && son.sarsinti === 60;
+  yaz('77e', 'Menü: ekran sarsıntısı dokunuşla değişir, saklanır, yeniden açılışta korunur; Görüntü sekmesini döndürmek yalnız kendi ayarlarını döndürür', ok,
+    `sarsıntı 60 → ${yeni}, saklanan ${sakli}, yeniden açılışta ${yeniden} · döndürünce ${JSON.stringify(d)} · sonda varsayılan ${son.ses === 0.8 && son.kamHassas === 1 && son.sarsinti === 60}`);
+}
+
+/** 77f) Zorluk menüden: Zorlu → saklanır, savuşturma penceresi ve İnce ayar görüntüsü eşitlenir; sonra Dengeli. */
+async function menuZorluk() {
+  await menuAc();
+  await tikla('#menu [data-z="zorlu"]');
+  const z = await ev(() => ({ s: localStorage.getItem('kokcal.zorluk'), b: document.querySelector('#menu [data-z="zorlu"]').textContent, c: document.querySelector('#menu [data-z="zorlu"]').classList.contains('secili') }));
+  const zp = await surguOku('#panel', 'savusturPencere');
+  await tikla('#menu [data-z="dengeli"]');
+  const dp = await surguOku('#panel', 'savusturPencere');
+  const ds = await ev(() => localStorage.getItem('kokcal.zorluk'));
+  await menuKapat();
+  const ok = z.s === 'zorlu' && z.c && z.b.includes('✓') && zp === 0.2 && ds === 'dengeli' && dp === SAVUSTUR_PENCERE;
+  yaz('77f', 'Menü: zorluk seçilir (altın çerçeve + ✓), saklanır; savuşturma penceresi ve İnce ayar sürgüsü eşitlenir; Dengeli\'ye dönülür', ok,
+    `Zorlu: saklanan ${z.s}, düğme "${z.b}", pencere ${zp} sn · Dengeli: saklanan ${ds}, pencere ${dp} sn`);
+}
+
+/** 77g) Kamera uzaklığı çarpanı: 1'de uzaklık değişmez; 1,2'de keşif uzaklığı ×1,2; sonra 1. */
+async function menuKamera() {
+  await temiz();
+  await sn(3);
+  const u1 = await ev(() => window.oyun.uzak);
+  await menuAc();
+  await tikla('#menu [data-sekme="kontrol"]');
+  await surguKoy('#menu', 'kamCarpan', 1.2);
+  await menuKapat();
+  await sn(4);
+  const u2 = await ev(() => window.oyun.uzak);
+  await menuAc();
+  await tikla('#menu [data-sekme="kontrol"]');
+  await surguKoy('#menu', 'kamCarpan', 1);
+  await menuKapat();
+  await sn(4);
+  const u3 = await ev(() => window.oyun.uzak);
+  const ok = Math.abs(u1 - 4.5) < 0.05 && Math.abs(u2 / u1 - 1.2) < 0.02 && Math.abs(u3 - u1) < 0.02;
+  yaz('77g', 'Menü: kamera uzaklığı çarpanı 1 iken keşif uzaklığı 4,5 m (değişmez); 1,2 yapınca ×1,2; 1\'e dönünce eski yerinde', ok,
+    `1: ${u1.toFixed(3)} m · 1,2: ${u2.toFixed(3)} m (oran ${(u2 / u1).toFixed(3)}) · yeniden 1: ${u3.toFixed(3)} m`);
+}
+
+/** 77h) Yeni oyun: tek dokunuş silmez ('Emin misin'); 4 sn içinde ikinci dokunuş kaydı siler; zorluk ve ayarlar kalır. */
+async function menuYeniOyun() {
+  await ev(() => window.dispatchEvent(new Event('pagehide'))); // kayıt yazılsın (oyunun kendi kaydetme yolu)
+  await uyu(300);
+  const once = await ev(() => ['kokcal.kayit.0', 'kokcal.kayit.1'].filter((k) => localStorage.getItem(k) !== null));
+  await menuAc();
+  await tikla('#yenioyun');
+  const ilk = await ev(() => ({ y: document.getElementById('yenioyun').textContent, k: ['kokcal.kayit.0', 'kokcal.kayit.1'].filter((k) => localStorage.getItem(k) !== null) }));
+  await tikla('#yenioyun');
+  let silindi = true;
+  try { await p.waitForFunction(() => localStorage.getItem('kokcal.kayit.0') === null && localStorage.getItem('kokcal.kayit.1') === null, null, { polling: 20, timeout: 3000 }); } catch { silindi = false; }
+  const kalan = await ev(() => ({ z: localStorage.getItem('kokcal.zorluk'), a: localStorage.getItem('kokcal.ince.1') !== null, y: document.getElementById('yenioyun').textContent }));
+  await menuKapat();
+  const ok = once.length > 0 && ilk.y.includes('Emin misin') && ilk.k.length === once.length && silindi && kalan.z === 'dengeli' && kalan.a && kalan.y === 'Yeni oyun';
+  yaz('77h', 'Menü: Yeni oyun iki dokunuşla onaylanır; kayıt silinir, zorluk ve ayarlar kalır', ok,
+    `önce yuva: ${once.join(', ') || 'yok'} · ilk dokunuş: "${ilk.y}", yuva ${ilk.k.length} · ikinci: kayıt ${silindi ? 'silindi' : 'SİLİNMEDİ'} · zorluk ${kalan.z}, ayarlar ${kalan.a ? 'duruyor' : 'SİLİNDİ'}`);
+}
+
+/** 77i) Erişilebilirlik (874×402): menüde her düğme, sekme ve sürgü ≥44×44 ve ekran içinde; yatay taşma yok; etiketler ≥15 px; ⏸ ≥44 ve tulumdan ≥12 px. */
+async function menuOlcu() {
+  await menuAc();
+  const hatalar = [];
+  let sayi = 0;
+  for (const s of ['oyun', 'goruntu', 'kontrol']) {
+    await tikla(`#menu [data-sekme="${s}"]`);
+    const ogeler = p.locator('#menu button:visible, #menu input[type=range]:visible');
+    const n = await ogeler.count();
+    for (let i = 0; i < n; i++) {
+      const o = ogeler.nth(i);
+      await o.scrollIntoViewIfNeeded();
+      const k = await o.boundingBox();
+      const ad = await o.evaluate((e) => e.id || e.dataset.sekme || e.dataset.z || e.closest('[data-ayar]')?.dataset.ayar || e.textContent.trim().slice(0, 20));
+      sayi++;
+      if (!k || k.width < 44 || k.height < 44 || k.x < 0 || k.y < 0 || k.x + k.width > 874.5 || k.y + k.height > 402.5) hatalar.push(`${s}/${ad} ${k ? `${k.width.toFixed(0)}×${k.height.toFixed(0)} @${k.x.toFixed(0)},${k.y.toFixed(0)}` : 'yok'}`);
+    }
+    const r = await ev(() => {
+      const ic = document.querySelector('#menu .m-icerik');
+      const m = document.getElementById('menu');
+      const enKucuk = Math.min(...[...document.querySelectorAll('#menu section:not([hidden]) .m-etiket span')].map((e) => parseFloat(getComputedStyle(e).fontSize)));
+      return { tasma: ic.scrollWidth > ic.clientWidth || m.scrollWidth > m.clientWidth, enKucuk };
+    });
+    if (r.tasma) hatalar.push(`${s}: yatay taşma`);
+    if (r.enKucuk < 15) hatalar.push(`${s}: etiket ${r.enKucuk} px`);
+  }
+  await menuKapat();
+  const d = await ev(() => { const a = document.getElementById('menu-ac').getBoundingClientRect(); const t = document.querySelector('#hud .tulum').getBoundingClientRect(); const c = document.querySelector('#hud .cubuklar').getBoundingClientRect(); return { w: a.width, h: a.height, x: a.left, y: a.top, aralik: Math.min(t.left - a.right, c.left - a.right) }; });
+  if (d.w < 44 || d.h < 44 || d.aralik < 12) hatalar.push(`⏸ ${d.w}×${d.h}, aralık ${d.aralik} px`);
+  yaz('77i', 'Menü ölçüsü (874×402): her düğme, sekme ve sürgü ≥44×44 ve ekranda; yatay taşma yok; etiket ≥15 px; ⏸ ≥44 ve komşusundan ≥12 px', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : `${sayi} öğe ölçüldü · ⏸ ${d.w}×${d.h} @${d.x.toFixed(0)},${d.y.toFixed(0)}, komşuya ${d.aralik.toFixed(0)} px`);
+}
+
+/** 77j) Geliştirici paneli: #bilgi ile açılır (Sahne), #bilgi örtülmez, eylem paneli kapatmaz, sekmeler geçer, oyun sürer. */
+async function gelistiriciPaneli() {
+  if (!(await ev(() => document.getElementById('panel').hidden))) await tikla('#bilgi');
+  await tikla('#bilgi');
+  const acik = await ev(() => !document.getElementById('panel').hidden && !document.querySelector('#panel section[data-icerik="sahne"]').hidden);
+  const ortulmez = await ev(() => { const r = document.getElementById('bilgi').getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('#bilgi'); });
+  await tikla('#panel button', 'Kut\'u doldur');
+  const acikKaldi = await ev(() => !document.getElementById('panel').hidden);
+  const s0 = await ev(() => window.__saat.oyunSaati());
+  await sn(0.5);
+  const s1 = await ev(() => window.__saat.oyunSaati());
+  const sekmeler = [];
+  for (const s of ['olcum', 'ince', 'sahne']) {
+    await tikla(`#panel [data-sekme="${s}"]`);
+    sekmeler.push(await ev((s) => !document.querySelector(`#panel section[data-icerik="${s}"]`).hidden && [...document.querySelectorAll('#panel section[data-icerik]')].filter((x) => !x.hidden).length === 1, s));
+  }
+  await tikla('#bilgi');
+  const kapandi = await ev(() => document.getElementById('panel').hidden);
+  const ok = acik && ortulmez && acikKaldi && Math.abs(s1 - s0 - 500) < 1 && sekmeler.every(Boolean) && kapandi;
+  yaz('77j', 'Geliştirici paneli: FPS kutusuyla Sahne sekmesinde açılır, kutuyu örtmez; Kut\'u doldur paneli kapatmaz; Ölçüm ve İnce ayar geçer; oyun sürer; kutuyla kapanır', ok,
+    `açıldı ${acik} · #bilgi örtülmedi ${ortulmez} · eylemden sonra açık ${acikKaldi} · panel açıkken 0,5 sn'de saat +${(s1 - s0).toFixed(0)} ms · sekmeler ${sekmeler.join('/')} · kapandı ${kapandi}`);
+}
+
+/** 77k) Raporu kopyala her sekmede görünür; dokununca 'Kopyalandı' ya da #rapor dolu açılır. */
+async function raporKopyala() {
+  await tikla('#bilgi');
+  const gorunen = [];
+  for (const s of ['sahne', 'olcum', 'ince']) {
+    await tikla(`#panel [data-sekme="${s}"]`);
+    gorunen.push(await ev(() => { const r = document.getElementById('kopyala').getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.id === 'kopyala'; }));
+  }
+  await tikla('#kopyala');
+  let sonuc = 'yok';
+  try {
+    await p.waitForFunction(() => document.getElementById('kopyala').textContent.includes('Kopyalandı') || (!document.getElementById('rapor').hidden && document.getElementById('rapor').value.length > 200), null, { polling: 20, timeout: 3000 });
+    sonuc = await ev(() => (document.getElementById('kopyala').textContent.includes('Kopyalandı') ? 'pano: Kopyalandı' : `#rapor açıldı (${document.getElementById('rapor').value.split('\n').length} satır)`));
+  } catch { sonuc = 'yok: ' + JSON.stringify(await ev(() => [document.getElementById('kopyala').textContent, document.getElementById('rapor').hidden, document.getElementById('rapor').value.length])); }
+  await ev(() => { document.getElementById('rapor').hidden = true; });
+  await tikla('#bilgi');
+  const ok = gorunen.every(Boolean) && !sonuc.startsWith('yok');
+  yaz('77k', 'Raporu kopyala: her sekmede başlıkta görünür (2 dokunuş); dokununca kopyalanır ya da rapor kutusu dolu açılır', ok, `görünür ${gorunen.join('/')} · ${sonuc}`);
+}
+
+/** 77l) İnce ayarları sıfırla: zorlu seçiliyken sıfırlama sonrası pencere zorlu değerinde kalır; oyuncu ayarı (ses) değişmez. */
+async function inceSifirla() {
+  await menuAc();
+  await tikla('#menu [data-z="zorlu"]');
+  await surguKoy('#menu', 'ses', 0.5);
+  await menuKapat();
+  await tikla('#bilgi');
+  await tikla('#panel [data-sekme="ince"]');
+  await surguKoy('#panel', 'savusturPencere', 0.4);
+  await surguKoy('#panel', 'yurume', 3);
+  await tikla('#incesifir');
+  const r = { p: await surguOku('#panel', 'savusturPencere'), y: await surguOku('#panel', 'yurume'), s: await surguOku('#menu', 'ses'), z: await ev(() => localStorage.getItem('kokcal.zorluk')) };
+  await tikla('#bilgi');
+  // Geri: Dengeli, ses varsayılan.
+  await menuAc();
+  await tikla('#menu [data-z="dengeli"]');
+  await surguKoy('#menu', 'ses', 0.8);
+  await menuKapat();
+  const son = await surguOku('#panel', 'savusturPencere');
+  const ok = r.p === 0.2 && r.y === 2 && r.s === 0.5 && r.z === 'zorlu' && son === SAVUSTUR_PENCERE;
+  yaz('77l', 'İnce ayarları sıfırla: sürgüler döner, seçili zorluk (Zorlu) yeniden uygulanır, oyuncu ayarı (ses) değişmez', ok,
+    `sıfırlamadan sonra pencere ${r.p} sn (Zorlu 0,2), yürüme ${r.y}, ses ${r.s}, zorluk ${r.z} · sonda Dengeli, pencere ${son} sn`);
+}
+
+/** 77m) İlk açılış (zorluk seçilmemiş, ayrı bağlam): yalnız zorluk sorulur; seçilince katman kalkar, ⏸ görünür. */
+async function ilkAcilis() {
+  const b = await tarayici.newContext({ viewport: { width: 874, height: 402 }, hasTouch: true, isMobile: true });
+  const q = await b.newPage();
+  try {
+    await q.goto(ADRES);
+    await q.waitForSelector('#zorluk-sec button[data-z]', { timeout: 60000 });
+    const r = await q.evaluate(() => { const k = document.getElementById('zorluk-sec'); return { bolum: k.querySelectorAll('[data-bolum]').length, z: k.querySelectorAll('button[data-z]').length, yazi: k.textContent.includes('⏸ menüsünden') }; });
+    await q.locator('#zorluk-sec button[data-z="dengeli"]').tap();
+    await q.waitForFunction(() => !document.getElementById('zorluk-sec'), null, { polling: 20, timeout: 10000 });
+    const sonra = await q.evaluate(() => { const a = document.getElementById('menu-ac').getBoundingClientRect(); return { z: localStorage.getItem('kokcal.zorluk'), gorunur: !!document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2)?.closest('#menu-ac') }; });
+    const ok = r.bolum === 0 && r.z === 3 && r.yazi && sonra.z === 'dengeli' && sonra.gorunur;
+    yaz('77m', 'İlk açılış: yalnız zorluk sorulur (bölüm düğmesi yok); seçilince katman kalkar ve ⏸ görünür', ok,
+      `bölüm düğmesi ${r.bolum}, zorluk düğmesi ${r.z}, '⏸ menüsünden' yazısı ${r.yazi} · seçim ${sonra.z}, ⏸ ${sonra.gorunur ? 'görünür' : 'ÖRTÜLÜ'}`);
+  } finally { await b.close(); }
+}
+
 // ---------------------------------------------------------------- ana akış
 let sunucu, tarayici;
 try {
@@ -2963,7 +3281,7 @@ try {
   p.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
   p.on('pageerror', (e) => hatalar.push(String(e)));
   if (await acilis()) {
-    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi], [27, 'Tüfekçinin dibine girme', tufekciDibe], [28, 'Gözcü gizlenme penceresi', gozcuPencere], [29, 'En çok 2 saldıran', ikiSaldiran], [30, 'Yağmacı gizlenme', yagmaciGizlenme], [31, 'Kurt rüzgârı', kurtRuzgar], [32, 'Son görülen yer', sonGorulenYer], [33, 'İşaret sınırı', isaretSiniri], [34, 'Tüfekçi dipçiği', tufekciDipcik], [35, 'Kıvılcım', efektKivilcim], [36, 'Toz', efektToz], [37, 'Namlu dumanı', efektNamlu], [38, 'Parçacık bütçesi', efektButce], [39, 'Efekt havuzu', efektHavuz], [40, 'Malgun çift yere vurma tozu', efektMalgunIkinci], [68, 'Deneme alanında katır yok', katirDenemeAlani], ['77a', 'Oyun saati', oyunSaatiMaddesi]]) {
+    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi], [27, 'Tüfekçinin dibine girme', tufekciDibe], [28, 'Gözcü gizlenme penceresi', gozcuPencere], [29, 'En çok 2 saldıran', ikiSaldiran], [30, 'Yağmacı gizlenme', yagmaciGizlenme], [31, 'Kurt rüzgârı', kurtRuzgar], [32, 'Son görülen yer', sonGorulenYer], [33, 'İşaret sınırı', isaretSiniri], [34, 'Tüfekçi dipçiği', tufekciDipcik], [35, 'Kıvılcım', efektKivilcim], [36, 'Toz', efektToz], [37, 'Namlu dumanı', efektNamlu], [38, 'Parçacık bütçesi', efektButce], [39, 'Efekt havuzu', efektHavuz], [40, 'Malgun çift yere vurma tozu', efektMalgunIkinci], [68, 'Deneme alanında katır yok', katirDenemeAlani], ['77a', 'Oyun saati', oyunSaatiMaddesi], ['77b', 'Menü durur', menuDurur], ['77c', 'Menü joystick', menuJoystick], ['77d', 'Menü sekmeleri', menuSekmeler], ['77e', 'Menü ayar saklanır', menuAyarSaklanir], ['77f', 'Menü zorluk', menuZorluk], ['77g', 'Menü kamera', menuKamera], ['77h', 'Menü yeni oyun', menuYeniOyun], ['77i', 'Menü ölçüsü', menuOlcu], ['77j', 'Geliştirici paneli', gelistiriciPaneli], ['77k', 'Raporu kopyala', raporKopyala], ['77l', 'İnce ayar sıfırla', inceSifirla], ['77m', 'İlk açılış', ilkAcilis]]) {
       if (SADECE && no && !SADECE.includes(no)) continue;
       try { await f(); } catch (e) { yaz(no, ad, false, `deneme çöktü: ${String(e.message ?? e).split('\n')[0]}`); }
     }

@@ -16,6 +16,10 @@ export interface YerBilgisi { bolum: string; parca: string; kayit: string }
 const sure = (sn: number) => `${Math.floor(sn / 60)}:${String(Math.floor(sn % 60)).padStart(2, '0')}`;
 const sayi = (n: number, k = 0) => n.toLocaleString('tr-TR', { minimumFractionDigits: k, maximumFractionDigits: k });
 
+/** Kart 23: geliştirici paneli sekmeleri (adları eski düğme yazılarını içermez). */
+export type PanelSekmesi = 'sahne' | 'olcum' | 'ince';
+const PANEL_SEKMELERI: [PanelSekmesi, string][] = [['sahne', 'Sahne'], ['olcum', 'Ölçüm'], ['ince', 'İnce ayar']];
+
 type Durum = 'iyi' | 'sınırda' | 'aşıldı';
 function durum(deger: number, sinir: number): Durum {
   if (deger <= sinir * 0.8) return 'iyi';
@@ -35,8 +39,11 @@ export class Gosterge {
   private kutu: HTMLDivElement;
   private panel: HTMLDivElement;
   private yazi: HTMLPreElement;
+  private ayrinti: HTMLPreElement;
+  private ayrintiKutu: HTMLDetailsElement;
   private grafik: HTMLCanvasElement;
   private acik = false;
+  private sekme: PanelSekmesi = 'sahne';
 
   private kareSayisi = 0;
   private pencereBasi = performance.now();
@@ -72,9 +79,8 @@ export class Gosterge {
   } | null = null;
   private testSonuc: string[] = [];
   private etiketle: () => void = () => {};
-  /** Kayıt satırı ve "Yeni oyun" düğmesi için main.ts bağlar. */
+  /** Kayıt satırı için main.ts bağlar. ("Yeni oyun" Kart 23'ten beri oyuncu menüsünde.) */
   kayitSatiri: () => string = () => 'kayıt yok';
-  yeniOyun: () => void = () => {};
   /** Başka adımların panele eklediği satırlar (rapora da girer). */
   ekSatirlar: () => string[] = () => [];
   /** Kart 22: her saniye oyuncunun bölümü, parçası ve son kayıt noktası (main.ts bağlar). */
@@ -100,21 +106,34 @@ export class Gosterge {
     this.panel = document.createElement('div');
     this.panel.id = 'panel';
     this.panel.hidden = true;
+    // Kart 23: sabit başlık (Raporu kopyala her sekmede) + üç sekme. Panel her açılışta Sahne sekmesinde açılır.
     this.panel.innerHTML = `
-      <pre id="pyazi"></pre>
-      <canvas id="pgrafik" width="360" height="70"></canvas>
-      <label>Ayrı nesne: <b id="ayriD">0</b>
-        <input id="ayri" type="range" min="0" max="2000" step="50" value="0"></label>
-      <label>Ağır model üçgeni: <b id="agirD">0</b>
-        <input id="agir" type="range" min="0" max="2000000" step="50000" value="0"></label>
-      <div class="dugmeler" id="keskinlik">${KESKINLIKLER.map((k) => `<button data-keskinlik="${k}">Keskinlik ${sayi(k, k % 1 ? 1 : 0)}</button>`).join('')}</div>
-      <div class="dugmeler"><button id="golge">Gölge: açık</button></div>
-      <div class="dugmeler"><button id="otomatik">Otomatik test</button></div>
-      <div class="dugmeler"><button id="kopyala">Raporu kopyala</button><button id="sifirla">Yükü sıfırla</button></div>
-      <div class="dugmeler"><button id="yenioyun">Yeni oyun</button></div>
-      <textarea id="rapor" readonly hidden></textarea>`;
+      <div class="p-bas"><b>Geliştirici</b><button id="kopyala">Raporu kopyala</button><button id="pkapat" aria-label="Paneli kapat">✕</button></div>
+      <textarea id="rapor" readonly hidden></textarea>
+      <div class="p-sekmeler">${PANEL_SEKMELERI.map(([k, ad]) => `<button data-sekme="${k}">${ad}</button>`).join('')}</div>
+      <section data-icerik="sahne"></section>
+      <section data-icerik="olcum" hidden>
+        <pre id="pyazi"></pre>
+        <details id="payrinti"><summary>Ayrıntı</summary><pre id="payrintiyazi"></pre></details>
+        <canvas id="pgrafik" width="360" height="70"></canvas>
+        <div class="dugmeler" id="keskinlik">${KESKINLIKLER.map((k) => `<button data-keskinlik="${k}">Keskinlik ${sayi(k, k % 1 ? 1 : 0)}</button>`).join('')}</div>
+        <div class="dugmeler"><button id="golge">Gölge: açık</button></div>
+        <label>Ayrı nesne: <b id="ayriD">0</b>
+          <input id="ayri" type="range" min="0" max="2000" step="50" value="0"></label>
+        <label>Ağır model üçgeni: <b id="agirD">0</b>
+          <input id="agir" type="range" min="0" max="2000000" step="50000" value="0"></label>
+        <div class="dugmeler"><button id="otomatik">Otomatik test</button><button id="sifirla">Yükü sıfırla</button></div>
+      </section>
+      <section data-icerik="ince" hidden></section>`;
     document.body.appendChild(this.panel);
     this.yazi = this.panel.querySelector('#pyazi') as HTMLPreElement;
+    this.ayrinti = this.panel.querySelector('#payrintiyazi') as HTMLPreElement;
+    this.ayrintiKutu = this.panel.querySelector('#payrinti') as HTMLDetailsElement;
+    this.ayrintiKutu.addEventListener('toggle', () => this.guncelle());
+    for (const d of this.panel.querySelectorAll<HTMLButtonElement>('.p-sekmeler button')) {
+      d.addEventListener('click', () => this.sekmeSec(d.dataset.sekme as PanelSekmesi));
+    }
+    (this.panel.querySelector('#pkapat') as HTMLButtonElement).addEventListener('click', () => this.ac(false));
     this.grafik = this.panel.querySelector('#pgrafik') as HTMLCanvasElement;
 
     const ayri = this.panel.querySelector('#ayri') as HTMLInputElement;
@@ -147,19 +166,6 @@ export class Gosterge {
     }
     (this.panel.querySelector('#golge') as HTMLButtonElement).addEventListener('click', () => this.golgeKoy(!this.golge));
     this.dugmeleriIsaretle();
-    const yeniDugme = this.panel.querySelector('#yenioyun') as HTMLButtonElement;
-    let onayBekliyor = false;
-    yeniDugme.addEventListener('click', () => {
-      if (!onayBekliyor) {
-        onayBekliyor = true;
-        yeniDugme.textContent = 'Kayıt silinecek. Emin misin? Tekrar dokun';
-        setTimeout(() => { onayBekliyor = false; yeniDugme.textContent = 'Yeni oyun'; }, 4000);
-        return;
-      }
-      onayBekliyor = false;
-      yeniDugme.textContent = 'Yeni oyun';
-      this.yeniOyun();
-    });
     // Panele dokunuş oyuna geçmesin.
     this.panel.addEventListener('pointerdown', (e) => e.stopPropagation());
   }
@@ -192,14 +198,22 @@ export class Gosterge {
     return `Deneme ayarı: keskinlik ${sayi(this.keskinlik, this.keskinlik % 1 ? 1 : 0)} (piksel oranı ${sayi(this.renderer.getPixelRatio(), 2)}, çizim ${cizim.x}×${cizim.y}) · gölge ${this.golge ? 'açık' : 'kapalı'}${this.keskinlik === KESKINLIKLER[0] && this.golge ? ' (varsayılan)' : ''}`;
   }
 
-  /** Panelin başına bölüm ekler (ör. ayar sürgüleri). */
-  bolumEkle(el: HTMLElement): void {
-    this.panel.insertBefore(el, this.panel.firstChild);
+  /** Kart 23: bir sekmenin sonuna bölüm ekler (Sahne: bölüm ve deneme düğmeleri; İnce ayar: sürgüler). */
+  sekmeyeEkle(sekme: PanelSekmesi, el: HTMLElement): void {
+    (this.panel.querySelector(`section[data-icerik="${sekme}"]`) as HTMLElement).appendChild(el);
+  }
+
+  private sekmeSec(s: PanelSekmesi): void {
+    this.sekme = s;
+    for (const d of this.panel.querySelectorAll<HTMLButtonElement>('.p-sekmeler button')) d.classList.toggle('secili', d.dataset.sekme === s);
+    for (const b of this.panel.querySelectorAll<HTMLElement>('section[data-icerik]')) b.hidden = b.dataset.icerik !== s;
+    if (s === 'olcum') this.guncelle();
   }
 
   private ac(acik: boolean): void {
     this.acik = acik;
     this.panel.hidden = !acik;
+    if (acik) { this.sekmeSec('sahne'); this.panel.scrollTop = 0; }
   }
 
   private zamanSorgusuKur(): void {
@@ -308,13 +322,17 @@ export class Gosterge {
 
   private guncelle(): void {
     this.kutu.textContent = `${this.fps.toFixed(0)} FPS · ${this.surum}`;
-    if (!this.acik) return;
+    // Kart 23: uzun satırlar yalnız Ölçüm sekmesi açıkken (ayrıntılar yalnız 'Ayrıntı' açıkken) yenilenir.
+    if (!this.acik || this.sekme !== 'olcum') return;
     const i = this.renderer.info;
     const s = this.satirlar();
     const renkli = (t: string, d: Durum) => `<span style="color:${RENK[d]}">${t}</span>`;
     s[2] = renkli(s[2], durum(i.render.calls, SINIR.cagri));
     s[3] = renkli(s[3], durum(i.render.triangles, SINIR.ucgen));
-    this.yazi.innerHTML = s.join('\n');
+    // Temel satırlar: FPS/kare, GPU, çizim, üçgen, bellek. Gerisi 'Ayrıntı'da.
+    const TEMEL = [0, 1, 2, 3, 5];
+    this.yazi.innerHTML = TEMEL.map((k) => s[k]).join('\n');
+    if (this.ayrintiKutu.open) this.ayrinti.innerHTML = s.filter((_, k) => !TEMEL.includes(k)).join('\n');
     this.grafikCiz();
   }
 
@@ -549,26 +567,34 @@ export class Gosterge {
     ].join('\n');
     const alan = this.panel.querySelector('#rapor') as HTMLTextAreaElement;
     const dugme = this.panel.querySelector('#kopyala') as HTMLButtonElement;
-    navigator.clipboard
-      .writeText(rapor)
-      .then(() => {
-        dugme.textContent = 'Kopyalandı';
-        setTimeout(() => (dugme.textContent = 'Raporu kopyala'), 2000);
-      })
-      .catch(() => {
-        // Kopyalama izni yoksa metni göster, kullanıcı kendisi seçsin.
-        alan.hidden = false;
-        alan.value = rapor;
-        alan.select();
-      });
+    // Kopyalama izni yoksa (ya da pano hiç yoksa / yanıt gelmezse) metni göster, kullanıcı kendisi seçsin.
+    let bitti = false;
+    const goster = () => {
+      if (bitti) return;
+      bitti = true;
+      alan.hidden = false;
+      alan.value = rapor;
+      alan.select();
+    };
+    try {
+      navigator.clipboard.writeText(rapor).then(() => {
+        if (bitti) return;
+        bitti = true;
+        dugme.textContent = 'Kopyalandı ✓, şimdi sohbete yapıştır';
+        setTimeout(() => (dugme.textContent = 'Raporu kopyala'), 2500);
+      }, goster);
+      setTimeout(goster, 1500);
+    } catch {
+      goster();
+    }
   }
 }
 
-/** Kart 17: panelde bölüm seçimi (Deneme alanı / Sarı-Bel yapımda). Seçilen bölümle sayfa yeniden açılır. */
+/** Kart 17: panelde bölüm seçimi (Deneme alanı / Sarı-Bel yapımda). Seçilen bölümle sayfa yeniden açılır. Kart 23: Sahne sekmesinde. */
 export function bolumBolumu(etkin: BolumKimlik): HTMLElement {
-  const bolum = document.createElement('details');
-  bolum.open = true;
-  bolum.innerHTML = '<summary>Bölüm (Kart 17)</summary>';
+  const bolum = document.createElement('div');
+  bolum.className = 'p-grup';
+  bolum.innerHTML = '<h4>Bölüm</h4>';
   const d = document.createElement('div');
   d.className = 'dugmeler';
   for (const b of Object.keys(BOLUM_ADLARI) as BolumKimlik[]) {
