@@ -1,5 +1,5 @@
 # Kart 22: Temel 1: telefon raporu, deneme makinesi, lisans ve temizlik
-Durum: bitti
+Durum: bitti · telefon: bekliyor
 Dal: claude/is-temel-1   (yayın dalına dokunulmaz, F.2)
 Dayanak: Karar #111 (temel denetimi ve kullanıcı seçimleri), denetim belgesi `docs/denetim/2026-12-18-temel-denetimi.md` (kanıtlar "Teknik ek"te: P2, P4, P6, P7, C1, C10, Z2, Z10, V1, V4, V5, M10)
 
