@@ -3,7 +3,7 @@
 Kısa pano. Ayrıntılı plan: `YOL-HARITASI.md`. Her işin sonunda güncellenir.
 
 ## 🔄 Şu an
-- Sırada: Kart 19 Sarı-Bel Parça 3 (⑥ kemik boğazı K3, ⑦ Malgun arenası 4c ışığı, katır hücumu 21 m; Kart 18 küçükleri). Destan parçası metinleri (Gİ1–3) ayrı iş (kültür + kullanıcı onayı).
+- **Kart 19 iş sayfasında (2026-12-18):** Sarı-Bel Parça 3 (⑥ kemik boğazı K3, ⑦ Malgun arenası 4c, bölüm sonu; Kart 18 küçükleri), dal `claude/is-saribel-3`. Katırla hücum ayrı kart (katır modeli + kredi; kullanıcıya sorulacak). Destan parçası metinleri (Gİ1–3) ayrı iş (kültür + kullanıcı onayı).
 
 ## ⏭️ Sırada (Kural F, #87; her biri bir kart, sırayla)
 1. Aşama 9.3–9.4: Sarı-Bel'i bloklarla kurup oynamak (plan #104), kod klasörü `oyun/src/bolumler/4-saribel/` (#88). Navmesh gerekmez (yol düğümleri).
