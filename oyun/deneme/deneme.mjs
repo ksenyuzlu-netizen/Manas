@@ -2639,7 +2639,7 @@ async function sb3Butce() {
 }
 
 // ---------------------------------------------------------------- 68–76. Malgun'un boz katırı (Kart 21)
-const KATIR = { uyari: 1.4, hasar: 25, yana: 1.3, pencere: 2.0, can: 90, cizgi: [3, 6.5], malgunPay: 4.5, yuruDogal: 3.25, kosDogal: 27.7, kayma: 0.3 };
+const KATIR = { malgunHiz: 1.04 * 1.6 + 0.01, uyari: 1.4, hasar: 25, yana: 1.3, pencere: 2.0, can: 90, cizgi: [3, 6.5], malgunPay: 4.5, yuruDogal: 3.25, kosDogal: 27.7, kayma: 0.3 };
 const katirIfade = 'window.bolum.katir';
 
 async function katirDenemeAlani() {
@@ -2661,7 +2661,7 @@ async function katirHazir(can = 190, oyuncuZ = -63.5) {
 /** Malgun'u çağırmaya hazırla (iki yaya saldırı sayılmış, aralık dolmuş) ve katırın uyarısına dek bekle. */
 async function katirCagir() {
   await ev(() => { const m = window.bolum.malgun; m.yayaSayac = 2; m.sonCagri = -Infinity; if (m.durum !== 'bekle') m.durumaGec('bekle'); });
-  return bekle(`${katirIfade}.durum === 'uyari'`, null, 6);
+  return bekle(`${katirIfade}.durum === 'uyari'`, null, 10);
 }
 
 async function katirCagri() {
@@ -2784,16 +2784,16 @@ async function katirCizgi() {
   let ok = true;
   for (const [oz, aciklama] of [[-65.5, 'duvardan 3,0'], [-63.5, '5,0'], [-60, '8,5']]) {
     await katirHazir(190, oz);
-    await ev(() => { window.__mz = Infinity; window.__mx = Infinity; const k = window.bolum.katir, m = window.bolum.malgun, o = window.oyun; const f = () => { if (k.durum === 'hucum' || k.durum === 'yavasla') { window.__mz = Math.min(window.__mz, Math.abs(m.konum.z - k.cizgiZ)); window.__mx = Math.min(window.__mx, Math.abs(m.konum.x - o.govde.position.x)); } requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await ev(() => { window.__mz = Infinity; window.__mx = Infinity; window.__mv = 0; const k = window.bolum.katir, m = window.bolum.malgun, o = window.oyun; let once = null; const f = () => { if (k.durum === 'hucum' || k.durum === 'yavasla') { window.__mz = Math.min(window.__mz, Math.abs(m.konum.z - k.cizgiZ)); window.__mx = Math.min(window.__mx, Math.abs(m.konum.x - o.govde.position.x)); } const s = performance.now(); if (once && s > once.t) window.__mv = Math.max(window.__mv, Math.hypot(m.konum.x - once.x, m.konum.z - once.z) / ((s - once.t) / 1000)); once = { x: m.konum.x, z: m.konum.z, t: s }; requestAnimationFrame(f); }; requestAnimationFrame(f); });
     await katirCagir();
     await bekle(`${katirIfade}.durum === 'hucum'`, null, 3);
     const r = await ev(() => { const k = window.bolum.katir, h = window.bolum.harita; return { d: k.cizgiD, oyuncu: window.oyun.govde.position.z - h.ARENA.z, malgun: window.bolum.malgun.konum.z - h.ARENA.z }; });
     await bekle(`${katirIfade}.durum === 'sendele'`, null, 4);
-    const [mz, mx] = await ev(() => [window.__mz, window.__mx]);
+    const [mz, mx, mv] = await ev(() => [window.__mz, window.__mx, window.__mv]);
     const bekl = Math.min(Math.max(Math.min(r.oyuncu, r.malgun - KATIR.malgunPay), KATIR.cizgi[0]), KATIR.cizgi[1]);
-    const iyi = r.d >= KATIR.cizgi[0] - 1e-6 && r.d <= KATIR.cizgi[1] + 1e-6 && Math.abs(r.d - bekl) < 0.3 && mz >= KATIR.malgunPay - 0.05;
+    const iyi = mv <= KATIR.malgunHiz && r.d >= KATIR.cizgi[0] - 1e-6 && r.d <= KATIR.cizgi[1] + 1e-6 && Math.abs(r.d - bekl) < 0.3 && mz >= KATIR.malgunPay - 0.05;
     ok &&= iyi;
-    sonuc.push(`oyuncu ${r.oyuncu.toFixed(1)} m → çizgi ${r.d.toFixed(2)} m, Malgun çizgiden en az ${mz.toFixed(2)} m, oyuncudan yana ${mx.toFixed(1)} m${iyi ? '' : ' ✗'}`);
+    sonuc.push(`oyuncu ${r.oyuncu.toFixed(1)} m → çizgi ${r.d.toFixed(2)} m, Malgun çizgiden en az ${mz.toFixed(2)} m, oyuncudan yana ${mx.toFixed(1)} m, en hızlı ${mv.toFixed(2)} m/sn${iyi ? '' : ' ✗'}`);
   }
   yaz(73, 'Katır: hücum çizgisi oyuncunun hizasında, duvardan 3–6,5 m; Malgun şeritle çakışmaz (e)', ok, sonuc.join('; '));
 }

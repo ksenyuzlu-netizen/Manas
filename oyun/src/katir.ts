@@ -32,6 +32,7 @@ const CIZGI_KAYMA = 2.0; // m/sn: uyarıda çizginin oyuncuyu izleme hızı; son
 const MALGUN_PAY = 3 + SERIT_UYARI / 2; // m: Malgun şerit kenarından ≥3 m (çizgi ortasından 4,5 m)
 const CUBUK_GORUNUR = 3;
 const YIKILIS = 0.8; // sn
+const GELIS_BEKLE = 6; // sn: Malgun yolu açmazsa bu kadar sonra yine de uyarır
 
 export type KatirDurum = 'yok' | 'gelis' | 'uyari' | 'hucum' | 'yavasla' | 'sendele' | 'donus' | 'bekle' | 'urk' | 'yerde';
 
@@ -64,6 +65,8 @@ export class Katir implements Hedef {
   /** Deneme için: son hücumun sonucu ('darbe aldın' / 'kaçtın' / null = kurtuldu). */
   sonSonuc: string | null = null;
   hucumSayisi = 0;
+  /** Malgun şeritten çekilmeyi bitirdi mi (malgun.ts her kare yazar); bitmeden şaha kalkılmaz (en çok GELIS_BEKLE sn). */
+  malgunHazir = true;
 
   private serit: THREE.Group;
   private seritCerceve: THREE.Mesh;
@@ -235,7 +238,13 @@ export class Katir implements Hedef {
         this.cizgiD += THREE.MathUtils.clamp(this.cizgiSec(oyuncu) - this.cizgiD, -CIZGI_KAYMA * dt, CIZGI_KAYMA * dt);
         const hx = bas - p.x, hz = this.cizgiZ - p.z, L = Math.hypot(hx, hz);
         this.hiz = GELIS_HIZ;
-        if (L < 0.3) { p.set(bas, this.arena.y, this.cizgiZ); this.hiz = 0; this.durumaGec('uyari'); break; }
+        if (L < 0.3) {
+          p.set(bas, this.arena.y, this.cizgiZ);
+          this.hiz = 0;
+          this.bakis = this.yon > 0 ? Math.PI / 2 : -Math.PI / 2;
+          if (this.malgunHazir || this.t > GELIS_BEKLE) this.durumaGec('uyari'); // Malgun şeritten çekilene dek çizgi ucunda bekler
+          break;
+        }
         const adim = Math.min(L, GELIS_HIZ * dt);
         p.x += (hx / L) * adim; p.z += (hz / L) * adim;
         this.bakis = Math.atan2(hx, hz);

@@ -46,7 +46,10 @@ const ISLIK = 0.6;
 const CAGRI_ARA = 12;
 const CAGRI_EN_COK = 4;
 const CAGRI_YAYA = 2;
-const CEKIL_HIZ = 3.5; // m/sn: şeritten çekilme (en çok ~6,5 m; geliş + uyarı ~2 sn)
+/** m/sn: şeritten çekilme. Kural bekçisi (#67): yürüme klibinin üst sınırında (1,04 × 1,55), gidilen yöne dönerek; ayak kaymaz.
+ * Katır, Malgun yolu açana dek şaha kalkmaz (katir.ts malgunHazir). */
+const CEKIL_HIZ = YURUME * 1.55;
+const CEKIL_DONUS = 4; // rad/sn
 const YAN_PAY = 6; // m: çekilirken oyuncunun x'inden yana (sinematograf: Malgun kamera hattının dışında kalsın)
 
 type Durum = 'uyuyor' | 'gecis' | 'yaklas' | 'bekle' | 'uyari' | 'saldir' | 'saplandi' | 'gozAcik'
@@ -113,6 +116,7 @@ export class Malgun implements Hedef {
   private sonCagri = -Infinity;
   cagriSayisi = 0;
   private cekiliyor = false;
+  private cekilHiz = 0;
   private cekilYan = 0; // −1 batı, +1 doğu: çekilme yanı (çağrıda seçilir)
 
   constructor(
@@ -530,6 +534,7 @@ export class Malgun implements Hedef {
     // Sinematograf: kamera güneyden baktığı için Malgun oyuncunun x'inden ≥6 m yana da kayar (şeridi ve oyuncuyu örtmesin);
     // yan, çağrıda bir kez seçilir (arena ortasına doğru), katır döngüsü bitene dek değişmez. Toplam hız ≤3,5 m/sn.
     this.cekiliyor = false;
+    this.cekilHiz = 0;
     if (this.katir && (this.durum === 'cagir' || (this.katir.etkin && (this.durum === 'bekle' || this.durum === 'yaklas')))) {
       const enAz = this.durum === 'cagir' ? this.katir.malgunEnAzZTahmin(oyuncu) : this.katir.malgunEnAzZ;
       // Şerit payı (z) önceliklidir: yan hedef, Malgun'un o z'de arenaya sığdığı genişlikle sınırlanır.
@@ -539,13 +544,19 @@ export class Malgun implements Hedef {
       // Şeridin kuzeyindeyse (duvar tarafı) önce yana çıkar, sonra güneye geçer (oyuncunun üstünden geçmesin).
       if (k.z < this.katir.cizgiZ && vx !== 0) vz = 0;
       const L = Math.hypot(vx, vz);
-      if (L > 0.01) {
-        const a = Math.min(L, CEKIL_HIZ * dt) / L;
-        vx *= a; vz *= a;
-        this.tasi(k.x + vx, k.z + vz);
+      if (L > 0.05) {
+        // Gidilen yöne döner, baktığı yöne yürür (ayak kaymasın); dönerken yavaşlar.
+        const yon = Math.atan2(vx, vz), f = aciFark(yon, this.bakis);
+        this.bakis += Math.sign(f) * Math.min(Math.abs(f), CEKIL_DONUS * dt);
+        const hiz = CEKIL_HIZ * Math.max(0, Math.cos(aciFark(yon, this.bakis)));
+        const adim = Math.min(L, hiz * dt);
+        this.tasi(k.x + Math.sin(this.bakis) * adim, k.z + Math.cos(this.bakis) * adim);
         this.cekiliyor = true;
+        this.cekilHiz = hiz;
       }
-    } else if (!this.katir?.etkin && this.durum !== 'cagir') this.cekilYan = 0;
+    }
+    if (this.katir) this.katir.malgunHazir = !this.cekiliyor;
+    if (this.katir && !this.katir.etkin && this.durum !== 'cagir') this.cekilYan = 0;
     this.katir?.guncelle(dt, oyuncu);
     // Duruş: diz çökünce gövde alçalır, baş öne eğilir (göz kılıç boyuna iner).
     if (this.durum !== 'olu' && this.durum !== 'hucumUyari') {
@@ -586,7 +597,7 @@ export class Malgun implements Hedef {
     else if (d === 'hucumUyari') p = this.t / (ayar.uyariSure * 1.3);
     m.guncelle(dt, d, this.t, {
       vurma, ikinci: this.ikinciVurma && (d === 'uyari' || d === 'saldir'), p: Math.min(1, p),
-      hiz: this.cekiliyor ? CEKIL_HIZ : yuruyor ? (d === 'hucum' ? HUCUM_HIZ : YURUME) : 0,
+      hiz: this.cekiliyor ? this.cekilHiz : yuruyor ? (d === 'hucum' ? HUCUM_HIZ : YURUME) : 0,
       basDon: d === 'dinle' ? this.bas.rotation.y : 0,
       dusus: d === 'olu' ? this.dusus : 0,
       parlama: this.parlama,
