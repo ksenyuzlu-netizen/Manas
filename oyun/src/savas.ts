@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import { efekt } from './efektler';
 import { zorluk } from './zorluk';
@@ -226,7 +227,7 @@ export class Savas {
   iptal(): void {
     if (!this.saldiri) return;
     this.saldiri = null;
-    this.sonBitis = performance.now() / 1000;
+    this.sonBitis = oyunSaati() / 1000;
   }
 
   durumSatiri(konum: THREE.Vector3): string {
@@ -257,7 +258,7 @@ export class Savas {
     istekYon: THREE.Vector3 | null,
     gecikme: number[],
   ): SavasCikti {
-    const simdi = performance.now();
+    const simdi = oyunSaati();
     // Kart 09: Kut (Kırk Çilten) harcandıysa (dolu → boş) yakındaki düşmanların morali düşer.
     if (this.oncekiKut >= this.kutEn && this.kut < this.kutEn * 0.5) korkuBildir(konum, MORAL.kut, MORAL.kutMesafe);
     this.oncekiKut = this.kut;
@@ -385,7 +386,7 @@ export class Savas {
   }
 
   private baslat(tur: Tur, konum: THREE.Vector3, istekYon: THREE.Vector3 | null): void {
-    const sn = performance.now() / 1000;
+    const sn = oyunSaati() / 1000;
     const zincirde = this.saldiri !== null || sn - this.sonBitis <= ZINCIR_ARA;
     const onceki = zincirde ? this.zincir : 0;
     let s: Saldiri;
@@ -487,7 +488,7 @@ export class Savas {
   sarsintiUygula(kamera: THREE.Camera): void {
     const g = this.travma * this.travma * (ayar.sarsinti / 100);
     if (g <= 0.0001) return;
-    const t = performance.now() / 1000;
+    const t = oyunSaati() / 1000;
     // Yumuşak gürültü: farklı frekanslı sinüslerin toplamı.
     const n = (a: number, b: number) => Math.sin(t * a) * 0.6 + Math.sin(t * b + 1.3) * 0.4;
     kamera.rotateZ(SARSINTI.aci * g * n(37, 53));

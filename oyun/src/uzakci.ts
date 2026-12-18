@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import { efekt } from './efektler';
 import type { Carpisma } from './sahne';
@@ -271,7 +272,7 @@ export class Uzakci implements Hedef {
   vurul(yon: THREE.Vector2, guc: number, hasar: number, denge: number): void {
     if (!this.canli) return;
     this.can -= hasar;
-    this.sonVurulma = performance.now() / 1000;
+    this.sonVurulma = oyunSaati() / 1000;
     this.parlama = 1;
     this.itme.set(yon.x, 0, yon.y).multiplyScalar(2 + guc);
     if (this.durum === 'bos' || this.durum === 'farkEtti') this.durumaGec('konum');
@@ -330,7 +331,7 @@ export class Uzakci implements Hedef {
     const dz = oyuncu.z - k.z;
     const uzak = Math.hypot(dx, dz) || 1e-4;
     const oyuncuYon = Math.atan2(dx, dz);
-    const sn = performance.now() / 1000;
+    const sn = oyunSaati() / 1000;
     this.t += dt;
 
     if (this.itme.lengthSq() > 0.0001) {

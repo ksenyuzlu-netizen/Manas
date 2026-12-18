@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import { efekt } from './efektler';
 import type { Carpisma } from './sahne';
@@ -284,7 +285,7 @@ export class Malgun implements Hedef {
     if (c === 0) {
       // Destan: mızrak ve kılıç işlemez (K L.61560). Manas geri seker.
       this.savunma.sek(new THREE.Vector3(-yon.x, 0, -yon.y), 3);
-      const sn = performance.now() / 1000;
+      const sn = oyunSaati() / 1000;
       if (sn - this.sonUyariYazi > 3) {
         this.sonUyariYazi = sn;
         this.savunma.metin(this.asama >= 3 ? 'İşlemiyor: tökezlemesini bekle' : 'Silah işlemiyor: süpürmeyi savuştur, gözünü vur', '#d9d2c3');
@@ -346,7 +347,7 @@ export class Malgun implements Hedef {
     const dz = oyuncu.z - k.z;
     const uzak = Math.hypot(dx, dz) || 1e-4;
     const oyuncuYon = Math.atan2(dx, dz);
-    const sn = performance.now() / 1000;
+    const sn = oyunSaati() / 1000;
     this.t += dt;
     if (this.itme.lengthSq() > 0.0001) {
       this.tasi(k.x + this.itme.x * dt, k.z + this.itme.z * dt);

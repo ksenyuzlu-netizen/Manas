@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import { efekt } from './efektler';
 import { zorluk } from './zorluk';
@@ -203,7 +204,7 @@ export class Savunma {
     this.savusturBasili = savusturBasili;
     this.sersemSure = Math.max(0, this.sersemSure - dt);
     // Bir süre karşılama olmazsa gösterge yavaşça boşalır.
-    if (performance.now() - this.sonKorunma > KORUNMA_BOSALMA_BEKLE) this.korunmaYuk = Math.max(0, this.korunmaYuk - KORUNMA_BOSALMA * dt);
+    if (oyunSaati() - this.sonKorunma > KORUNMA_BOSALMA_BEKLE) this.korunmaYuk = Math.max(0, this.korunmaYuk - KORUNMA_BOSALMA * dt);
     if (this.canHedef > this.can) this.can = Math.min(this.canHedef, this.can + (KIMIZ_CAN / 0.5) * dt);
     const k = this.kukla.konum;
     const dx = oyuncu.x - k.x;
@@ -272,7 +273,7 @@ export class Savunma {
     const e = Math.hypot(ex, ez);
     if (e > YAKLAS.evdenEnCok) { nx = EV.x + (ex / e) * YAKLAS.evdenEnCok; nz = EV.z + (ez / e) * YAKLAS.evdenEnCok; }
     this.kukla.tasi(nx, nz);
-    k.y = Math.abs(Math.sin(performance.now() / 110)) * 0.12; // direğin üstünde sekme
+    k.y = Math.abs(Math.sin(oyunSaati() / 110)) * 0.12; // direğin üstünde sekme
   }
 
   private yeniBekle(): void {
@@ -300,7 +301,7 @@ export class Savunma {
    * oyuncuYon: saldırandan oyuncuya yön; bakis: saldıranın baktığı yön. Sonuç null = boşa gitti.
    */
   coz(kirmizi: boolean, uzak: number, oyuncuYon: number, bakis: number, hasar: number, kim: string, menzil = VURUS_MENZIL, ok = false): Sonuc | null {
-    const simdi = performance.now();
+    const simdi = oyunSaati();
     const renk = kirmizi ? 'kırmızı' : 'beyaz';
     if (uzak > menzil || Math.abs(aciFark(oyuncuYon, bakis)) > VURUS_ACI) {
       this.son = `${kim}: ${renk} saldırı boşa gitti`;

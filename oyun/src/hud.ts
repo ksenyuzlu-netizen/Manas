@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import type { Savunma } from './savunma';
 import type { Savas } from './savas';
 
@@ -101,13 +102,13 @@ export class Hud {
     this.yer.style.transition = 'opacity .4s';
     this.yer.style.opacity = '1';
     this.yerSure = 3.4;
-    this.yerSon = performance.now();
+    this.yerSon = oyunSaati();
   }
   /** Deneme için: şu an görünen yer yazısı. */
   get yerMetni(): string { return this.yer && this.yerSure > 0 ? this.yer.textContent ?? '' : ''; }
   private yerYazisiGuncelle(): void {
     if (!this.yer || this.yerSure <= 0) return;
-    const simdi = performance.now();
+    const simdi = oyunSaati();
     this.yerSure -= (simdi - this.yerSon) / 1000;
     this.yerSon = simdi;
     if (this.yerSure <= 0) { this.yer.style.transition = 'opacity .6s'; this.yer.style.opacity = '0'; }

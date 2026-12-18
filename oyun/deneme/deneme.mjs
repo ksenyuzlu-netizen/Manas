@@ -30,7 +30,8 @@ const CIZ_ARALIK = Number(process.env.DENEME_CIZ ?? 30); // her N karede bir ger
 const basla = Date.now();
 // Geliştirirken yalnız bazı maddeler: DENEME_SADECE=3,7 npm run deneme
 const YAVAS = Number(process.env.DENEME_YAVAS ?? 1);
-const SADECE = process.env.DENEME_SADECE ? process.env.DENEME_SADECE.split(',').map(Number) : null;
+// Kart 23: harfli maddeler (ör. 77a) de seçilebilir; harfli maddeler parmak izine girmez (no > 2 sayısal değil).
+const SADECE = process.env.DENEME_SADECE ? process.env.DENEME_SADECE.split(',').map((x) => (Number.isNaN(Number(x)) ? x : Number(x))) : null;
 const sonuclar = []; // { no, ad, gecti, not }
 
 function yaz(no, ad, gecti, not = '') {
@@ -2874,6 +2875,40 @@ async function katirButce() {
     `arena (${arena.p}) + katır: ${arena.c} çağrı, ${arena.t.toLocaleString('tr-TR')} üçgen; Parça ${iki.p} + katır: ${iki.c} çağrı, ${iki.t.toLocaleString('tr-TR')} üçgen (gölge dahil; FPS iPhone'da ölçülmedi)`);
 }
 
+
+// ---------------------------------------------------------------- Kart 23: oyun saati ve oyuncu menüsü
+/** 77a) Oyun saati: sanal saatte ilerler; duraklatma bayrağı açıkken kuklanın kurma zamanlayıcısı ve yağmacılar ilerlemez;
+ *  bayrak kalkınca kurma kaldığı yerden sürer, darbe hemen inmez. */
+async function oyunSaatiMaddesi() {
+  await kuklaSahnesi();
+  const t0 = await ev(() => window.__saat.oyunSaati());
+  await sn(0.5);
+  const t1 = await ev(() => window.__saat.oyunSaati());
+  const ilerledi = Math.abs(t1 - t0 - 500) < 1;
+  const geldi = await bekle(`o.savunma.durum === 'uyari' && o.savunma.t > 0.1 && o.savunma.t < ${UYARI_SURE} - 0.3`, null, 8);
+  const anlik = () => ev(() => {
+    const o = window.oyun;
+    return { saat: window.__saat.oyunSaati(), durum: o.savunma.durum, t: o.savunma.t, can: o.savunma.can, sayac: JSON.stringify(o.savunma.sayac),
+      y: o.yagmacilar.map((y) => `${y.durum}:${(y.t ?? 0).toFixed(4)}:${y.konum.x.toFixed(4)},${y.konum.z.toFixed(4)}`).join('|'),
+      m: `${o.govde.position.x.toFixed(4)},${o.govde.position.z.toFixed(4)}` };
+  });
+  const once = await anlik();
+  await ev(() => window.__saat.duraklat('menu'));
+  await sn(1);
+  const durgun = await anlik();
+  const bayrak = await ev(() => window.__saat.menuDuraklatti());
+  await ev(() => window.__saat.surdur('menu'));
+  const kalkti = await ev(() => !window.__saat.menuDuraklatti());
+  await sn(0.1);
+  const sonra = await anlik();
+  await ev(() => { window.oyun.savunma.acik = false; });
+  const dondu = durgun.saat === once.saat && durgun.t === once.t && durgun.durum === once.durum && durgun.can === once.can && durgun.y === once.y && durgun.m === once.m && durgun.sayac === once.sayac;
+  const surdu = sonra.durum === 'uyari' && sonra.t > once.t && sonra.t - once.t < 0.2 && sonra.sayac === once.sayac && Math.abs(sonra.saat - once.saat - 100) < 1;
+  const ok = ilerledi && geldi && bayrak && kalkti && dondu && surdu;
+  yaz('77a', 'Oyun saati: sanal saatte ilerler; duraklatılınca kurma ve düşmanlar durur, sonra kaldığı yerden sürer (darbe hemen inmez)', ok,
+    `0,5 sn'de saat +${(t1 - t0).toFixed(0)} ms · uyarı ${geldi ? 'geldi' : 'gelmedi'} · duraklamada (1 sn) kurma t ${once.t.toFixed(3)} → ${durgun.t.toFixed(3)}, saat ${dondu ? 'dondu' : 'İLERLEDİ'} · devamda 0,1 sn sonra t ${sonra.t.toFixed(3)} (${sonra.durum}), sayaç ${sonra.sayac === once.sayac ? 'aynı' : 'DEĞİŞTİ'}`);
+}
+
 // ---------------------------------------------------------------- ana akış
 let sunucu, tarayici;
 try {
@@ -2928,7 +2963,7 @@ try {
   p.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
   p.on('pageerror', (e) => hatalar.push(String(e)));
   if (await acilis()) {
-    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi], [27, 'Tüfekçinin dibine girme', tufekciDibe], [28, 'Gözcü gizlenme penceresi', gozcuPencere], [29, 'En çok 2 saldıran', ikiSaldiran], [30, 'Yağmacı gizlenme', yagmaciGizlenme], [31, 'Kurt rüzgârı', kurtRuzgar], [32, 'Son görülen yer', sonGorulenYer], [33, 'İşaret sınırı', isaretSiniri], [34, 'Tüfekçi dipçiği', tufekciDipcik], [35, 'Kıvılcım', efektKivilcim], [36, 'Toz', efektToz], [37, 'Namlu dumanı', efektNamlu], [38, 'Parçacık bütçesi', efektButce], [39, 'Efekt havuzu', efektHavuz], [40, 'Malgun çift yere vurma tozu', efektMalgunIkinci], [68, 'Deneme alanında katır yok', katirDenemeAlani]]) {
+    for (const [no, ad, f] of [[10, 'Bütçe', butce], [3, 'Manas', manas], [4, 'Yağmacı grubu', yagmacilar], [5, 'Okçu ve tüfekçi', uzakcilar], [6, 'Kurt, gözcü, kalkanlı', digerleri], [7, 'Patronlar', patronlar], [8, 'Almambet', almambet], [9, 'Kut', kut], [11, 'Duvar çarpışması', duvarCarpismasi], [12, 'Kişilik ve eşzamansız saldırı', kisilik], [15, 'Malgun aşama 1', malgunAsama1], [16, 'Kırmızı saldırıdan kaçınma', kirmiziKacinma], [17, 'Savuşturma penceresi', savusturmaPenceresi], [18, 'Gözcü görüş konisi', gozcuKonisi], [19, 'Kurt ve kalkanlı', kurtKalkanli], [20, 'Duraksama', tepkiDuraksama], [21, 'Kaçmaz', tepkiKacmaz], [22, 'Tepkilerle uyarı arası', tepkiUyariAra], [23, 'Kalkanlı yön', kalkanliYon], [24, 'Hareket doğallığı', hareketDogalligi], [25, 'Yada taşı moral', yadaTasiMoral], [26, 'Ayak kayması', ayakKaymasi], [27, 'Tüfekçinin dibine girme', tufekciDibe], [28, 'Gözcü gizlenme penceresi', gozcuPencere], [29, 'En çok 2 saldıran', ikiSaldiran], [30, 'Yağmacı gizlenme', yagmaciGizlenme], [31, 'Kurt rüzgârı', kurtRuzgar], [32, 'Son görülen yer', sonGorulenYer], [33, 'İşaret sınırı', isaretSiniri], [34, 'Tüfekçi dipçiği', tufekciDipcik], [35, 'Kıvılcım', efektKivilcim], [36, 'Toz', efektToz], [37, 'Namlu dumanı', efektNamlu], [38, 'Parçacık bütçesi', efektButce], [39, 'Efekt havuzu', efektHavuz], [40, 'Malgun çift yere vurma tozu', efektMalgunIkinci], [68, 'Deneme alanında katır yok', katirDenemeAlani], ['77a', 'Oyun saati', oyunSaatiMaddesi]]) {
       if (SADECE && no && !SADECE.includes(no)) continue;
       try { await f(); } catch (e) { yaz(no, ad, false, `deneme çöktü: ${String(e.message ?? e).split('\n')[0]}`); }
     }

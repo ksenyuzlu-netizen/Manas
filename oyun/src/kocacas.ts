@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
@@ -88,7 +89,7 @@ export class Kocacas implements Hedef {
   private parlama = 0;
   private atis = 0;
   private sonrakiAsama = 2;
-  /** Akkelte basılı tutma başlangıcı (performance.now) ya da null. */
+  /** Akkelte basılı tutma başlangıcı (oyun saati) ya da null. */
   private akkelteBas: number | null = null;
   private carpismalarHepsi: Carpisma[];
 
@@ -360,7 +361,7 @@ export class Kocacas implements Hedef {
     const dz = oyuncu.z - k.z;
     const uzak = Math.hypot(dx, dz) || 1e-4;
     const oyuncuYon = Math.atan2(dx, dz);
-    const sn = performance.now() / 1000;
+    const sn = oyunSaati() / 1000;
     this.t += dt;
     const oyuncuCanli = this.savunma.can > 0;
     const yuz = (hiz: number) => {
@@ -482,7 +483,7 @@ export class Kocacas implements Hedef {
         this.ic.position.y = -0.4;
         if (gucBasili !== null && this.akkelteBas === null) this.akkelteBas = gucBasili;
         if (gucBasili === null && this.akkelteBas !== null) {
-          const tutulan = (performance.now() - this.akkelteBas) / 1000;
+          const tutulan = (oyunSaati() - this.akkelteBas) / 1000;
           this.akkelteBas = null;
           if (tutulan < AKKELTE_SURE) this.savunma.metin('Erken bıraktın: halka kapanınca bırak', '#d9d2c3');
           else if (gorusKesilir(this.carpismalarHepsi, oyuncu.x, oyuncu.z, k.x, k.z)) this.savunma.metin('Önünde siper var', '#d9d2c3');
@@ -603,7 +604,7 @@ export class Kocacas implements Hedef {
     // Akkelte halkası: basılı tutunca daralır, kapanınca altın parlar.
     this.akkelteHalka.visible = this.durum === 'diz';
     if (this.akkelteHalka.visible) {
-      const tut = gucBasili !== null && this.akkelteBas !== null ? (performance.now() - this.akkelteBas) / 1000 : 0;
+      const tut = gucBasili !== null && this.akkelteBas !== null ? (oyunSaati() - this.akkelteBas) / 1000 : 0;
       const o = Math.min(1, tut / AKKELTE_SURE);
       this.akkelteHalka.position.set(p.x, 1.0, p.z);
       this.akkelteHalka.quaternion.copy(q);

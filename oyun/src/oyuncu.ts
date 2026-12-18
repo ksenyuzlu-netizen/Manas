@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import { efekt } from './efektler';
 import type { Kontrol, Tus } from './kontrol';
@@ -337,7 +338,7 @@ export class Oyuncu {
       this.kameraGuncelle(dt);
       return;
     }
-    this.koruyor = !sersem && k.basiliMi('savustur') !== null && performance.now() - (k.basiliMi('savustur') ?? 0) > 150;
+    this.koruyor = !sersem && k.basiliMi('savustur') !== null && oyunSaati() - (k.basiliMi('savustur') ?? 0) > 150;
 
     const once = this.govde.position.clone();
     const kaciyor = this.kacinSure > 0;
@@ -379,7 +380,7 @@ export class Oyuncu {
       this.yon += aciFark(bakis, this.yon) * Math.min(1, oran * dt);
     }
     this.govde.rotation.y = this.yon;
-    this.govde.rotation.z = this.savunma.sersemSure > 0 ? Math.sin(performance.now() / 70) * 0.12 : 0;
+    this.govde.rotation.z = this.savunma.sersemSure > 0 ? Math.sin(oyunSaati() / 70) * 0.12 : 0;
     this.savas.izYonu(this.yon);
 
     if (elleBos) {
@@ -652,7 +653,7 @@ export class Oyuncu {
       // Korunma kırıldı: kızıl, titreyen halka; gövde sallanır (Karar #52).
       this.halka.visible = true;
       this.halka.position.set(this.govde.position.x, this.govde.position.y + 0.05, this.govde.position.z);
-      this.halka.scale.setScalar(1.1 + 0.08 * Math.sin(performance.now() / 40));
+      this.halka.scale.setScalar(1.1 + 0.08 * Math.sin(oyunSaati() / 40));
       (this.halka.material as THREE.MeshBasicMaterial).opacity = 0.8;
       (this.halka.material as THREE.MeshBasicMaterial).color.set(0xff5a2a);
     } else if (this.koruyor) {

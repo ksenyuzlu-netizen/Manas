@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
@@ -271,7 +272,7 @@ export class Gozcu implements Hedef {
         }
         this.tasi(k.x + ux * adim, k.z + uz * adim);
         yuz(Math.atan2(ux, uz), 6);
-        this.ic.position.y = Math.abs(Math.sin(performance.now() / 1000 * 8)) * 0.03;
+        this.ic.position.y = Math.abs(Math.sin(oyunSaati() / 1000 * 8)) * 0.03;
       } else this.ic.position.y = 0;
       return e;
     };

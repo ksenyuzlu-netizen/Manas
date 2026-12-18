@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import type { Hedef, Savas } from './savas';
 import type { Savunma } from './savunma';
@@ -212,7 +213,7 @@ export class Katir implements Hedef {
     if (!this.canli) return 'kalkan';
     this.can -= hasar;
     this.parlama = 1;
-    this.sonVurulma = performance.now() / 1000;
+    this.sonVurulma = oyunSaati() / 1000;
     void yon;
     if (this.can <= 0) {
       this.can = 0;
@@ -361,7 +362,7 @@ export class Katir implements Hedef {
       this.kirmiziIsaret.scale.setScalar(0.7 + 0.6 * o + (o > 0.85 ? 0.25 : 0));
       uyariOklari.bildir(p, true, o);
     }
-    const sn = performance.now() / 1000;
+    const sn = oyunSaati() / 1000;
     const c = this.canCubuk.grup;
     c.visible = this.canli && (this.savas.hedef === this || sn - this.sonVurulma < CUBUK_GORUNUR || this.durum === 'sendele');
     if (c.visible) {

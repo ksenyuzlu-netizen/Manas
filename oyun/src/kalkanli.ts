@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
@@ -259,7 +260,7 @@ export class Kalkanli implements Hedef {
     if (this.kalkanTutar(yon)) {
       this.kalkanParlama = 1;
       this.kalkanDayanik -= agir ? (guc >= 3 ? AGIR_KALKAN * 1.2 : AGIR_KALKAN) : HAFIF_KALKAN;
-      this.sonVurulma = performance.now() / 1000;
+      this.sonVurulma = oyunSaati() / 1000;
       if (this.kalkanDayanik <= 0) {
         this.kalkanKir(yon);
         return; // kırılan vuruş geçer sayılır (hasarsız ama tok değil)
@@ -270,7 +271,7 @@ export class Kalkanli implements Hedef {
       return 'kalkan';
     }
     this.can -= hasar;
-    this.sonVurulma = performance.now() / 1000;
+    this.sonVurulma = oyunSaati() / 1000;
     this.parlama = 1;
     this.itme.set(yon.x, 0, yon.y).multiplyScalar(0.6 + guc * 0.4); // ağır: az savrulur
     if (this.can <= 0) { this.ol(); return; }
@@ -335,7 +336,7 @@ export class Kalkanli implements Hedef {
     const dz = oyuncu.z - k.z;
     const uzak = Math.hypot(dx, dz) || 1e-4;
     const oyuncuYon = Math.atan2(dx, dz);
-    const sn = performance.now() / 1000;
+    const sn = oyunSaati() / 1000;
     this.t += dt;
 
     if (this.itme.lengthSq() > 0.0001) {

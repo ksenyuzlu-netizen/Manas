@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import { efekt } from './efektler';
 import type { Carpisma } from './sahne';
@@ -260,7 +261,7 @@ export class Kurt implements Hedef {
   vurul(yon: THREE.Vector2, guc: number, hasar: number, denge: number): void {
     if (!this.canli) return;
     this.can -= hasar;
-    this.sonVurulma = performance.now() / 1000;
+    this.sonVurulma = oyunSaati() / 1000;
     this.parlama = 1;
     this.itme.set(yon.x, 0, yon.y).multiplyScalar(2.5 + guc); // hafif hayvan: daha çok savrulur
     if (this.durum === 'bos' || this.durum === 'farkEtti' || this.durum === 'ara' || this.durum === 'don') { this.suphe = 1; this.isaret.unlem(); this.sureUyandir(); }
@@ -329,7 +330,7 @@ export class Kurt implements Hedef {
     const dz = oyuncu.z - k.z;
     const uzak = Math.hypot(dx, dz) || 1e-4;
     const oyuncuYon = Math.atan2(dx, dz);
-    const sn = performance.now() / 1000;
+    const sn = oyunSaati() / 1000;
     this.t += dt;
     // Oyuncuya göre konumum: oyuncunun önünde mi, yanında/arkasında mı?
     const benimAcim = Math.atan2(k.x - oyuncu.x, k.z - oyuncu.z);

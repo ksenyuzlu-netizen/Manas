@@ -1,4 +1,5 @@
 // Adım 6.4: dokunmatik kontroller (Karar #42). Yerleşim 4.6'dan, kamera kuralları 4.7'den.
+import { oyunZamani } from './oyunSaati';
 
 export type Tus = 'vurus' | 'kacin' | 'savustur' | 'guc';
 
@@ -31,7 +32,7 @@ export class Kontrol {
   readonly kameraSurukle = { x: 0, y: 0 };
   /** Kameranın en son elle oynandığı an. */
   kameraSonDokunus = -Infinity;
-  /** Bu kare basılan tuşlar ve basıldıkları an (event.timeStamp). */
+  /** Bu kare basılan tuşlar ve basıldıkları an (event.timeStamp, gerçek saat; okurken oyun saatine çevrilir). */
   private basilan = new Map<Tus, number>();
   /** Bu kare bırakılan tuşlar ve bırakıldıkları an. */
   private birakilan = new Map<Tus, number>();
@@ -111,16 +112,24 @@ export class Kontrol {
   /** Kart 18: ara sahne başlar: denetim kapanır (joystick ve tuşlar bırakılır), dokunuş atlama olur. */
   araSahneAc(): void {
     this.atla = false;
+    this.girdileriBirak();
+    this.araKatman.style.display = 'block';
+    const k = document.getElementById('kontroller');
+    if (k) k.style.visibility = 'hidden';
+  }
+
+  /** Kart 23: joystick ve basılı tuşlar bırakılır (ara sahne, oyuncu menüsü). */
+  girdileriBirak(): void {
     this.hareket.x = this.hareket.y = 0;
     this.joyId = this.kamId = null;
     this.taban.hidden = true;
     this.basilan.clear();
     this.birakilan.clear();
     this.basiliTus.clear();
+    this.dokunusBasi.clear();
+    this.dokunus = [];
+    this.kameraSurukle.x = this.kameraSurukle.y = 0;
     for (const t of document.querySelectorAll('.tus.basili')) t.classList.remove('basili');
-    this.araKatman.style.display = 'block';
-    const k = document.getElementById('kontroller');
-    if (k) k.style.visibility = 'hidden';
   }
 
   araSahneKapat(): void {
@@ -195,6 +204,7 @@ export class Kontrol {
   basilanlar(): Map<Tus, number> {
     const m = this.basilan;
     this.basilan = new Map();
+    for (const [t, an] of m) m.set(t, oyunZamani(an)); // Kart 23: oyun saatine çevrilir
     return m;
   }
 
@@ -202,6 +212,7 @@ export class Kontrol {
   birakilanlar(): Map<Tus, number> {
     const m = this.birakilan;
     this.birakilan = new Map();
+    for (const [t, an] of m) m.set(t, oyunZamani(an));
     return m;
   }
 
@@ -212,9 +223,10 @@ export class Kontrol {
     return d;
   }
 
-  /** Tuş basılıysa basılma anı, değilse null. */
+  /** Tuş basılıysa basılma anı (oyun saatinde), değilse null. */
   basiliMi(t: Tus): number | null {
-    return this.basiliTus.get(t) ?? null;
+    const an = this.basiliTus.get(t);
+    return an === undefined ? null : oyunZamani(an);
   }
 
   kameraSurukleAl(): { x: number; y: number } {
@@ -231,7 +243,7 @@ export class Kontrol {
       (e) => {
         const hedef = e.target as Element | null;
         // Arayüz katmanları (dokunma = tıklama) burada listelenir; yeni bir ekran eklenince buraya da eklenmeli.
-        if (hedef?.closest('#panel, #yeni, #bilgi, #hud, #zorluk-sec')) return;
+        if (hedef?.closest('#panel, #yeni, #bilgi, #hud, #zorluk-sec, #menu')) return;
         const t = e.touches[e.touches.length - 1];
         if (t && t.clientX > KENAR_PAYI && t.clientX < window.innerWidth - KENAR_PAYI) e.preventDefault();
       },

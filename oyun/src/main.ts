@@ -17,6 +17,8 @@ import { SaribelBolumu } from './bolumler/4-saribel/saribel';
 import { saribelSahneKur } from './bolumler/4-saribel/sahne';
 import { bolumBolumu } from './gosterge';
 import { PARCA2_SINIRI } from './bolumler/4-saribel/harita';
+import * as saatModulu from './oyunSaati';
+import { oyunSaati, duraklat, surdur, menuDuraklatti } from './oyunSaati';
 
 // Kart 22: açılış ölçümü. Bütün yükleyiciler (GLTF, doku, HDR) varsayılan yükleme yöneticisini kullanır;
 // bekleyen dosya kalmayınca onLoad gelir (sonradan yüklenenler, ör. Malgun, "son"u günceller).
@@ -107,7 +109,7 @@ const saat = new THREE.Clock();
 // Kayıt (Adım 6.5): açılışta yükle; arka plana geçince ve kapanırken kaydet.
 const kayitci = new Kayitci();
 let kayit: Kayit = yeniKayit();
-let oturumBasi = performance.now();
+let oturumBasi = oyunSaati(); // Kart 23: oynama süresi oyun saatiyle (menüde ve arka planda sayılmaz)
 void (async () => {
   kayit = await kayitci.yukle();
   if (saribel) {
@@ -130,7 +132,7 @@ function kaydet(): void {
     if (saribel.tamam && !kayit.yetenekler.includes('kirk-cilten')) kayit.yetenekler.push('kirk-cilten');
   }
   else kayit.deneme = oyuncu.konumAl();
-  const simdi = performance.now();
+  const simdi = oyunSaati();
   kayit.ayarlar.zorluk = zorluk.adi;
   kayit.oynamaSn += Math.round((simdi - oturumBasi) / 1000);
   oturumBasi = simdi;
@@ -158,25 +160,29 @@ gosterge.yeniOyun = () => {
     kayit = yeniKayit();
     if (saribel) { saribel.kayitNoktasi = 'K1'; saribel.buluntular = []; saribel.gorulen = []; saribel.tamam = false; saribel.piriltiKoy(); }
     oyuncu.yenidenBasla();
-    oturumBasi = performance.now();
+    oturumBasi = oyunSaati();
   })();
 };
 
 function dongu(): void {
   const dt = Math.min(saat.getDelta(), 0.1);
-  oyuncu.guncelle(dt, kontrol);
-  hud.guncelle();
+  // Kart 23: oyuncu menüsü açıkken oyun durur; sahne son karede donmuş çizilir.
+  const durgun = menuDuraklatti();
+  if (!durgun) {
+    oyuncu.guncelle(dt, kontrol);
+    hud.guncelle();
+  }
   gunes.target.position.copy(manas.position);
   gunes.position.copy(manas.position).add(gunesOfset); // Kart 17: yükseltide de oyuncuyu izler (deneme alanında y = 14, aynı)
 
-  efekt.guncelle(dt, kamera, renderer); // Kart 15: efekt düzeni
+  if (!durgun) efekt.guncelle(dt, kamera, renderer); // Kart 15: efekt düzeni
   uyariOklari.ciz(kamera);
   gosterge.kareBasi();
   renderer.render(scene, kamera);
   gosterge.kareSonu();
 
   if (oyuncu.bekleyenDokunus.length) {
-    const simdi = performance.now();
+    const simdi = oyunSaati(); // tuş anları oyun saatinde (Kontrol çevirir); duraklama yokken gerçek süreyle aynı
     for (const an of oyuncu.bekleyenDokunus) gosterge.dokunus(simdi - an);
     oyuncu.bekleyenDokunus = [];
   }
@@ -194,10 +200,12 @@ renderer.setAnimationLoop(dongu);
 
 // Arka plana geçince dur, pil harcama.
 document.addEventListener('visibilitychange', () => {
+  // Kart 23: arka plandayken oyun saati durur (dönünce bekleyen darbe kendiliğinden inmez).
+  if (document.hidden) duraklat('arka'); else surdur('arka');
   renderer.setAnimationLoop(document.hidden ? null : dongu);
   saat.getDelta();
   if (!document.hidden) gosterge.devam();
 });
 
 // Yalnız geliştirme sunucusunda: denemeler için oyun nesnesine erişim (yayın sürümüne girmez).
-if (import.meta.env.DEV) { (window as unknown as { bolum: unknown }).bolum = saribel; (window as unknown as { kontrol: unknown }).kontrol = kontrol; (window as unknown as { oyun: unknown }).oyun = oyuncu; (window as unknown as { cizer: unknown }).cizer = renderer; (window as unknown as { efekt: unknown }).efekt = efekt; (window as unknown as { hud: unknown }).hud = hud; }
+if (import.meta.env.DEV) { (window as unknown as { bolum: unknown }).bolum = saribel; (window as unknown as { kontrol: unknown }).kontrol = kontrol; (window as unknown as { oyun: unknown }).oyun = oyuncu; (window as unknown as { cizer: unknown }).cizer = renderer; (window as unknown as { efekt: unknown }).efekt = efekt; (window as unknown as { hud: unknown }).hud = hud; (window as unknown as { __saat: unknown }).__saat = saatModulu; }

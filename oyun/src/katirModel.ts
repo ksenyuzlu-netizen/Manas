@@ -1,6 +1,7 @@
 // Kart 21: Malgun'un boz katırı, gerçek model (Meshy multi-image-to-3d, dört ayaklı iskelet, 8000 üçgen).
 // Klipler katıra özgüdür (Kural E.6): katir_yuru (kütüphane Horse-Walk), katir_kos (iskeletle gelen koşu),
 // katir_bekle (kütüphane Horse-Idle01). Şahlanma, sendeleme, ürkme ve yan yatış kodla (kütüphanede at şahlanması ve ölümü yok).
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -141,7 +142,7 @@ export class KatirModel {
     }
     k.guncelle(dt, hedef, null, d.parlama);
     // Kuyruk sarkık; sendelerken ve beklerken hafif sallanır.
-    const sn = performance.now() / 1000 + this.faz;
+    const sn = oyunSaati() / 1000 + this.faz;
     for (const [i, [b, q0]] of this.kuyruk.entries()) {
       b.quaternion.slerp(q0, 0.8);
       if (i >= 2 && i <= 4) b.quaternion.multiply(_q.setFromAxisAngle(Z, 0.09 * Math.sin(sn * 2.1 + i)));

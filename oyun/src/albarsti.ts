@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import { efekt } from './efektler';
 import type { Carpisma } from './sahne';
@@ -135,7 +136,7 @@ class Kilik implements Hedef {
       this.grup.position.x += (dx / d) * v;
       this.grup.position.z += (dz / d) * v;
     }
-    this.grup.position.y = this.tur === 'cam' ? 0.05 * Math.sin(performance.now() / 300) : 0;
+    this.grup.position.y = this.tur === 'cam' ? 0.05 * Math.sin(oyunSaati() / 300) : 0;
   }
 }
 
@@ -429,7 +430,7 @@ export class Albarsti implements Hedef {
   }
 
   private ocakUyarisi(): void {
-    const sn = performance.now() / 1000;
+    const sn = oyunSaati() / 1000;
     this.model?.cekin();
     if (sn - this.sonOcakYazi > 4) { this.sonOcakYazi = sn; this.savunma.metin('Demirden ve közden çekindi', '#d9d2c3'); }
   }
@@ -437,9 +438,9 @@ export class Albarsti implements Hedef {
   guncelle(dt: number, oyuncu: THREE.Vector3, oyuncuYon: number, gucBasili: number | null): void {
     const yakin = Math.hypot(oyuncu.x - MERKEZ.x, oyuncu.z - MERKEZ.z) < SAVAS_MENZIL + 6;
     efekt.karGoster(yakin);
-    if (yakin) this.kozMat.emissiveIntensity = 1 + 0.25 * Math.sin(performance.now() / 130) + 0.15 * Math.sin(performance.now() / 47); // köz titrer
+    if (yakin) this.kozMat.emissiveIntensity = 1 + 0.25 * Math.sin(oyunSaati() / 130) + 0.15 * Math.sin(oyunSaati() / 47); // köz titrer
     if (!yakin && this.durum === 'bekliyor') return;
-    const sn = performance.now() / 1000;
+    const sn = oyunSaati() / 1000;
     this.t += dt;
     const k = this.konum;
     const dx = oyuncu.x - k.x;

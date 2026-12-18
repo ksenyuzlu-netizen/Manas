@@ -3,6 +3,7 @@
 // Dövüş koreografı (#80 öncesi rapor): süzülür (ayak yerden bir karış), saç dalgalı; pençe uyarısı bir kol yukarı-geri,
 // tırnak açık; vuruş kırbaç gibi çapraz; sersem büzülür, baş sallanır; ocaktan çekinme geri sıçrar, kol yüze siper;
 // diz: kara iner. Model yönü +Z, sol el +X.
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import { ortakYukle } from './bozkirModel';
 
@@ -135,7 +136,7 @@ export class AlbarstiModel {
   guncelle(dt: number, durum: AlbarstiDurum, t: number, o: { uyari: number; opaklik: number; parlama: number; parlamaRenk: number }): void {
     const m = this.m;
     if (!m) return;
-    const sn = performance.now() / 1000;
+    const sn = oyunSaati() / 1000;
     for (const [b, q] of this.dinlenme) b.quaternion.copy(q);
     // Pençe vuruşu: oyun uyarının sonunda çözer ve durumu değiştirir; kırbaç sonraki durumun üstünde oynar.
     if (this.oncekiDurum === 'uyari' && durum !== 'uyari') this.vurusT = 0;

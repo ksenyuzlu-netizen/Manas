@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import { bagirisSesi } from './ses';
 
 /**
@@ -97,14 +98,14 @@ let sonBagiris = -Infinity;
 /** Deneme okur: duraksama ve bağırış günlüğü (son 40). */
 export const tepkiGunlugu: { ad: string; tur: 'duraksa' | 'bagir' | 'dusuk'; t: number }[] = [];
 function gunluk(ad: string, tur: 'duraksa' | 'bagir' | 'dusuk'): void {
-  tepkiGunlugu.push({ ad, tur, t: performance.now() / 1000 });
+  tepkiGunlugu.push({ ad, tur, t: oyunSaati() / 1000 });
   if (tepkiGunlugu.length > 40) tepkiGunlugu.shift();
 }
 const uzaklik = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Kısa bağırış (yer tutucu); aynı anda en çok bir düşman, iki bağırış arası ≥1,2 sn. */
 export function bagir(ad: string): boolean {
-  const simdi = performance.now() / 1000;
+  const simdi = oyunSaati() / 1000;
   if (simdi - sonBagiris < MORAL.bagirAra) return false;
   sonBagiris = simdi;
   gunluk(ad, 'bagir');
@@ -151,14 +152,14 @@ export class Moral {
   duraksamaBasla(): number {
     const s = this.duraksaIste;
     this.duraksaIste = 0;
-    this.bagisikSon = performance.now() / 1000 + s + MORAL.bagisik;
+    this.bagisikSon = oyunSaati() / 1000 + s + MORAL.bagisik;
     gunluk(this.sahip.ad, 'duraksa');
     return s;
   }
   /** Duraksaması uygulanamadı (uyarıda, saldırıda…): isteği düşür. */
   duraksamaVazgec(): void { this.duraksaIste = 0; }
   isteDuraksa(): boolean {
-    if (performance.now() / 1000 < this.bagisikSon || this.duraksaIste > 0) return false;
+    if (oyunSaati() / 1000 < this.bagisikSon || this.duraksaIste > 0) return false;
     this.duraksaIste = MORAL.duraksa[0] + Math.random() * (MORAL.duraksa[1] - MORAL.duraksa[0]);
     return true;
   }

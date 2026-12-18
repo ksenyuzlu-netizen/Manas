@@ -1,3 +1,4 @@
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import type { Carpisma } from './sahne';
 import { carpismaCoz, statikEngeller } from './carpisma';
@@ -61,7 +62,7 @@ export class SaldiriHakki {
    * böylece iki saldırı hiç aynı anda başlamaz (Kart 04 G1). Kural tek yerde: düşman kendi karar vermez.
    */
   uyariIzin(y: { ad: string }): boolean {
-    const simdi = performance.now() / 1000;
+    const simdi = oyunSaati() / 1000;
     if (simdi - this.sonUyari < UYARI_ARA) return false;
     this.sonUyari = simdi;
     this.gunluk.push({ ad: y.ad, t: simdi });
@@ -76,7 +77,7 @@ export class SaldiriHakki {
   }
   iste(y: { ad: string }, uzakci = false): boolean {
     if (this.sahipler.has(y)) return true;
-    const simdi = performance.now() / 1000;
+    const simdi = oyunSaati() / 1000;
     if (uzakci) {
       if (!this.bekleyen.has(y)) this.bekleyen.set(y, simdi);
       const once = this.oncelikli(simdi);
@@ -92,7 +93,7 @@ export class SaldiriHakki {
   }
   /** Hak almadan sorar: yer var mı (yakın dövüşçü koşarken hak tutmasın). */
   yerVar(y: { ad: string }): boolean {
-    return this.sahipler.has(y) || (this.sahipler.size < this.enCok && !this.oncelikli(performance.now() / 1000));
+    return this.sahipler.has(y) || (this.sahipler.size < this.enCok && !this.oncelikli(oyunSaati() / 1000));
   }
   birak(y: { ad: string }): void {
     this.sahipler.delete(y);
@@ -423,7 +424,7 @@ export class Yagmaci implements Hedef {
   vurul(yon: THREE.Vector2, guc: number, hasar: number, denge: number): void {
     if (!this.canli) return;
     this.can -= hasar;
-    this.sonVurulma = performance.now() / 1000;
+    this.sonVurulma = oyunSaati() / 1000;
     this.parlama = 1;
     this.itme.set(yon.x, 0, yon.y).multiplyScalar(1.5 + guc);
     if (this.durum === 'bos' || this.durum === 'farkEtti' || this.durum === 'ara' || this.durum === 'don') { this.suphe = 1; this.isaret.unlem(); this.durumaGec('yaklas'); }
@@ -486,7 +487,7 @@ export class Yagmaci implements Hedef {
     const dz = oyuncu.z - k.z;
     const uzak = Math.hypot(dx, dz);
     const oyuncuYon = Math.atan2(dx, dz);
-    const sn = performance.now() / 1000;
+    const sn = oyunSaati() / 1000;
     this.t += dt;
 
     // Geri itilme

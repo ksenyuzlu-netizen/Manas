@@ -2,6 +2,7 @@
 // Model yüklenene kadar yer tutucu kapsül görünür. Hareket zamanını kod belirler:
 // her saldırıda klibin "hazırlık → çarpma → toparlanma" bölümleri oyundaki süreye eşlenir,
 // böylece eldeki darbe görseli ile hasar anı aynı karede olur.
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -276,7 +277,7 @@ export class ManasModel {
     } else if (this.darbeT >= 0 || d.sersem) {
       const b = this.bolum.get('darbe'), e = this.eylem.get('darbe');
       if (this.darbeT >= 0) this.darbeT += dt;
-      const p = d.sersem ? 0.5 + 0.15 * Math.sin(performance.now() / 120) : Math.min(1, this.darbeT / 0.45);
+      const p = d.sersem ? 0.5 + 0.15 * Math.sin(oyunSaati() / 120) : Math.min(1, this.darbeT / 0.45);
       if (b && e) e.time = b.bas + (b.son - b.bas) * p;
       if (this.darbeT > 0.45) this.darbeT = -1;
       etkin.darbe = 1;

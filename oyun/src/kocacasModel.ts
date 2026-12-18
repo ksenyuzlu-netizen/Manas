@@ -1,6 +1,7 @@
 // 8.5: Kocacaş (nişancı patron) Meshy modeli; kendi klipleri (Kural E.6), tüfek kodla (#70, tüfekçinin tüfek yapımı).
 // Animasyon yönetmeni kararı (#80 sonrası): diz çökmüş nişan Kneeling_Reload 0 sn; doldurma 0,6–5,6 sn; koşu Rifle_Charge.
 // Siper 0,85 m: gizlide kök 0,20 m aşağı (baş siperin altında), nişanda 0,10 m yukarı (tüfek siperin üstünde).
+import { oyunSaati } from './oyunSaati';
 import * as THREE from 'three';
 import { ortakYukle, Karistirici, ikiKemikIK, type Kaynak } from './bozkirModel';
 import { yumrukYap } from './manasModel';
@@ -136,7 +137,7 @@ export class KocacasModel {
         // Siper arkasında dizde, tüfek dikine yanında (doldurmanın son karesi): namlu siperden taşmaz.
         tek = { ad: 'doldur', zaman: DOLDUR[1] };
         kokHedef = KOK.gizli;
-        egik = 0.5 + 0.015 * Math.sin(performance.now() / 700); // siperin altına kapanır; nefes
+        egik = 0.5 + 0.015 * Math.sin(oyunSaati() / 700); // siperin altına kapanır; nefes
         basEgim = -0.3; // gözü siperin üstüne değil öne
         tufekDurum = 'yatik';
         break;
@@ -145,7 +146,7 @@ export class KocacasModel {
         const cik = o.asama >= 3 ? 0.25 : 0.35;
         kokHedef = KOK.gizli + (KOK.nisan - KOK.gizli) * Math.min(1, t / cik);
         kokHiz = 40;
-        if (o.nisanSure - t > 0.3) egik = 0.01 * Math.sin(performance.now() / 500);
+        if (o.nisanSure - t > 0.3) egik = 0.01 * Math.sin(oyunSaati() / 500);
         tufekDurum = 'nisan';
         break;
       }
@@ -171,7 +172,7 @@ export class KocacasModel {
       case 'yakin':
         tek = { ad: 'durus', zaman: DURUS };
         egik = 0.16; // 9° öne (kostüm: hafif öne eğik)
-        yanaSal = 0.02 * Math.sin(performance.now() / 1200 * Math.PI * 2);
+        yanaSal = 0.02 * Math.sin(oyunSaati() / 1200 * Math.PI * 2);
         break;
       case 'dipcik': {
         // Geri çekiş (uyarı boyunca), vuruş 0,12 sn, toparlanma.
