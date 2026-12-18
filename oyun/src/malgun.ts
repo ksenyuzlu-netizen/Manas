@@ -392,7 +392,13 @@ export class Malgun implements Hedef {
         yuz();
         if (!oyuncuCanli) break;
         if (this.katir?.etkin) { this.t = 0; break; } // Kart 21: katır uyarı/hücum/sendelemedeyken saldırı başlatmaz
-        if (this.katirCagirmali(sn)) { this.durumaGec('cagir'); break; }
+        if (this.katirCagirmali(sn)) {
+          // Çekilme yanı ıslıkta bir kez seçilir (arena ortasına doğru); çekilme ıslıkla başlar (sinematograf, savaş tasarımcısı).
+          const m = this.katir!.merkezX - oyuncu.x;
+          this.cekilYan = Math.abs(m) > 1 ? Math.sign(m) : -this.katir!.yon;
+          this.durumaGec('cagir');
+          break;
+        }
         if (uzak > SUPURME_MENZIL + 0.3) { this.durumaGec('yaklas'); break; }
         if (this.t >= this.bekleSure) {
           // Yakındaysa yere vurma (kırmızı) olasılığı artar; süpürme daha sık (göz fırsatı).
@@ -458,7 +464,6 @@ export class Malgun implements Hedef {
         yuz();
         if (this.t >= ISLIK) {
           this.katir?.cagir(oyuncu);
-          if (this.katir) { const m = this.katir.merkezX - oyuncu.x; this.cekilYan = Math.abs(m) > 1 ? Math.sign(m) : -this.katir.yon; }
           this.cagriSayisi++;
           this.sonCagri = sn;
           this.yayaSayac = 0;
@@ -525,8 +530,8 @@ export class Malgun implements Hedef {
     // Sinematograf: kamera güneyden baktığı için Malgun oyuncunun x'inden ≥6 m yana da kayar (şeridi ve oyuncuyu örtmesin);
     // yan, çağrıda bir kez seçilir (arena ortasına doğru), katır döngüsü bitene dek değişmez. Toplam hız ≤3,5 m/sn.
     this.cekiliyor = false;
-    if (this.katir?.etkin && (this.durum === 'bekle' || this.durum === 'yaklas')) {
-      const enAz = this.katir.malgunEnAzZ;
+    if (this.katir && (this.durum === 'cagir' || (this.katir.etkin && (this.durum === 'bekle' || this.durum === 'yaklas')))) {
+      const enAz = this.durum === 'cagir' ? this.katir.malgunEnAzZTahmin(oyuncu) : this.katir.malgunEnAzZ;
       // Şerit payı (z) önceliklidir: yan hedef, Malgun'un o z'de arenaya sığdığı genişlikle sınırlanır.
       const yS = this.katir.malgunYanSinir(Math.max(k.z, enAz)), mx = this.katir.merkezX;
       const yanHedef = THREE.MathUtils.clamp(oyuncu.x + this.cekilYan * YAN_PAY, mx - yS, mx + yS);
@@ -540,7 +545,7 @@ export class Malgun implements Hedef {
         this.tasi(k.x + vx, k.z + vz);
         this.cekiliyor = true;
       }
-    } else if (!this.katir?.etkin) this.cekilYan = 0;
+    } else if (!this.katir?.etkin && this.durum !== 'cagir') this.cekilYan = 0;
     this.katir?.guncelle(dt, oyuncu);
     // Duruş: diz çökünce gövde alçalır, baş öne eğilir (göz kılıç boyuna iner).
     if (this.durum !== 'olu' && this.durum !== 'hucumUyari') {
@@ -572,7 +577,7 @@ export class Malgun implements Hedef {
     this.ic.position.y = 0;
     this.ic.rotation.x = 0;
     // Kart 21: ıslıkta ayakta durur (çağır klibi yok; malgunModel değişmez); şeritten çekilirken yürür.
-    const d = this.durum === 'cagir' ? 'bekle' : this.cekiliyor ? 'yaklas' : this.durum;
+    const d = this.cekiliyor ? 'yaklas' : this.durum === 'cagir' ? 'bekle' : this.durum;
     const vurma = this.saldiri === 'vurma' && (d === 'uyari' || d === 'saldir' || d === 'saplandi');
     let p = 0;
     if (d === 'uyari') p = this.t / (ayar.uyariSure * (this.ikinciVurma ? 0.8 : this.kirmizi ? 1.4 : 1.15));

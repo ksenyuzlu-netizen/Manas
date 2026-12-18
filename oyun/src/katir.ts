@@ -141,6 +141,8 @@ export class Katir implements Hedef {
   get cizgiZ(): number { return this.arena.z + this.cizgiD; }
   /** Malgun'un çizgi ortasından en az bu kadar güneyde durması (şeritten ≥3 m). */
   get malgunEnAzZ(): number { return this.cizgiZ + MALGUN_PAY; }
+  /** Islık sırasında (çizgi henüz seçilmeden): oyuncunun yerine göre seçilecek çizgiden Malgun'un payı. */
+  malgunEnAzZTahmin(oyuncu: THREE.Vector3): number { return this.arena.z + this.cizgiSec(oyuncu) + MALGUN_PAY; }
 
   /** Çizginin uçları (kiriş − 1 m pay her uçta). */
   private uclar(d = this.cizgiD): [number, number] {
