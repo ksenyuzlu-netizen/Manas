@@ -92,6 +92,13 @@ export class Malgun implements Hedef {
   private model: MalgunModel;
   /** Son vuruşta (Almambet) çağrılır: ara sahne yer tutucusu. */
   bitince: (() => void) | null = null;
+  /**
+   * Kart 19: bölümden yer ve duvar (yalnız Sarı-Bel; deneme alanında null, davranış aynen).
+   * sinir: Malgun'u arenada tutar (duvardan uzak; süpürme duvarı kesmez). arenaDisi: oyuncu arenadan uzaktaysa
+   * Malgun donar (güncellenmez, çubuk ve patron kamerası kapalı; can ve aşama kalır; #91 kaçmaz, kovalamaz).
+   */
+  sinir: ((p: THREE.Vector3) => void) | null = null;
+  arenaDisi: ((oyuncu: THREE.Vector3) => boolean) | null = null;
 
   constructor(
     private ev: { x: number; z: number },
@@ -173,6 +180,7 @@ export class Malgun implements Hedef {
   get bitirilebilir(): boolean { return this.durum === 'diz'; }
   /** Patron kamerası ve çubuğu için: dövüş başladı mı, oyuncu yakında mı. */
   savasta(oyuncu: THREE.Vector3): boolean {
+    if (this.arenaDisi?.(oyuncu)) return false;
     return this.asama >= 2 && this.durum !== 'olu' && Math.hypot(oyuncu.x - this.konum.x, oyuncu.z - this.konum.z) < SIS;
   }
 
@@ -229,6 +237,7 @@ export class Malgun implements Hedef {
     p.x = x;
     p.z = z;
     carpismaCoz(p, YARICAP_CARPISMA, statikEngeller);
+    this.sinir?.(p);
     this.carp.x = p.x;
     this.carp.z = p.z;
   }
@@ -295,6 +304,11 @@ export class Malgun implements Hedef {
   }
 
   guncelle(dt: number, oyuncu: THREE.Vector3): void {
+    if (this.arenaDisi?.(oyuncu)) {
+      this.beyaz.visible = this.kirmiziIsaret.visible = this.halka.visible = false;
+      this.cubuk.goster(false, `Malgun · Aşama ${this.asama}`, this.can / CAN);
+      return;
+    }
     const k = this.konum;
     const dx = oyuncu.x - k.x;
     const dz = oyuncu.z - k.z;
@@ -373,7 +387,7 @@ export class Malgun implements Hedef {
             sonuc = this.savunma.coz(true, uzak, oyuncuYon, oyuncuYon, VURMA_HASAR, 'Malgun (yere vurma)', VURMA_MENZIL);
             this.savas.etki(0.1, 0.8);
             // Kart 15: toz yalnız son vuruşta; ikinci yere vurma gelecekse (aşama 2 sonu) toz onun uyarısını örtmesin (E.2).
-            if (!(!this.ikinciVurma && this.can <= CAN * 0.66)) efekt.cikar('yereVurmaToz', { x: this.konum.x + Math.sin(this.bakis) * 1.5, y: 0, z: this.konum.z + Math.cos(this.bakis) * 1.5 }, this.bakis);
+            if (!(!this.ikinciVurma && this.can <= CAN * 0.66)) efekt.cikar('yereVurmaToz', { x: this.konum.x + Math.sin(this.bakis) * 1.5, y: this.konum.y, z: this.konum.z + Math.cos(this.bakis) * 1.5 }, this.bakis);
           } else {
             sonuc = this.savunma.coz(false, uzak, oyuncuYon, this.bakis, SUPURME_HASAR, 'Malgun (süpürme)', SUPURME_MENZIL);
           }
@@ -522,12 +536,12 @@ export class Malgun implements Hedef {
       const sure = this.durum === 'hucumUyari' ? ayar.uyariSure * 1.3 : ayar.uyariSure * (this.kirmizi ? 1.4 : 1.15);
       const o = Math.min(1, this.t / sure);
       const isaret = this.kirmizi ? this.kirmiziIsaret : this.beyaz;
-      isaret.position.set(p.x, BOY + 0.9, p.z);
+      isaret.position.set(p.x, p.y + BOY + 0.9, p.z);
       isaret.quaternion.copy(q);
       isaret.scale.setScalar(0.7 + 0.6 * o + (o > 0.85 ? 0.25 : 0));
       uyariOklari.bildir(p, this.kirmizi, o);
       if (this.halka.visible) {
-        this.halka.position.set(p.x, 0.04, p.z);
+        this.halka.position.set(p.x, p.y + 0.04, p.z);
         (this.halka.material as THREE.MeshBasicMaterial).opacity = 0.3 + 0.5 * o;
       }
     }

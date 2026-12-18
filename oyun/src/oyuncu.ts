@@ -222,7 +222,7 @@ export class Oyuncu {
     const p = this.govde.position;
     type Patron = { b: Malgun | Kocacas | Albarsti; giris: { x: number; z: number; yon: number } };
     const patronlar: Patron[] = [];
-    if (this.malgun) patronlar.push({ b: this.malgun, giris: { x: -30, z: 16, yon: 0 } });
+    if (this.malgun) patronlar.push({ b: this.malgun, giris: this.bolum.patronGirisi?.() ?? { x: -30, z: 16, yon: 0 } }); // Kart 19: Sarı-Bel'de K3
     if (this.kocacas) patronlar.push({ b: this.kocacas, giris: { x: 25, z: 18, yon: 0 } });
     if (this.albarsti) patronlar.push({ b: this.albarsti, giris: { x: -5, z: 44, yon: 0 } }); // Kart 17: patronsuz bölümde boş
     const burada = patronlar.find(({ b }) => b.asama >= 2 && b.canli && (b.savasta(p) || b.konum.distanceTo(p) < 30));
@@ -501,10 +501,12 @@ export class Oyuncu {
     const gecis = ayar.kamGecis / 2.5;
     // 4.7 / #32: patronda kamera daha geri ve yüksek bakar (dev ekrana sığsın; kilit göğüste).
     const patron = !!pk;
-    const hedefUzak = pk ? (pk.mesafe < 5 ? pk.ayar.yakinUzak : pk.ayar.uzak) + this.uzakEk : this.dovus ? ayar.kamDovus : this.gizlenme === 'comel' ? ayar.kamUzak * 0.75 : ayar.kamUzak; // yüz üstünde kamera yakınlaşmaz (yer görünsün)
+    const kadraj = this.bolum.kesifKadraj?.() ?? null; // Kart 19: Sarı-Bel sırtında keşif kamerası yakın (sinematograf)
+    const kesifUzak = ayar.kamUzak * (kadraj?.uzakCarpan ?? 1);
+    const hedefUzak = pk ? (pk.mesafe < 5 ? pk.ayar.yakinUzak : pk.ayar.uzak) + this.uzakEk : this.dovus ? ayar.kamDovus : this.gizlenme === 'comel' ? kesifUzak * 0.75 : kesifUzak; // yüz üstünde kamera yakınlaşmaz (yer görünsün)
     this.uzak = yay(this.uzak, hedefUzak, this.uzakHiz, gecis, dt); // 4.7: gizlenirken yakın
     // Kart 18 (sinematograf, Kart 17 küçüğü): bölümde keşif kadrajı yana ~15° kayık (odak 1,3 m sağda); deneme alanında aynen.
-    this.omuz = yay(this.omuz, patron ? PATRON_OMUZ : this.dovus ? 0 : zeminVar() ? OMUZ_BOLUM : OMUZ, this.omuzHiz, gecis, dt);
+    this.omuz = yay(this.omuz, patron ? PATRON_OMUZ : this.dovus ? 0 : zeminVar() ? kadraj?.omuz ?? OMUZ_BOLUM : OMUZ, this.omuzHiz, gecis, dt);
 
     // Kameranın geriye doğru yönü ve ekranın sağı.
     const geri = new THREE.Vector3(
@@ -571,7 +573,9 @@ export class Oyuncu {
       : this.kocacas?.savasta(p) ? { tur: 'kocacas' as const, k: this.kocacas.konum }
       : this.albarsti?.savasta(p) ? { tur: 'albarsti' as const, k: this.albarsti.konum } : null;
     if (!b) return null;
-    return { tur: b.tur, ayar: PATRON_KAM[b.tur], konum: b.k, mesafe: Math.hypot(b.k.x - p.x, b.k.z - p.z) };
+    // Kart 19 (sinematograf): Sarı-Bel arenasında bölümün patron kamerası (14–16 m, ~−35°); deneme alanı aynen.
+    const ayarB = b.tur === 'malgun' && this.bolum.patronKamera ? this.bolum.patronKamera : PATRON_KAM[b.tur];
+    return { tur: b.tur, ayar: ayarB, konum: b.k, mesafe: Math.hypot(b.k.x - p.x, b.k.z - p.z) };
   }
 
   /** Patronun başı ekranın üst şeridine girerse önce odak yukarı (en çok 1,2 m), sonra kamera geri (en çok 1,5 m). */

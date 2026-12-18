@@ -9,6 +9,7 @@ import { RENK } from '../../sahne';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Nokta3 } from './harita';
 import {
+  ARENA, ARENA_YOLU, KATIR_CIZGISI, KEMIK_BOGAZI,
   ALANLAR, BAKIS, BAKIS_MERKEZ, BALBALLAR, BALBAL_DUZLUGU, DERE, DERE_DUZLUGU, DKD, GIZLI_YERLER, KAYIT_NOKTALARI, SINIR, SIRT, YOL, YOL_YARI_EN, icinde, zeminY,
 } from './harita';
 
@@ -30,6 +31,18 @@ export const ISIK_4B = {
   sis: { renk: 0xc4ced6, yakin: 40, uzak: 150 },
   gok: { ust: 0xd6dee6, alt: 0x5a4a34, guc: 1.3 },
   gunes: { guc: 1.6 },
+} as const;
+/**
+ * Kart 19 (sinematograf): 4c Malgun arenası: öğle, sert ışık (güneş ~60°, güneyden 30° batıya: duvar yüzü aydınlık,
+ * Malgun'un gölgesi duvara varmaz), sıcak sis 60–200 m. Kenar ışığı kuzeydoğudan, gölgesiz (yalnız 4c'de güç > 0).
+ * Sayılar deneyimden, doğrulanmadı; 874×402 görüntüyle denendi.
+ */
+export const ISIK_4C = {
+  arka: 0xe8d9b0,
+  sis: { renk: 0xe8d9b0, yakin: 60, uzak: 200 },
+  gok: { ust: 0xc8d8ec, alt: 0x8c7a4c, guc: 0.8 },
+  gunes: { renk: 0xfff4dc, guc: 2.2, ofset: new THREE.Vector3(-5.8, 20, 10) },
+  kenar: { renk: 0xbfd4ff, guc: 0.5, ofset: new THREE.Vector3(4, 14, -16) },
 } as const;
 export const ISIK_GECIS = 1.8;
 
@@ -109,7 +122,7 @@ function zeminAgi(): THREE.Mesh {
   const nor = geo.attributes.normal as THREE.BufferAttribute;
   const uv = geo.attributes.uv as THREE.BufferAttribute;
   const renk = new Float32Array(pos.count * 3);
-  const c = new THREE.Color(), cayir = new THREE.Color(0xa7a777), kaya = new THREE.Color(0x8a8378), toprak = new THREE.Color(0xa08a68), kar = new THREE.Color(ISIK.kar);
+  const c = new THREE.Color(), cayir = new THREE.Color(0xa7a777), kaya = new THREE.Color(0x8a8378), toprak = new THREE.Color(0xa08a68), kar = new THREE.Color(ISIK.kar), arenaRengi = new THREE.Color(0xb8a070);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     uv.setXY(i, x / 6, z / 6);
@@ -121,6 +134,9 @@ function zeminAgi(): THREE.Mesh {
     const kuzey = -nor.getZ(i);
     const k = THREE.MathUtils.smoothstep(kuzey, 0.25, 0.5) * THREE.MathUtils.smoothstep(y, 16, 22) * (0.5 + 0.5 * Math.sin(x * 0.37 + z * 0.29));
     c.lerp(kar, THREE.MathUtils.clamp(k, 0, 0.9));
+    // Kart 19 (sinematograf): arena ve çevresi sarımsı (4c öğle).
+    const ar = Math.hypot(x - ARENA.x, z - (ARENA.z + 4));
+    if (ar < 26 && z > ARENA.z - 2) c.lerp(arenaRengi, 0.85 * (1 - THREE.MathUtils.smoothstep(ar, 14, 26)));
     renk[i * 3] = c.r; renk[i * 3 + 1] = c.g; renk[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(renk, 3));
@@ -165,8 +181,8 @@ function yolAgi(cizgiler: Nokta3[][]): THREE.Mesh {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  // Kart 18 (sinematograf, Kart 17 küçüğü): yol albedosu %10 koyu.
-  const mat = yolMalzemesi ?? (yolMalzemesi = ortak(new THREE.MeshStandardMaterial({ map: doku('toprak-patika', 1), color: 0xe6e6e6, roughness: 1, envMapIntensity: 0.2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+  // Kart 18 (sinematograf, Kart 17 küçüğü): yol albedosu %10 koyu. Kart 19: pembe-kahve yerine toprak-okr (mavi ~%25 kısık).
+  const mat = yolMalzemesi ?? (yolMalzemesi = ortak(new THREE.MeshStandardMaterial({ map: doku('toprak-patika', 1), color: 0xe0dcae, roughness: 1, envMapIntensity: 0.2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
   const m = new THREE.Mesh(geo, mat);
   m.receiveShadow = true;
   m.name = 'yol';
@@ -202,6 +218,9 @@ function uzakDaglar(): { hepsi: THREE.Group; dkd: THREE.Mesh } {
       c.setHex(katman ? 0x8e99a1 : 0x76818a).lerp(sisRengi, 0.2);
       const ust = (p.getY(i) + 18) / yuk;
       if (ust > 0.72 && -n.getZ(i) + n.getY(i) * 0.3 > 0.15) c.lerp(new THREE.Color(0xc9d1d6), Math.min(0.85, (ust - 0.72) * 3));
+      // Kart 19 (sinematograf, Kart 18 küçüğü): DKD dilimi düz gölgesiz, tepe 0x9aa8b6 → dip 0xc4ced6 (ufuk pusuna kaybolur);
+      // yüzleri kırık cam gibi okunmasın.
+      if (Math.abs(aci - DKD_ACI) < 0.5) c.setHex(0x9aa8b6).lerp(new THREE.Color(0xc4ced6), THREE.MathUtils.clamp(1 - ust, 0, 1));
       renk[i * 3] = c.r; renk[i * 3 + 1] = c.g; renk[i * 3 + 2] = c.b;
     }
     g.setAttribute('color', new THREE.BufferAttribute(renk, 3));
@@ -231,6 +250,7 @@ function uzakDaglar(): { hepsi: THREE.Group; dkd: THREE.Mesh } {
   const hepsi = new THREE.Group();
   hepsi.name = 'uzak dağlar';
   const dkd = birlestir(geos.filter((x) => x.dkd).map((x) => x.g), 'uzak dağlar DKD');
+  dkd.material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   hepsi.add(birlestir(geos.filter((x) => !x.dkd).map((x) => x.g), 'uzak dağlar'), dkd);
   return { hepsi, dkd };
 }
@@ -238,13 +258,13 @@ function uzakDaglar(): { hepsi: THREE.Group; dkd: THREE.Mesh } {
 /** Ot öbekleri (deneme alanındaki otla aynı yöntem): alan başına tek çizim çağrısı, yükseltiye oturur. Geometri/malzeme ortak. */
 let otGeo: THREE.BufferGeometry | null = null;
 let otMat: THREE.MeshStandardMaterial | null = null;
-function otlar(eb: THREE.Object3D, alanlar: OtAlani[], tohum0: number): void {
+function otlar(eb: THREE.Object3D, alanlar: OtAlani[], tohum0: number, ton = 0.15, yog = 40): void {
   if (!otGeo) { otGeo = ortak(new THREE.ConeGeometry(0.05, 1, 3, 1, true)); otGeo.translate(0, 0.5, 0); } // tabansız: üçgen yarıya iner (teknik sanatçı)
   otMat ??= ortak(new THREE.MeshStandardMaterial({ color: 0x9aa052, roughness: 1, envMapIntensity: 0.2 }));
   let tohum = tohum0;
   const rnd = () => ((tohum = (tohum * 16807) % 2147483647) / 2147483647);
   for (const o of alanlar) {
-    const adet = Math.round((o.x2 - o.x1) * (o.z2 - o.z1) * 40);
+    const adet = Math.round((o.x2 - o.x1) * (o.z2 - o.z1) * yog);
     const ot = new THREE.InstancedMesh(otGeo, otMat, adet);
     const m = new THREE.Object3D();
     const renk = new THREE.Color();
@@ -255,7 +275,7 @@ function otlar(eb: THREE.Object3D, alanlar: OtAlani[], tohum0: number): void {
       m.scale.set(1, 0.85 + rnd() * 0.45, 1);
       m.updateMatrix();
       ot.setMatrixAt(i, m.matrix);
-      ot.setColorAt(i, renk.setHSL(0.15 + rnd() * 0.05, 0.3, 0.4 + rnd() * 0.12));
+      ot.setColorAt(i, renk.setHSL(ton + rnd() * 0.05, ton < 0.15 ? 0.42 : 0.3, 0.4 + rnd() * 0.12));
     }
     ot.receiveShadow = true;
     ot.name = 'ot';
@@ -321,10 +341,10 @@ function kayalar(eb: THREE.Object3D, engeller: THREE.Object3D[], cesit: { x: num
  * (devlet bayrağı ve çaput geleneği çağrışımı); bez yok.
  */
 let tasMat: THREE.MeshStandardMaterial | null = null;
-function kayitIsareti(eb: THREE.Object3D, k: { x: number; z: number }): void {
+function kayitIsareti(eb: THREE.Object3D, k: { x: number; z: number }, ox = 3, oz = -3): void {
   tasMat ??= ortak(new THREE.MeshStandardMaterial({ color: 0x9a9184, roughness: 1 }));
   const g = new THREE.Group();
-  const x = k.x + 3, z = k.z - 3;
+  const x = k.x + ox, z = k.z + oz;
   for (let i = 0; i < 3; i++) {
     const t = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 - i * 0.12), tasMat);
     t.position.y = 0.3 + i * 0.5;
@@ -376,7 +396,15 @@ function balballar(eb: THREE.Object3D): void {
       g.applyMatrix4(m);
       parcalar.push(renkle(g, hex));
     };
-    ekle(new THREE.BoxGeometry(0.28, govde, 0.45), tas, 0, govde / 2, 0); // gövde (yüz +x)
+    // Kart 19 (sinematograf + kültür danışmanı, Kart 18 küçüğü): gövde düz kutu değil: sekizgen kesit (köşeleri pahlı,
+    // ~0,05 m), yukarı doğru %85'e daralır (omuz); biçim Kart 18'de onaylanan sınırda.
+    const g8 = new THREE.CylinderGeometry(0.85 / 1.848, 1 / 1.848, govde, 8, 1);
+    g8.rotateY(Math.PI / 8);
+    ekle(g8, tas, 0, govde / 2, 0, 0.28, 1, 0.45); // gövde (yüz +x)
+    // Aşınma: yüzde iki ince dikey koyu çatlak (gelişigüzel boy).
+    for (const [yz, yy, boyC] of [[0.09 - i * 0.03, 0.35, 0.3], [-0.12 + i * 0.02, 0.62, 0.22]] as const) {
+      ekle(new THREE.BoxGeometry(0.012, boyC, 0.014), 0x6a645a, 0.138 - yy * 0.02, govde * yy, yz);
+    }
     ekle(new THREE.BoxGeometry(0.22, 0.07, 0.32), tas, 0, govde + 0.03, 0); // boyun çentiği
     ekle(new THREE.SphereGeometry(0.19, 10, 8), tas, 0, govde + 0.2, 0, 0.82, 1.15, 1); // baş
     const koyu = 0x5f594f;
@@ -387,7 +415,7 @@ function balballar(eb: THREE.Object3D): void {
   const geo = mergeGeometries(parcalar)!;
   for (const g of parcalar) g.dispose();
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.25, flatShading: true }));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.25 }));
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.name = 'balballar';
   eb.add(mesh);
@@ -503,13 +531,210 @@ export function parca2Kur(): ParcaSahnesi {
   return { grup, engeller, pirilti: pir, adimlar };
 }
 
+/** Kart 19: köşe renkli parçaları tek ağa birleştirir (1 çizim çağrısı; balballar gibi). */
+class Birlestirici {
+  readonly parcalar: THREE.BufferGeometry[] = [];
+  ekle(g: THREE.BufferGeometry, hex: number, m: THREE.Matrix4): void {
+    g.applyMatrix4(m);
+    const n = g.index ? g.toNonIndexed() : g;
+    if (n !== g) g.dispose();
+    for (const ad of Object.keys(n.attributes)) if (ad !== 'position' && ad !== 'normal') n.deleteAttribute(ad);
+    const c = new THREE.Color(hex), r = new Float32Array(n.attributes.position.count * 3);
+    for (let i = 0; i < r.length; i += 3) { r[i] = c.r; r[i + 1] = c.g; r[i + 2] = c.b; }
+    n.setAttribute('color', new THREE.BufferAttribute(r, 3));
+    this.parcalar.push(n);
+  }
+  ag(ad: string, mat: THREE.Material): THREE.Mesh {
+    const geo = mergeGeometries(this.parcalar)!;
+    for (const g of this.parcalar) g.dispose();
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = m.receiveShadow = true;
+    m.name = ad;
+    return m;
+  }
+}
+const mtr = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, s = 1): THREE.Matrix4 =>
+  new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(s, s, s));
+
+/** Kart 19: kemik boğazının kaya duvarları (var olan kaya modelleri; çarpışmasız süs, yürünebilir alanın dışında). [x, z, boy, model] */
+export const SUS_KAYALAR3: [number, number, number, number][] = [
+  [153.5, -40.8, 3.2, 1], [158.5, -40.4, 3.6, 2], [163.5, -40.9, 3, 1],
+  [152.5, -53.4, 3, 2], [157.5, -53.6, 3.4, 3], [162.5, -53.2, 2.8, 1],
+  [168, -44.5, 3, 2], [174, -50.5, 2.6, 3], [149, -40.5, 2.6, 3],
+];
+
+/**
+ * Kart 19: ⑥ kemik boğazı süsü (kültür danışmanı: hayvan kemiği; insan kalıntısı, kan, vahşet yok; dağınık, tören düzeni
+ * değil): iri hayvan kaburga kafesi (yarı gömülü, kırık yaylar), dağ keçisi kafatası (kısa, geriye eğik boynuz), dağınık
+ * uzun kemikler; gürz izleri: yerde ezik çukur ve kırık taşlar, iki kaya levhasında çukur ve çatlaklar. Tek ağ.
+ */
+function kemikBogazi(eb: THREE.Object3D, engeller: THREE.Object3D[]): void {
+  const b = new Birlestirici(), lv = new Birlestirici();
+  const KEMIK = 0xd2c8b0, KEMIK2 = 0xc4b99d, KOYU = 0x3f3934, TAS = 0x8a8277, LEVHA = 0x7d7480, EZIK = 0x5f5762; // levha arena duvarının taşı; ezik onun koyusu
+  const Y = (x: number, z: number) => zeminY(x, z);
+  // Kaburga kafesi (156,5; −50,1): omurga x yönünde, yaylar yarı gömülü; bazıları kırık (kısa yay), eğimleri dağınık.
+  {
+    const cx = 156.5, cz = -50.1, y = Y(cx, cz) - 0.15, ry = 0.35;
+    b.ekle(new THREE.CylinderGeometry(0.07, 0.06, 2.6, 6), KEMIK2, mtr(cx, y + 0.25, cz, 0, ry, Math.PI / 2 + 0.06));
+    const yaylar = [[1, 0.1], [0.55, -0.12], [0.95, 0.18], [0.4, 0.05], [0.85, -0.2], [0.6, 0.14], [1, -0.05]] as const;
+    yaylar.forEach(([yay, egim], i) => {
+      const ox = -1.1 + i * 0.36;
+      const r = 0.62 + 0.12 * Math.sin(i * 1.3);
+      for (const yan of [1, -1]) {
+        if (i === 3 && yan === -1) continue; // kayıp kaburga
+        const kirik = (i + (yan > 0 ? 0 : 1)) % 3 === 1 ? 0.55 : 1;
+        const g = new THREE.TorusGeometry(r, 0.035, 4, 10, Math.PI * 0.55 * yay * kirik);
+        const m = new THREE.Matrix4().makeRotationY(Math.PI / 2).premultiply(new THREE.Matrix4().makeRotationX(yan > 0 ? 0 : Math.PI)).premultiply(new THREE.Matrix4().makeRotationZ(egim));
+        const loc = new THREE.Matrix4().makeTranslation(ox, 0.25, 0).multiply(m);
+        b.ekle(g, i % 2 ? KEMIK : KEMIK2, mtr(cx, y, cz, 0, ry).multiply(loc));
+      }
+    });
+  }
+  // Dağ keçisi kafatası (160,6; −44,1): uzun kafa, burun, göz çukurları, kısa geriye eğik iki boynuz; yana devrik.
+  {
+    const cx = 160.6, cz = -44.1, y = Y(cx, cz) + 0.12;
+    const k = mtr(cx, y, cz, 0, -0.9, 0.5);
+    const ek = (g: THREE.BufferGeometry, hex: number, m: THREE.Matrix4) => b.ekle(g, hex, k.clone().multiply(m));
+    ek(new THREE.SphereGeometry(0.16, 9, 7), KEMIK, new THREE.Matrix4().makeScale(1, 0.85, 1.25));
+    ek(new THREE.BoxGeometry(0.14, 0.1, 0.3), KEMIK, new THREE.Matrix4().makeTranslation(0, -0.04, 0.26));
+    for (const yan of [-1, 1]) {
+      ek(new THREE.SphereGeometry(0.035, 5, 4), KOYU, new THREE.Matrix4().makeTranslation(yan * 0.12, 0.03, 0.1));
+      const boynuz = new THREE.ConeGeometry(0.045, 0.34, 6);
+      ek(boynuz, KEMIK2, new THREE.Matrix4().makeTranslation(yan * 0.07, 0.2, -0.12).multiply(new THREE.Matrix4().makeRotationX(-0.9)).multiply(new THREE.Matrix4().makeRotationZ(-yan * 0.25)));
+    }
+  }
+  // Dağınık uzun kemikler (tören düzeni yok: yönler gelişigüzel).
+  for (const [x, z, ry, boy] of [[154.2, -44.6, 0.7, 0.9], [161.8, -50.3, 2.1, 0.7], [158.9, -45.6, -0.4, 0.55], [163.4, -44.4, 1.3, 0.8]] as const) {
+    const y = Y(x, z) + 0.05;
+    b.ekle(new THREE.CylinderGeometry(0.035, 0.035, boy, 5), KEMIK, mtr(x, y, z, 0, ry, Math.PI / 2));
+    for (const u of [-1, 1]) b.ekle(new THREE.SphereGeometry(0.06, 5, 4), KEMIK2, mtr(x + Math.cos(ry) * u * boy / 2, y, z - Math.sin(ry) * u * boy / 2));
+  }
+  // Yerde gürz izi: ezik çukur (koyu leke) ve çevresinde kırık taşlar (155; −44,6).
+  {
+    const cx = 155.2, cz = -45, y = Y(cx, cz) + 0.06;
+    b.ekle(new THREE.CircleGeometry(0.85, 12), KOYU, mtr(cx, y, cz, -Math.PI / 2));
+    b.ekle(new THREE.RingGeometry(0.85, 1.05, 12), 0x6b6356, mtr(cx, y + 0.01, cz, -Math.PI / 2));
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.9 + 0.3, r = 1.05 + (i % 3) * 0.25;
+      b.ekle(new THREE.DodecahedronGeometry(0.1 + (i % 2) * 0.06), TAS, mtr(cx + Math.cos(a) * r, y + 0.04, cz + Math.sin(a) * r, i, i * 2));
+    }
+  }
+  // Kaya levhalarında gürz izleri: ezik çukurlar ve çatlaklar (boğazın iki yanı, yürünebilir alanın dışında).
+  // yuz: boğaza bakan yüzün yönü (−1: kuzeye, +1: güneye). Levha gürültüyle kırık kaya (düz kutu okunmasın).
+  for (const [x, z, yuz] of [[159.5, -42.4, -1], [154.2, -51.7, 1]] as const) {
+    const y = Y(x, z);
+    const kaya = new THREE.BoxGeometry(3.2, 2.4, 1.1, 8, 6, 2);
+    const kp = kaya.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < kp.count; i++) {
+      const vx = kp.getX(i), vy = kp.getY(i), vz = kp.getZ(i);
+      const n = Math.sin(vx * 2.1 + vy * 1.3) * 0.12 + Math.sin(vx * 4.7 - vy * 3.1) * 0.06;
+      kp.setXYZ(i, vx * (1 - 0.12 * Math.max(0, vy / 1.2)), vy + (vy > 1.1 ? Math.sin(vx * 1.9) * 0.35 : 0), vz + (Math.abs(vz) > 0.5 ? Math.sign(vz) * n : 0));
+    }
+    lv.ekle(kaya, LEVHA, mtr(x, y + 1.0, z, 0, 0, 0.04 * yuz));
+    const on = z + yuz * 0.62;
+    // Kart 19 (kültür danışmanı): ezik, kaya tonunun biraz koyusu, küçük; iki kısa çatlak (siyah delik ya da kurşun
+    // izi gibi okunmasın).
+    for (const [dx, dy, r] of [[-0.7, 1.3, 0.22], [0.55, 0.8, 0.18]] as const) {
+      lv.ekle(new THREE.CircleGeometry(r, 9), EZIK, mtr(x + dx, y + dy, on + yuz * 0.01, 0, yuz > 0 ? 0 : Math.PI, 0, 1.1));
+      for (let c = 0; c < 2; c++) { // çukurdan iki kısa çatlak
+        const a = c * 2.3 + dx;
+        lv.ekle(new THREE.BoxGeometry(0.22 + c * 0.08, 0.025, 0.02), EZIK, mtr(x + dx + Math.cos(a) * (r + 0.12), y + dy + Math.sin(a) * (r + 0.12), on + yuz * 0.015, 0, yuz > 0 ? 0 : Math.PI, a));
+      }
+    }
+  }
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.25, flatShading: true });
+  eb.add(b.ag('kemik boğazı süsü', mat));
+  // Gürz izli kaya levhaları ayrı ağ: kamera engeli (kamera içlerine girmesin). Malzeme ortak değil, parçayla atılır.
+  const levha = lv.ag('gürz izli kaya levhaları', mat);
+  eb.add(levha);
+  engeller.push(levha);
+}
+
+/** Kart 19 (sinematograf): arena kaya duvarının rengi. */
+export const DUVAR_RENK = 0x7a7080;
+/**
+ * Kart 19: ⑦ arena: kuzeyde yüksek kırık kaya duvarı (≥6 m; 32 × 9 m görünür, köşeleri gürültüyle kırık) ve yan/güney
+ * kenarda alçak taşlar (≤1 m; güneyde 4 m kapı boşluğu). Duvar kamera engelidir; taşlar değil (kamerayı örtmez).
+ */
+function arena(eb: THREE.Object3D, engeller: THREE.Object3D[]): void {
+  // Duvar: alt bölümlü kutu, ön yüz (güney) z = ARENA.z; tepe ve ön yüz dalgalı.
+  const g = new THREE.BoxGeometry(34, 10.5, 3.5, 34, 10, 2);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const n = Math.sin(x * 0.9) * 0.5 + Math.sin(x * 2.3 + y * 1.7) * 0.25 + Math.cos(y * 1.1 + x * 0.4) * 0.3;
+    if (y > 5) p.setY(i, y + Math.sin(x * 0.55) * 1.1 + Math.sin(x * 1.7) * 0.5);
+    if (z > 1.7) p.setZ(i, z + n * 0.45 - (Math.abs(x) > 15 ? (Math.abs(x) - 15) * 1.2 : 0));
+    if (Math.abs(x) > 16.5) p.setY(i, p.getY(i) - 1.5);
+  }
+  g.translate(ARENA.x, ARENA.y - 1.25 + 5.25, ARENA.z - 1.75);
+  g.computeVertexNormals();
+  const nor = g.attributes.normal as THREE.BufferAttribute;
+  const renk = new Float32Array(p.count * 3), c = new THREE.Color(), taban = new THREE.Color(DUVAR_RENK);
+  for (let i = 0; i < p.count; i++) {
+    const v = 0.9 + 0.12 * Math.sin(p.getX(i) * 1.3 + p.getY(i) * 0.8);
+    c.copy(taban).multiplyScalar(v);
+    if (nor.getY(i) > 0.5) c.lerp(new THREE.Color(0x9a9482), 0.4); // tepede kuru toprak
+    renk[i * 3] = c.r; renk[i * 3 + 1] = c.g; renk[i * 3 + 2] = c.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(renk, 3));
+  g.deleteAttribute('uv');
+  const duvar = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.25, flatShading: true }));
+  duvar.castShadow = duvar.receiveShadow = true;
+  duvar.name = 'arena duvarı';
+  eb.add(duvar);
+  engeller.push(duvar);
+  // Alçak çevre taşları: yay boyunca r 13,3; kapı (güney) ±2,4 m boş. Yükseklik ≤1 m.
+  const b = new Birlestirici();
+  const R = ARENA.r + 0.8, kapiAci = Math.asin((ARENA.kapiEn / 2 + 0.4) / R);
+  let i = 0;
+  for (let a = 0.08; a < Math.PI - 0.07; a += 0.13, i++) {
+    if (Math.abs(a - Math.PI / 2) < kapiAci) continue;
+    const x = ARENA.x + Math.cos(a) * R, z = ARENA.z + Math.sin(a) * R;
+    const r = 0.45 + 0.15 * Math.sin(i * 2.1), sy = Math.min(1, 0.95 / (2 * r)) * (0.75 + 0.25 * Math.sin(i * 1.3));
+    const m = mtr(x, zeminY(x, z) + r * sy * 0.55, z, i * 0.7, i * 1.9);
+    m.scale(new THREE.Vector3(1.25, sy, 1));
+    b.ekle(new THREE.DodecahedronGeometry(r), i % 2 ? 0x8f877c : 0x857d72, m);
+  }
+  eb.add(b.ag('arena çevre taşları', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.2, flatShading: true })));
+}
+
+/** Kart 19: arenanın dışında sarımsı kısa ot (gizlenme alanı değil: OTLAR listesinde yok). */
+const OTLAR3: OtAlani[] = [
+  { x1: 151.5, x2: 157, z1: -66, z2: -55, uzun: false },
+  { x1: 183.5, x2: 189, z1: -67, z2: -56, uzun: false },
+  { x1: 175, x2: 182, z1: -55, z2: -51.5, uzun: false },
+];
+
+/** Parça 3: ⑥ kemik boğazı (K3), ⑦ Malgun arenası (Malgun ve korumaları bölüm kurar). */
+export function parca3Kur(): ParcaSahnesi {
+  const grup = new THREE.Group();
+  grup.name = 'Parça 3';
+  const engeller: THREE.Object3D[] = [];
+  const adimlar = [
+    () => grup.add(yolAgi([[{ x: 143, z: -47, y: 25 }, { x: 153, z: -47, y: 25 }, { x: 160, z: -47, y: 25 }, ...ARENA_YOLU.slice(1)]])),
+    () => kemikBogazi(grup, engeller),
+    () => arena(grup, engeller),
+    () => kayalar(grup, engeller, SUS_KAYALAR3.map(([x, z, boy, model]) => ({ x, z, boy, model, engel: true, sus: true, r: boy * 0.6 }))),
+    () => { otlar(grup, OTLAR3, 31, 0.11, 14); kayitIsareti(grup, KAYIT_NOKTALARI.K3, 1, 3); },
+  ];
+  return { grup, engeller, pirilti: [], adimlar };
+}
+
+/** Deneme ve belge için: katır çizgisi ve kemik boğazı (veri). */
+export { KATIR_CIZGISI, KEMIK_BOGAZI };
+
 /** Kart 18: Parça 2'nin çarpışmaları (veri; parça atılsa da kalır): balballar (dokunulmaz, üstüne çıkılmaz). */
 export const CARPISMA2: Carpisma[] = BALBALLAR.map(([x, z]) => ({ tur: 'daire' as const, x, z, r: 0.4 }));
 
 export interface SaribelSahne extends Sahne {
   /** Ortam haritası (envMap): çizici gerekir, açılışta main.ts çağırır. */
   ortamKur(cizer: THREE.WebGLRenderer): void;
-  /** Kart 18: 4a → 4b ışık karışımı (0: 4a, 1: 4b). */
+  /** Kart 19: güneşin oyuncuya göre yeri (ışıkla değişir; main.ts bunu kullanır). */
+  gunesOfset: THREE.Vector3;
+  kenar: THREE.DirectionalLight;
+  /** Kart 18–19: ışık karışımı (0: 4a, 1: 4b, 2: 4c). */
   isikKoy(m: number): void;
   /** Kart 18: her kare: uzak dağlar ve Beejin katmanı kameraya göre (Parça 2'de). p2: Parça 2 yüklü mü. */
   uzakGuncelle(kamera: THREE.Camera, p2: boolean, beejinGoster: boolean): void;
@@ -561,10 +786,17 @@ export function saribelSahneKur(): SaribelSahne {
 
   const a = { arka: new THREE.Color(ISIK.arka), sis: new THREE.Color(ISIK.sis.renk), ust: new THREE.Color(ISIK.gok.ust) };
   const b = { arka: new THREE.Color(ISIK_4B.arka), sis: new THREE.Color(ISIK_4B.sis.renk), ust: new THREE.Color(ISIK_4B.gok.ust) };
+  const c4 = { arka: new THREE.Color(ISIK_4C.arka), sis: new THREE.Color(ISIK_4C.sis.renk), ust: new THREE.Color(ISIK_4C.gok.ust), alt: new THREE.Color(ISIK_4C.gok.alt), gunes: new THREE.Color(ISIK_4C.gunes.renk) };
+  const altA = new THREE.Color(ISIK.gok.alt), gunesA = new THREE.Color(ISIK.gunes.renk);
+  // Kart 19: kenar ışığı baştan sahnede, gücü 0 (teknik sanatçı: sonradan eklenirse bütün malzemeler yeniden derlenir).
+  const kenar = new THREE.DirectionalLight(ISIK_4C.kenar.renk, 0);
+  kenar.name = 'kenar ışığı (4c)';
+  scene.add(kenar, kenar.target);
+  const gunesOfset = ISIK.gunes.ofset.clone();
   const L = THREE.MathUtils.lerp;
   const _v = new THREE.Vector3();
   return {
-    scene, manas, engeller, carpismalar, otlar: OTLAR, gunes, beejin, lekeler: leke, daglar: daglar.hepsi,
+    scene, manas, engeller, carpismalar, otlar: OTLAR, gunes, beejin, lekeler: leke, daglar: daglar.hepsi, gunesOfset, kenar,
     ortamKur(cizer) {
       new HDRLoader().load(`${taban}gokyuzu/goegap_1k.hdr`, (t) => {
         t.mapping = THREE.EquirectangularReflectionMapping;
@@ -575,7 +807,28 @@ export function saribelSahneKur(): SaribelSahne {
         pm.dispose();
       }, undefined, () => { /* ortam haritası yoksa ışık yeter */ });
     },
-    isikKoy(m) {
+    isikKoy(m0) {
+      // Kart 19: 0 → 1 → 2 (4a → 4b → 4c). 4b → 4c bölümü ayrı karışım.
+      if (m0 > 1) {
+        const m = m0 - 1;
+        arka.copy(b.arka).lerp(c4.arka, m);
+        sis.color.copy(b.sis).lerp(c4.sis, m);
+        sis.near = L(ISIK_4B.sis.yakin, ISIK_4C.sis.yakin, m);
+        sis.far = L(ISIK_4B.sis.uzak, ISIK_4C.sis.uzak, m);
+        gok.color.copy(b.ust).lerp(c4.ust, m);
+        gok.groundColor.copy(altA).lerp(c4.alt, m);
+        gok.intensity = L(ISIK_4B.gok.guc, ISIK_4C.gok.guc, m);
+        gunes.color.copy(gunesA).lerp(c4.gunes, m);
+        gunes.intensity = L(ISIK_4B.gunes.guc, ISIK_4C.gunes.guc, m);
+        gunesOfset.copy(ISIK.gunes.ofset).lerp(ISIK_4C.gunes.ofset, m);
+        kenar.intensity = ISIK_4C.kenar.guc * m;
+        return;
+      }
+      const m = m0;
+      gok.groundColor.copy(altA);
+      gunes.color.copy(gunesA);
+      gunesOfset.copy(ISIK.gunes.ofset);
+      kenar.intensity = 0;
       arka.copy(a.arka).lerp(b.arka, m);
       sis.color.copy(a.sis).lerp(b.sis, m);
       sis.near = L(ISIK.sis.yakin, ISIK_4B.sis.yakin, m);
@@ -587,12 +840,15 @@ export function saribelSahneKur(): SaribelSahne {
     uzakGuncelle(kamera, p2, beejinGoster) {
       // Uzak dağlar Parça 1'de yerinde (paralaks aynı); Parça 2'ye doğru kamerayla kayar (yürünebilir alana girmesin), sıçramasız.
       const kp = kamera.position;
+      if (kenar.intensity > 0) { kenar.target.position.copy(kp); kenar.position.copy(kp).add(ISIK_4C.kenar.ofset); } // yön sabit (kameraya bağlı konum yeter)
       daglar.hepsi.position.set(Math.max(0, kp.x - 50), 0, Math.min(0, kp.z + 34));
       // DKD dilimi Parça 2'de alçalır: Beejin vadinin ardında görünür.
       const k = THREE.MathUtils.clamp((kp.x - 56) / 20, 0, 1);
       // Alçalır ve vadinin altına gömülür (zemin örter): yarı alçalmış dağ beyaz çadır gibi görünüyordu.
       daglar.dkd.scale.y = 1 - 0.7 * k;
       daglar.dkd.position.y = -18 * 0.7 * k - 25 * k;
+      // Kart 19 (teknik, Kart 18 küçüğü): tamamen gömülünce gizli: zemin ağının sınırı ötesinde altı görünmesin.
+      daglar.dkd.visible = k < 1;
       // Kullanıcı seçimi #104: Beejin ilk kez bakış noktası ara sahnesinde görünür; ondan önce gizli.
       beejin.visible = p2 && beejinGoster;
       if (!beejin.visible) return;

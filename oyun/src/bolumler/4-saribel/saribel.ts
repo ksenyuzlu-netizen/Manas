@@ -9,12 +9,14 @@ import { Kurt, Suru } from '../../kurt';
 import { Kalkanli } from '../../kalkanli';
 import { Uzakci } from '../../uzakci';
 import { Gozcu } from '../../gozcu';
+import { Malgun } from '../../malgun';
 import {
+  ARENA, ARENA_BOLGE, ARENA_KAPI, DUSMANSIZ, KATIR_CIZGISI, KEMIK_BOGAZI, arenada, dusmansiz,
   BAKIS, BALBALLAR, BOLGE2, DERE, DKD, GIZLI_YERLER, KAYIT_NOKTALARI, KEMIK_GIRISI, KORUNAK, SIRT, TUFEKCI_KAYASI, YOL,
   icinde, korunakta, sinirla, yolParam, yolYonu, zeminY,
 } from './harita';
 import { ParcaYukleyici, type ParcaKurulum } from './parca';
-import { LEKE_EN_COK, SUS_KAYALAR2, parca1Kur, parca2Kur, ISIK_GECIS, type SaribelSahne } from './sahne';
+import { LEKE_EN_COK, SUS_KAYALAR2, SUS_KAYALAR3, parca1Kur, parca2Kur, parca3Kur, ISIK_GECIS, type SaribelSahne } from './sahne';
 import { AraSahne } from './araSahne';
 
 /**
@@ -49,9 +51,29 @@ type Dusman = { canli: boolean; konum: THREE.Vector3; grup: THREE.Group; carp?: 
 const PARCA1_AT = 90, PARCA1_KUR = 73;
 /** Rüzgâr (savaş tasarımcısı): düzlükte x 62 → 86 arası KD→GB'den doğuya yumuşak döner. */
 const RUZGAR = { x1: 62, x2: 86, a1: -Math.PI / 4, a2: Math.PI / 2 };
-/** Işık (sinematograf): x ≥ 84'te 4b, x < 78'de 4a. */
+/** Işık (sinematograf): x ≥ 84'te 4b, x < 78'de 4a. Kart 19: arena kapısında 4c, boğaza dönünce (z > −51) 4b. */
 const ISIK_SINIR = { gir: 84, cik: 78 };
+/**
+ * Kart 19: Parça 3 sınırları (teknik sanatçı): Parça 3 J'ye yaklaşırken (x > 135) kurulur; Parça 2 oyuncu arenaya girince
+ * atılır, geri dönerken arena yolunda (z > −52, K3'ün önü) yeniden kurulur.
+ */
+const PARCA3_KUR = 135;
+const arenaTarafi = (x: number, z: number) => x > 157 && z < -56.5;
+const P2_GERI = -52;
+/** Kart 19 (savaş tasarımcısı): Malgun evi duvardan 4,5 m (süpürme 4,2 m duvarı kesmez); bölüm kancası ≥4,5 m tutar. */
+const MALGUN_DUVAR = 4.5;
+const MALGUN_EV = { x: ARENA.x, z: ARENA.z + MALGUN_DUVAR };
+/** Korumalar kapıdan ≥4,5 m içeride (savaş tasarımcısı). */
+const KORUMA_EVLERI = [[ARENA.x - 3.5, ARENA_KAPI.z - 4.5], [ARENA.x + 3.5, ARENA_KAPI.z - 4.5]] as const;
+/** Korumaların kutusu: arenanın içi (kapıdan çıkmazlar). */
+const KORUMA_KUTU: Kutu = { x1: ARENA.x - ARENA.r + 1, x2: ARENA.x + ARENA.r - 1, z1: ARENA.z + 1, z2: ARENA_KAPI.z };
+/** Kaçış (savaş tasarımcısı): oyuncu arena kenarından > 6 m dışarıdaysa Malgun donar, korumalar bırakır; < 4 m'de devam. */
+const KACIS = { don: 6, devam: 4 };
+/** Bölüm sonu yazıları arası (savaş tasarımcısı: bitir() yazısıyla üst üste binmesin). */
+const SON_ARA = 3.2;
 
+/** Korumaların bölgesi: arena (güney kenarı kapı çizgisi; savaş tasarımcısı). */
+const ARENA_BOLGE_KAPI: Kutu = { x1: ARENA_BOLGE.x1, x2: ARENA_BOLGE.x2, z1: ARENA_BOLGE.z1, z2: ARENA_KAPI.z };
 const icindeKutu = (r: Kutu, x: number, z: number) => x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2;
 
 export class SaribelBolumu implements Bolum {
@@ -60,11 +82,28 @@ export class SaribelBolumu implements Bolum {
   buluntular: string[] = [];
   /** Kart 18: görülen ara sahneler (kayda girer; bir kez oynar). */
   gorulen: string[] = [];
+  /** Kart 19: Malgun yenildi, Sarı-Bel tamamlandı (kayda girer). */
+  tamam = false;
+  /** Kart 19: bölüm yer yazısı (main.ts hud'a bağlar; kontrastlı şerit). */
+  yerYazisi: (metin: string) => void = () => {};
+  /** Kart 19: Malgun ve korumaları (Parça 3 ilk kurulunca bir kez). */
+  malgun: Malgun | null = null;
+  korumalar: { canli: boolean; konum: THREE.Vector3; grup: THREE.Group }[] = [];
+  /** Kart 19: oyuncu arenadan uzak (Malgun donuk). */
+  malgunDonuk = false;
+  private sonSure = -1;
+  private sonAdim = 0;
+  private bogazda = false;
+  private arenaYazi = false;
+  /** Deneme için: arenaya giren düşman (kemik boğazına) sayısı. */
+  bogazaGiren = 0;
   /** Kayıt noktasına varınca ya da gizli yer bulununca (main.ts hemen kaydeder). */
   kaydetIste: () => void = () => {};
   parcalar = new ParcaYukleyici();
   /** Deneme ve panel için harita işlevleri. */
-  readonly harita = { zeminY, icinde, yolParam, korunakta, YOL, SIRT, DERE, KAYIT_NOKTALARI, GIZLI_YERLER, BALBALLAR, BAKIS, KEMIK_GIRISI, KORUNAK, BOLGE2, TUFEKCI_KAYASI, DKD, SUS_KAYALAR2, DERE_KUTU, atesKesik };
+  readonly harita = { zeminY, icinde, yolParam, korunakta, YOL, SIRT, DERE, KAYIT_NOKTALARI, GIZLI_YERLER, BALBALLAR, BAKIS, KEMIK_GIRISI, KORUNAK, BOLGE2, TUFEKCI_KAYASI, DKD, SUS_KAYALAR2, DERE_KUTU, atesKesik, ARENA, ARENA_KAPI, KATIR_CIZGISI, KEMIK_BOGAZI, DUSMANSIZ, SUS_KAYALAR3, MALGUN_EV, arenada, dusmansiz };
+  /** Kart 19 (sinematograf): arena patron kamerası: 14 m, eğim 0,61 rad (~35°), kamera ~10 m yüksekte. */
+  readonly patronKamera = { uzak: 14, yakinUzak: 13, egim: 0.61, k: 0.4, ust: 3.0, boy: 4.3 }; // son denetim: oyuncu büyüsün (kart 14–16 m alt sınırı)
   private r2: { canli: boolean }[] = [];
   private r3: object[] = [];
   private kapiAcik = false;
@@ -99,7 +138,8 @@ export class SaribelBolumu implements Bolum {
   araSahneSayisi = 0;
   get r3Uyanik(): boolean { return this.kapiAcik; }
   /** Deneme için: bütün Sarı-Bel düşmanları (iki parça). */
-  get dusmanlar(): Dusman[] { return [...this.dusman1, ...this.dusman2]; }
+  get dusmanlar(): Dusman[] { return [...this.dusman1, ...this.dusman2, ...this.dusman3]; }
+  private dusman3: Dusman[] = [];
   get gozculer(): Gozcu[] { return this.gozculer2; }
 
   constructor() {
@@ -117,7 +157,7 @@ export class SaribelBolumu implements Bolum {
   sahneBagla(s: SaribelSahne, kontrol: Kontrol): void {
     this.sahne = s;
     this.araSahne = new AraSahne(kontrol, s, this);
-    this.parcalar = new ParcaYukleyici((no) => (no === 1 ? parca1Kur() : no === 2 ? parca2Kur() : null), s.scene, s.engeller, (no, k) => this.parcaKuruldu(no, k));
+    this.parcalar = new ParcaYukleyici((no) => (no === 1 ? parca1Kur() : no === 2 ? parca2Kur() : no === 3 ? parca3Kur() : null), s.scene, s.engeller, (no, k) => this.parcaKuruldu(no, k));
     this.parcalar.yuklendi(1, true);
   }
 
@@ -129,6 +169,53 @@ export class SaribelBolumu implements Bolum {
     if (no === 1) for (const d of this.dusman1) if (!d.grup.parent) this.arac?.sahne.add(d.grup);
     if (no === 2 && this.dusman2.length === 0) this.dusman2Kur();
     if (no === 2) for (const d of this.dusman2) if (!d.grup.parent) this.arac?.sahne.add(d.grup);
+    if (no === 3) for (const d of this.dusman3) if (!d.grup.parent) this.arac?.sahne.add(d.grup);
+  }
+
+  /**
+   * Kart 19: ⑦ Malgun (var olan dövüş aynen) + 2 koruma, Parça 3 ilk kurulunca bir kez. Bölüm yalnız yer, duvar ve
+   * zemini verir (malgun.ts kancaları); deneme alanındaki Malgun değişmez. Sarı-Bel tamamlandıysa kurulmaz.
+   */
+  private dusman3Kur(): void {
+    const a = this.arac;
+    if (!a) return;
+    const { oyuncu: o, sahne, carpismalar, kamera } = a;
+    for (const [i, [x, z]] of KORUMA_EVLERI.entries()) {
+      const y = new Yagmaci(`Malgun'un koruması ${i + 1}`, { x, z }, sahne, carpismalar, o.savas, o.savunma, kamera, o.hak, o.malgunKorumalari);
+      o.malgunKorumalari.push(y);
+      o.yagmacilar.push(y);
+      this.korumalar.push(y);
+      this.bolge.set(y, ARENA_BOLGE_KAPI);
+      this.kutu.set(y, KORUMA_KUTU);
+      this.kovalayanlar.push(y);
+    }
+    const m = new Malgun(MALGUN_EV, sahne, carpismalar, o.savas, o.savunma, kamera, o.malgunKorumalari);
+    m.grup.position.y = ARENA.y;
+    // Arenada tutar: duvardan ≥4,5 m (süpürme duvarı kesmez), yay kenarından ≥1,1 m.
+    m.sinir = (p) => {
+      p.z = Math.max(p.z, ARENA.z + MALGUN_DUVAR);
+      const dx = p.x - ARENA.x, dz = p.z - ARENA.z, L = Math.hypot(dx, dz), R = ARENA.r - 1.1;
+      if (L > R) { p.x = ARENA.x + (dx / L) * R; p.z = ARENA.z + (dz / L) * R; }
+      p.z = Math.max(p.z, ARENA.z + MALGUN_DUVAR);
+      p.y = ARENA.y;
+    };
+    m.sifirla(); // sınır ve yükseklikle yeniden yerine
+    m.arenaDisi = () => this.malgunDonuk;
+    m.bitince = () => this.bitti();
+    o.malgun = m;
+    this.malgun = m;
+    this.dusman3 = [...this.korumalar, m] as unknown as Dusman[];
+  }
+
+  /** Kart 19: Malgun yenildi (Almambet'in son vuruşu yer tutucusu, #30): Kırk Çilten verilir, bölüm tamam, kayda girer. */
+  private bitti(): void {
+    if (this.tamam) return;
+    this.tamam = true;
+    this.sonSure = SON_ARA;
+    this.sonAdim = 0;
+    const o = this.arac?.oyuncu;
+    if (o) { o.cilten.kilitli = false; o.savas.kut = o.savas.kutEn; }
+    this.kaydetIste();
   }
 
   /** Eski arayüz (main.ts kayıttan sonra): pırıltıların görünürlüğü. */
@@ -139,6 +226,7 @@ export class SaribelBolumu implements Bolum {
   dusmanKur(a: Parameters<Bolum['dusmanKur']>[0]): void {
     const { oyuncu: o, sahne, carpismalar, kamera } = a;
     this.arac = a;
+    o.cilten.kilitli = !this.tamam; // Kart 19: Kırk Çilten Sarı-Bel sonunda verilir
     o.savas.kuklalariKaldir();
     oyuncuKoy(o.yer); // yol izleme hedefi
     // ① Çayır: sürü 3 (önder dahil; öğretim alanı), ot öbeği O2'nin kuzeydoğusunda.
@@ -200,19 +288,39 @@ export class SaribelBolumu implements Bolum {
 
   diril(d: { canli: boolean } | { kurtlar: { canli: boolean }[] }): boolean {
     if (this.kayitNoktasi === 'K1') return true;
+    // Kart 19 (savaş tasarımcısı): arena korumaları kayıt noktasının arkasında sayılmaz; dirilip dirilmemesine oyuncu.ts
+    // karar verir (Malgun canlıysa ve dövüşü sürmüyorsa dirilir).
+    if ((this.korumalar as object[]).includes(d)) return true;
     if ('kurtlar' in d) return d.kurtlar.some((k) => k.canli);
     return d.canli;
+  }
+
+  /** Kart 19: patronda düşünce K3'ten doğulur (arenaya ~12 m). */
+  patronGirisi(): { x: number; z: number; yon: number } { return { ...KAYIT_NOKTALARI.K3 }; }
+
+  /** Kart 19 (sinematograf, Kart 18 küçüğü): açık sırtta keşif kamerası 4,5 → 3,6 (×0,8), omuz 1,1. */
+  kesifKadraj(): { uzakCarpan: number; omuz: number } | null {
+    return icindeKutu(BOLGE2.acik, this.ox, this.oz) ? { uzakCarpan: 0.8, omuz: 1.1 } : null;
   }
 
   sifirla(): void {
     this.vazgecen.clear();
     this.kilit.clear();
+    this.malgunDonuk = false;
+    if (this.arac) this.arac.oyuncu.cilten.kilitli = !this.tamam;
+    // Kart 19: "Yeni oyun" (tamam değil) sonrası yenilmiş Malgun ve korumaları baştan (sayfa açıkken kayıt sıfırlanırsa).
+    if (!this.tamam && this.malgun && !this.malgun.canli) {
+      this.malgun.sifirla();
+      for (const k of this.korumalar) (k as unknown as { sifirla(): void }).sifirla();
+      if (this.malgun.grup.parent === null && this.parcalar.yukluMu(3)) this.arac?.sahne.add(this.malgun.grup);
+    }
     if (this.r2.some((d) => d.canli)) { this.kapiAcik = false; this.kapiSure = -1; }
     // Doğuşta parçalar hemen (yükleme görülmez: doğuş yeri kayıt noktası).
     const d = this.dogusYeri();
     this.parcaDuzen(d.x, d.z, true);
-    this.isik = this.isikHedef = d.x >= ISIK_SINIR.gir ? 1 : 0;
+    this.isik = this.isikHedef = arenaTarafi(d.x, d.z) ? 2 : d.x >= ISIK_SINIR.gir ? 1 : 0;
     this.sahne?.isikKoy(this.isik);
+    this.ox = d.x; this.oz = d.z;
     this.ruzgar(d.x);
   }
 
@@ -220,12 +328,19 @@ export class SaribelBolumu implements Bolum {
   private parcaDuzen(x: number, z: number, hemen = false): void {
     if (!this.sahne) return;
     const p = this.parcalar;
-    // Parça 2: K2'ye yaklaşınca (rampanın tepesi) ya da Parça 2'de doğunca.
-    if (!p.yukluMu(2) && (x > 55 || (x > 30 && zeminY(x, z) > 20))) p.yuklendi(2, hemen);
+    // Parça 2: K2'ye yaklaşınca (rampanın tepesi) ya da Parça 2'de doğunca. Kart 19: arena tarafında değil
+    // (arenaya girince atılır, geri dönerken arena yolunda z > −52'de yeniden kurulur).
+    const p3Yolu = x > 150 && z <= P2_GERI;
+    if (!p.yukluMu(2) && !p3Yolu && (x > 55 || (x > 30 && zeminY(x, z) > 20))) p.yuklendi(2, hemen);
+    if (p.yukluMu(2) && arenaTarafi(x, z)) p.at(2);
+    // Parça 3: J'ye yaklaşınca (x > 135). Parça 1 yüklüyse (geri dönüş) en uzak parça olarak kendiliğinden atılır.
+    if (!p.yukluMu(3) && x > PARCA3_KUR) p.yuklendi(3, hemen);
     // Parça 1: Parça 2 tamamen içerideyken atılır; geri dönerken K2'ye 25 m kala yeniden kurulur.
     if (p.yukluMu(1) && x > PARCA1_AT) { p.at(1); for (const d of this.dusman1) d.grup.removeFromParent(); }
     else if (!p.yukluMu(1) && x < PARCA1_KUR) p.yuklendi(1, hemen);
     p.adim();
+    // Atılan parçanın düşmanları sahneden çıkar (Kart 19: kendiliğinden atma dahil).
+    for (const [no, l] of [[2, this.dusman2], [3, this.dusman3]] as const) if (!p.yukluMu(no)) for (const d of l) d.grup.removeFromParent();
   }
 
   /** Rüzgâr (savaş tasarımcısı): Parça 1 KD → GB, Parça 2'de doğuya (dere kurtları oyuncunun rüzgâr altında). */
@@ -239,9 +354,11 @@ export class SaribelBolumu implements Bolum {
     if (this.isik === this.isikHedef) return;
     const d = dt / ISIK_GECIS;
     this.isik = this.isik < this.isikHedef ? Math.min(this.isikHedef, this.isik + d) : Math.max(this.isikHedef, this.isik - d);
-    this.sahne?.isikKoy(0.5 - 0.5 * Math.cos(Math.PI * this.isik)); // easeInOutSine
+    // easeInOutSine, her bölüm (4a→4b, 4b→4c) kendi içinde.
+    const bas = this.isik > 1 ? 1 : 0, f = this.isik - bas;
+    this.sahne?.isikKoy(bas + 0.5 - 0.5 * Math.cos(Math.PI * f));
   }
-  isikHedefKoy(h: 0 | 1): void { this.isikHedef = h; }
+  isikHedefKoy(h: 0 | 1 | 2): void { this.isikHedef = h; }
 
   guncelle(dt: number, o: Oyuncu): void {
     this.zaman += dt;
@@ -260,7 +377,9 @@ export class SaribelBolumu implements Bolum {
     }
     this.parcaDuzen(p.x, p.z);
     this.ruzgar(p.x);
-    if (p.x >= ISIK_SINIR.gir) this.isikHedef = 1;
+    if (arenaTarafi(p.x, p.z)) this.isikHedef = 2;
+    else if (this.isikHedef === 2 && p.z > -51) this.isikHedef = 1;
+    else if (this.isikHedef !== 2 && p.x >= ISIK_SINIR.gir) this.isikHedef = 1;
     else if (p.x < ISIK_SINIR.cik) this.isikHedef = 0;
     this.isikAdim(dt);
     this.korunak(p.x, p.z);
@@ -282,10 +401,28 @@ export class SaribelBolumu implements Bolum {
       this.araSahne.basla();
       this.kaydetIste();
     }
-    // Kemik boğazı girişi (J): Parça 3 sınırı (Kart 19).
-    const kemik = icindeKutu(KEMIK_GIRISI, p.x, p.z);
-    if (kemik && !this.kemikte) { o.savunma.metin('Kemik boğazı · Parça 3 yapımda', '#efe4cc'); this.parcalar.yuklendi(3); }
+    // Kart 19: Malgun ve korumaları, Parça 3 yüklüyken oyuncu J'ye yaklaşınca bir kez (Kart 18 maddeleri Parça 3'ü K2'de
+    // elle yükler; düşman sayıları değişmesin). Sarı-Bel tamamlandıysa kurulmaz.
+    if (!this.malgun && !this.tamam && this.parcalar.yukluMu(3) && p.x > PARCA3_KUR) {
+      this.dusman3Kur();
+      for (const d of this.dusman3) if (!d.grup.parent) this.arac?.sahne.add(d.grup);
+    }
+    // Kart 19: ⑥ kemik boğazı (yer yazısı) ve K3; ⑦ arena kapısı.
+    const kemik = icindeKutu(KEMIK_GIRISI, p.x, p.z) || icindeKutu(KEMIK_BOGAZI, p.x, p.z);
+    if (kemik && !this.kemikte && !this.bogazda) this.yerYazisi('Kemik boğazı');
     this.kemikte = kemik;
+    this.bogazda = icindeKutu(KEMIK_BOGAZI, p.x, p.z);
+    const k3 = KAYIT_NOKTALARI.K3;
+    if (this.kayitNoktasi !== 'K3' && Math.hypot(p.x - k3.x, p.z - k3.z) < K2_YAKIN) {
+      this.kayitNoktasi = 'K3';
+      this.yerYazisi('Kayıt: K3');
+      this.kaydetIste();
+    }
+    const arenaIci = arenada(p.x, p.z);
+    if (arenaIci && !this.arenaYazi && !this.tamam) this.yerYazisi('Malgun\'un arenası');
+    this.arenaYazi = arenaIci;
+    this.kacis(p.x, p.z);
+    this.sonGuncelle(dt);
     // Gizli yerler: yer tutucu yazı (asıl metin ayrı iş: kültür danışmanı + kullanıcı onayı).
     for (const g of GIZLI_YERLER) {
       if (this.buluntular.includes(g.ad) || Math.hypot(p.x - g.x, p.z - g.z) > GI_YAKIN) continue;
@@ -299,11 +436,35 @@ export class SaribelBolumu implements Bolum {
     if (this.sahne && this.arac) this.sahne.uzakGuncelle(this.arac.kamera, this.parcalar.yukluMu(2), this.gorulen.includes('Beejin'));
   }
 
+  /** Kart 19 (savaş tasarımcısı): kapıdan kaçış. Arena kenarından > 6 m dışarıda Malgun donar, korumalar bırakır; < 4 m'de devam. */
+  private kacis(x: number, z: number): void {
+    const dis = z >= ARENA.z ? Math.max(0, Math.hypot(x - ARENA.x, z - ARENA.z) - ARENA.r) : 0;
+    if (dis > KACIS.don) this.malgunDonuk = true;
+    else if (dis < KACIS.devam) this.malgunDonuk = false;
+    if (this.malgunDonuk) for (const k of this.korumalar) if (k.canli && !this.vazgecen.has(k) && !BOSTA.has((k as unknown as { durum: string }).durum)) this.vazgec(k);
+  }
+
+  /** Kart 19: bölüm sonu yazıları (bitir() yazısından ≥3 sn sonra; üst üste binmez). */
+  private sonGuncelle(dt: number): void {
+    if (this.sonSure < 0) return;
+    this.sonSure -= dt;
+    if (this.sonSure > 0) return;
+    const o = this.arac?.oyuncu;
+    if (this.sonAdim === 0) {
+      o?.savunma.metin('Kırk Çilten\'in desteği verildi (Kut dolu)', '#dfeaff');
+      this.sonAdim = 1;
+      this.sonSure = SON_ARA;
+    } else {
+      this.yerYazisi('Sarı-Bel tamamlandı (yapımda)');
+      this.sonSure = -1;
+    }
+  }
+
   /** Kart 18 (savaş tasarımcısı): balbal düzlüğü koruması. */
   private korunak(x: number, z: number): void {
     const o = this.arac?.oyuncu;
     if (!o) return;
-    const hepsi = [...this.dusman1, ...this.dusman2];
+    const hepsi = [...this.dusman1, ...this.dusman2, ...this.dusman3];
     const oyuncuIcerde = korunakta(x, z);
     for (const d of hepsi) {
       if (!d.canli) continue;
@@ -313,7 +474,9 @@ export class SaribelBolumu implements Bolum {
       }
       // Hiçbir düşman düzlüğe (+2 m) girmez: içine düşen en yakın kenarın dışına itilir.
       const k = d.konum;
-      for (const r of KORUNAK) {
+      // Kart 19: kemik boğazı düşmansız (bölge kuralı; korunak değil, oyuncu görünmez olmaz).
+      if (dusmansiz(k.x, k.z)) this.bogazaGiren++;
+      for (const r of [...KORUNAK, ...DUSMANSIZ]) {
         if (!icindeKutu(r, k.x, k.z)) continue;
         const sec = [[k.x - r.x1, r.x1 - 0.05, 0], [r.x2 - k.x, r.x2 + 0.05, 0], [k.z - r.z1, r.z1 - 0.05, 1], [r.z2 - k.z, r.z2 + 0.05, 1]] as const;
         const en = [...sec].sort((a, b) => a[0] - b[0])[0];
@@ -344,7 +507,7 @@ export class SaribelBolumu implements Bolum {
       l.setMatrixAt(n++, m);
     };
     koy(p.x, p.z, 1.1);
-    for (const d of [...this.dusman1, ...this.dusman2]) {
+    for (const d of [...this.dusman1, ...this.dusman2, ...this.dusman3]) {
       if (!d.canli || !d.grup.parent || !d.grup.visible) continue;
       if (Math.abs(d.konum.x - p.x) > 40 || Math.abs(d.konum.z - p.z) > 40) continue;
       koy(d.konum.x, d.konum.z, 1.1);
@@ -394,7 +557,7 @@ export class SaribelBolumu implements Bolum {
   }
 
   satir(): string {
-    return `Sarı-Bel: kayıt ${this.kayitNoktasi} · R3 ${this.kapiAcik ? 'uyanık' : 'uykuda'} · peşte ${this.peste} · parçalar ${this.parcalar.satir()} · ışık ${this.isik.toFixed(2)} · bulunan ${this.buluntular.join(', ') || 'yok'}`;
+    return `Sarı-Bel${this.tamam ? ' (tamamlandı)' : ''}: kayıt ${this.kayitNoktasi}${this.malgunDonuk ? ' · Malgun donuk' : ''} · R3 ${this.kapiAcik ? 'uyanık' : 'uykuda'} · peşte ${this.peste} · parçalar ${this.parcalar.satir()} · ışık ${this.isik.toFixed(2)} · bulunan ${this.buluntular.join(', ') || 'yok'}`;
   }
 }
 

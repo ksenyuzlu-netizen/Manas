@@ -94,14 +94,61 @@ export const BOLGE2 = {
   dere: { x1: 96, x2: 132, z1: -36, z2: -17 },
 } as const;
 
+// ---------------------------------------------------------------- Kart 19: Parça 3 (⑥ kemik boğazı, ⑦ Malgun arenası)
+// Yerleşim: kemik boğazı J'nin doğusunda (tek yol, düşmansız); K3 gözcü devriye ucuna ≥25 m (plan §2). Arena boğazın
+// kuzeydoğusunda: yarım daire, kuzeyde düz yüksek kaya duvarı, tek giriş güneyde (4 m). Hepsi düz, y 25.
+const J_BOGAZ: Kapsul = { a: { x: 144, z: -47, y: 25 }, b: { x: 153, z: -47, y: 25 }, w: YOL_YARI_EN };
+/** ⑥ Kemik boğazı (~12 × 8 m, nefes alanı, düşmansız). */
+export const KEMIK_BOGAZI: Dikdortgen = { ad: 'kemik boğazı', x1: 152, x2: 164, z1: -51, z2: -43, y: 25 };
+/** ⑦ Malgun arenası: yarım daire (merkez = kuzey duvarın ortası), güney yarısı yürünebilir. */
+export const ARENA = { x: 170, z: -68.5, r: 12.5, y: 25, kapiEn: 4 } as const;
+/** Arena kapısı (güney ucu) ve boğazdan kapıya yol. */
+export const ARENA_KAPI = { x: ARENA.x, z: ARENA.z + ARENA.r } as const;
+export const ARENA_YOLU: Nokta3[] = [
+  { x: 160, z: -47, y: 25 },
+  { x: 166, z: -48.5, y: 25 },
+  { x: 170, z: -51.5, y: 25 },
+  { x: ARENA_KAPI.x, z: ARENA_KAPI.z + 0.5, y: 25 },
+];
+/** Katır koşu çizgisi (#104, plan §2): duvara paralel, duvardan 4 m, ~21 m. Bu kartta yalnız BOŞ tutulur (engel yok). */
+export const KATIR_CIZGISI = { z: ARENA.z + 4, x1: ARENA.x - 10.5, x2: ARENA.x + 10.5 } as const;
+/** Arena bölgesi (korumalar ve Malgun için; kapı dahil). */
+export const ARENA_BOLGE = { x1: ARENA.x - ARENA.r - 1.5, x2: ARENA.x + ARENA.r + 1.5, z1: ARENA.z - 1.5, z2: ARENA_KAPI.z + 1 } as const;
+/** Oyuncu arenanın içinde mi (yarım daire; kapı ağzı dahil). */
+export function arenada(x: number, z: number): boolean {
+  return z >= ARENA.z && Math.hypot(x - ARENA.x, z - ARENA.z) <= ARENA.r + 0.5;
+}
+/** Kemik boğazı ve J–boğaz yolu: düşman giremez (bölge kuralı; korunak değil: oyuncu görünmez olmaz). */
+export const DUSMANSIZ: { x1: number; x2: number; z1: number; z2: number }[] = [
+  { x1: 149, x2: 166, z1: -52, z2: -42 },
+];
+export function dusmansiz(x: number, z: number): boolean {
+  for (const r of DUSMANSIZ) if (x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2) return true;
+  return false;
+}
+
 const KAPSULLER: Kapsul[] = [];
 for (let i = 0; i + 1 < YOL.length; i++) KAPSULLER.push({ a: YOL[i], b: YOL[i + 1], w: YOL_YARI_EN });
 KAPSULLER.push(PATIKA);
 for (const c of [SIRT, DERE]) for (let i = 0; i + 1 < c.length; i++) KAPSULLER.push({ a: c[i], b: c[i + 1], w: YOL_YARI_EN });
-KAPSULLER.push(TUFEKCI_RAMPA, GI3_PATIKA, K2_BAGLANTI);
-const DIKDORTGENLER = [...ALANLAR, SEKI, BALBAL_DUZLUGU, BAKIS, DERE_DUZLUGU, TUFEKCI_KAYASI, KEMIK_GIRISI];
+KAPSULLER.push(TUFEKCI_RAMPA, GI3_PATIKA, K2_BAGLANTI, J_BOGAZ);
+for (let i = 0; i + 1 < ARENA_YOLU.length; i++) KAPSULLER.push({ a: ARENA_YOLU[i], b: ARENA_YOLU[i + 1], w: ARENA.kapiEn / 2 });
+const DIKDORTGENLER = [...ALANLAR, SEKI, BALBAL_DUZLUGU, BAKIS, DERE_DUZLUGU, TUFEKCI_KAYASI, KEMIK_GIRISI, KEMIK_BOGAZI];
 
-export const KAYIT_NOKTALARI = { K1: { x: -28, z: 36, yon: Math.atan2(16, -14) }, K2: { x: 48, z: -34, yon: Math.PI / 2 } } as const;
+/** Yarım daire (arena): noktaya en yakın iç nokta (pay kadar içeride) ve kenar uzaklığı. */
+function arenaYakin(x: number, z: number, pay: number): { d: number; qx: number; qz: number } {
+  const R = Math.max(0.01, ARENA.r - pay);
+  let qx = x, qz = Math.max(z, ARENA.z + pay);
+  const dx = qx - ARENA.x, dz = qz - ARENA.z, L = Math.hypot(dx, dz);
+  if (L > R) { qx = ARENA.x + (dx / L) * R; qz = ARENA.z + (dz / L) * R; }
+  return { d: Math.hypot(x - qx, z - qz), qx, qz };
+}
+
+export const KAYIT_NOKTALARI = {
+  K1: { x: -28, z: 36, yon: Math.atan2(16, -14) },
+  K2: { x: 48, z: -34, yon: Math.PI / 2 },
+  K3: { x: 162.5, z: -46, yon: 1.9 }, // Kart 19: kemik boğazının doğu ucu, boğaz boyunca arena yoluna (doğu) bakar
+} as const;
 export const GIZLI_YERLER = [
   { ad: 'Gİ1', x: -33.5, z: 12 }, // çayırın batı kenarı, kaya arkası
   { ad: 'Gİ2', x: 56, z: -2 }, // kıvrım 1'in altı, sekide
@@ -130,6 +177,7 @@ function sekilUzak(x: number, z: number, out: { d: number; y: number }[]): void 
     const dx = Math.max(r.x1 - x, 0, x - r.x2), dz = Math.max(r.z1 - z, 0, z - r.z2);
     out.push({ d: Math.hypot(dx, dz), y: r.y });
   }
+  out.push({ d: arenaYakin(x, z, 0).d, y: ARENA.y });
 }
 
 const _s: { d: number; y: number }[] = [];
@@ -159,7 +207,16 @@ export function zeminHesap(x: number, z: number): number {
   const kuzeyDus = -Math.min(30, Math.max(0, -z - 56) * 1.0);
   const guneyDus = -Math.min(10, Math.max(0, z + 14) * 0.35);
   const doguYuk = Math.min(22, Math.max(0, x - 150) * 0.45) * Math.min(1, Math.max(0, (z + 75) / 20));
-  const ek2 = kuzeyDus + guneyDus + doguYuk + dalga * 0.7;
+  let ek2 = kuzeyDus + guneyDus + doguYuk + dalga * 0.7;
+  // Kart 19: arena çevresinde (merkezden 14 → 32 m) yükselti eki bastırılır: doğudaki tepe arena kamerasını örtmesin.
+  // Duvarın arkası (kuzey) bastırılmaz: vadiye iner. Yanlarda alçak, hafif dalgalı çayır.
+  const ar = Math.hypot(x - ARENA.x, z - (ARENA.z + 4));
+  // Teknik sanatçı: kemik boğazının yamaçları bastırılmaz (kaya duvarı süsü havada kalmasın): yalnız x > 165 ya da z < −53.
+  const w = Math.max(Math.min(1, Math.max(0, (x - 163) / 4)), Math.min(1, Math.max(0, (-z - 52) / 3)));
+  if (z > ARENA.z - 3 && w > 0) {
+    const b = 1 - (1 - Math.min(1, Math.max(0, (ar - 14) / 18))) * w;
+    ek2 = ek2 * b + (1 - b) * (dalga * 0.25 - 0.3);
+  }
   return y + uzak * ((1 - p2) * ek1 + p2 * ek2);
 }
 
@@ -167,7 +224,7 @@ export function zeminHesap(x: number, z: number): number {
 /** Zemin ağının sınırı (Kart 18: Parça 2 ve sise kadar uzanan vadi için genişledi). */
 export const SINIR = { x1: -70, x2: 240, z1: -140, z2: 70 };
 /** Ön hesaplı ızgaranın sınırı: yürünebilir alan + pay (dışı seyrek çağrılır, doğrudan hesaplanır). */
-const IZ = { x1: -70, x2: 160, z1: -80, z2: 70 };
+const IZ = { x1: -70, x2: 190, z1: -84, z2: 70 }; // Kart 19: Parça 3 (arena) dahil (teknik sanatçı: ~161 bin hücre)
 const ADIM = 0.5;
 const NX = Math.round((IZ.x2 - IZ.x1) / ADIM) + 1;
 const NZ = Math.round((IZ.z2 - IZ.z1) / ADIM) + 1;
@@ -194,7 +251,7 @@ export function zeminY(x: number, z: number): number {
 export function icinde(x: number, z: number, pay: number): boolean {
   for (const k of KAPSULLER) if (kapsulYakin(k, x, z).d <= k.w - pay) return true;
   for (const r of DIKDORTGENLER) if (x >= r.x1 + pay && x <= r.x2 - pay && z >= r.z1 + pay && z <= r.z2 - pay) return true;
-  return false;
+  return arenaYakin(x, z, pay).d <= 1e-6;
 }
 
 /**
@@ -217,6 +274,7 @@ export function sinirla(p: { x: number; z: number }, r: number): void {
     const d = Math.hypot(qx - p.x, qz - p.z);
     if (d < en) { en = d; ex = qx; ez = qz; }
   }
+  { const a = arenaYakin(p.x, p.z, r); if (a.d < en) { ex = a.qx; ez = a.qz; } }
   p.x = ex;
   p.z = ez;
 }
@@ -236,13 +294,37 @@ const YOL_BIRIKIM = birikim(YOL);
 const K2_NOKTA: Nokta3 = { x: 48, z: -34, y: 24 };
 const SIRT_TAM: Nokta3[] = [K2_NOKTA, { x: 60, z: -38, y: 24 }, { x: 80, z: -50, y: 24 }, ...SIRT];
 const DERE_TAM: Nokta3[] = [K2_NOKTA, { x: 60, z: -38, y: 24 }, ...DERE];
+/** Kart 19: Parça 3 çizgisi: J → kemik boğazı → arena kapısı → arena ortası. */
+const ARENA_TAM: Nokta3[] = [{ x: 142, z: -47, y: 25 }, { x: 153, z: -47, y: 25 }, ...ARENA_YOLU, { x: ARENA.x, z: ARENA.z + 6, y: 25 }];
 const CIZGILER = [
   { c: YOL, b: YOL_BIRIKIM },
   { c: SIRT_TAM, b: birikim(SIRT_TAM) },
   { c: DERE_TAM, b: birikim(DERE_TAM) },
+  { c: ARENA_TAM, b: birikim(ARENA_TAM) },
 ];
+/** Çizgiye yatay + dikey (×2) uzaklık. */
+function cizgiUzak(ci: (typeof CIZGILER)[number], x: number, z: number): number {
+  const { c } = ci;
+  let en = Infinity;
+  for (let i = 0; i + 1 < c.length; i++) {
+    const k = kapsulYakin({ a: c[i], b: c[i + 1], w: 0 }, x, z);
+    en = Math.min(en, k.d + Math.abs(zeminY(x, z) - (c[i].y + (c[i + 1].y - c[i].y) * k.t)) * 2);
+  }
+  return en;
+}
+/**
+ * Kart 19 (Kart 18 teknik küçüğü: sınır histerezisi): sırt/dere sınırında (z −42 ± 3 m) çizgi keskin eşikle değil,
+ * iki çizgiye uzaklıkla seçilir; seçim 1,5 m'den büyük farkla değişir (son seçim kalır). J'nin doğusu (x > 146) Parça 3.
+ */
+let sonSirtDere = 1;
 function cizgiSec(x: number, z: number): (typeof CIZGILER)[number] {
-  return x < 55 ? CIZGILER[0] : z < -42 ? CIZGILER[1] : CIZGILER[2];
+  if (x < 55) return CIZGILER[0];
+  if (x > 146) return CIZGILER[3];
+  if (Math.abs(z + 42) > 3) { sonSirtDere = z < -42 ? 1 : 2; return CIZGILER[sonSirtDere]; }
+  const ds = cizgiUzak(CIZGILER[1], x, z), dd = cizgiUzak(CIZGILER[2], x, z);
+  if (ds + 1.5 < dd) sonSirtDere = 1;
+  else if (dd + 1.5 < ds) sonSirtDere = 2;
+  return CIZGILER[sonSirtDere];
 }
 function cizgiParam(ci: (typeof CIZGILER)[number], x: number, z: number): number {
   const { c, b } = ci;

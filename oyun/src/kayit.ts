@@ -19,8 +19,8 @@ export interface Kayit {
   ayarlar: { zorluk: Zorluk; kameraUzaklik: number; sarsinti: number; fov: number };
   /** Yalnızca deneme sahnesi için: kapsülün yeri. */
   deneme: { x: number; z: number; yon: number };
-  /** Kart 17: Sarı-Bel (yapımda): son kayıt noktası ve bulunan gizli yerler. Kart 18: görülen ara sahneler (bir kez oynar). */
-  saribel: { kayitNoktasi: string; buluntular: string[]; gorulen: string[] };
+  /** Kart 17: Sarı-Bel (yapımda): son kayıt noktası ve bulunan gizli yerler. Kart 18: görülen ara sahneler (bir kez oynar). Kart 19: K3, tamam (Malgun yenildi). */
+  saribel: { kayitNoktasi: string; buluntular: string[]; gorulen: string[]; tamam?: boolean };
   zaman: number;
 }
 

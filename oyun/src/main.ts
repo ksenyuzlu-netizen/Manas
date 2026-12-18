@@ -14,7 +14,7 @@ import { uyariOklari } from './uyariOklari';
 import { bolumSec } from './bolumler/bolum';
 import { DENEME_BOLUMU } from './bolumler/0-deneme/deneme';
 import { SaribelBolumu } from './bolumler/4-saribel/saribel';
-import { ISIK, saribelSahneKur } from './bolumler/4-saribel/sahne';
+import { saribelSahneKur } from './bolumler/4-saribel/sahne';
 import { bolumBolumu } from './gosterge';
 
 const tuval = document.getElementById('tuval') as HTMLCanvasElement;
@@ -40,7 +40,7 @@ const bolumKimlik = bolumSec();
 const saribel = bolumKimlik === 'saribel' ? new SaribelBolumu() : null;
 const sbSahne = saribel ? saribelSahneKur() : null;
 const { scene, manas, engeller, carpismalar, otlar, gunes } = sbSahne ?? sahneKur();
-const gunesOfset = sbSahne ? ISIK.gunes.ofset : new THREE.Vector3(10, 14, 6);
+const gunesOfset = sbSahne ? sbSahne.gunesOfset : new THREE.Vector3(10, 14, 6);
 const kamera = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
 
 function boyutla(): void {
@@ -87,7 +87,8 @@ gosterge.bolumEkle(ayarBolumu([
   { ad: 'Gözcüleri yeniden getir', eylem: () => { for (const g of oyuncu.gozculer) g.sifirla(); } },
   { ad: 'Canı doldur', eylem: () => oyuncu.savunma.yenile() },
 ]));
-const hud = new Hud(oyuncu.savunma, oyuncu.savas, () => oyuncu.kirkCilten());
+const hud = new Hud(oyuncu.savunma, oyuncu.savas, () => oyuncu.kirkCilten(), () => oyuncu.cilten.kilitli);
+if (saribel) saribel.yerYazisi = (m) => hud.yerYazisi(m); // Kart 19: kontrastlı yer yazısı
 gosterge.ekSatirlar = () => [oyuncu.durumSatiri(), oyuncu.savas.durumSatiri(manas.position), oyuncu.savunma.durumSatiri(), oyuncu.hak.satir(), ...oyuncu.yagmacilar.map((y) => y.durumSatiri()), oyuncu.suru.satir(), ...oyuncu.suru.kurtlar.map((k) => k.durumSatiri()), `Gizlenme: ${oyuncu.gizli ? 'otta, eğik' : 'açıkta'}`, ...oyuncu.gozculer.map((g) => g.durumSatiri()), ...oyuncu.kalkanlilar.map((k) => k.durumSatiri()), ...oyuncu.uzakcilar.map((u) => u.durumSatiri()), oyuncu.malgun?.durumSatiri() ?? '', oyuncu.kocacas?.durumSatiri() ?? '', oyuncu.albarsti?.durumSatiri() ?? '', oyuncu.cilten.durum(), oyuncu.almambet.durumSatiri(), zorluk.satir(), ayarSatiri(), saribel?.satir() ?? ''];
 sesHazirla();
 const saat = new THREE.Clock();
@@ -100,7 +101,9 @@ void (async () => {
   kayit = await kayitci.yukle();
   if (saribel) {
     // Kart 17: Sarı-Bel son kayıt noktasından başlar (K1/K2); gizli yerler hatırlanır.
-    saribel.kayitNoktasi = kayit.saribel.kayitNoktasi === 'K2' ? 'K2' : 'K1';
+    const kn = kayit.saribel.kayitNoktasi;
+    saribel.kayitNoktasi = kn === 'K2' || kn === 'K3' ? kn : 'K1'; // Kart 19: K3
+    saribel.tamam = !!kayit.saribel.tamam;
     saribel.buluntular = [...kayit.saribel.buluntular];
     saribel.gorulen = [...(kayit.saribel.gorulen ?? [])];
     saribel.piriltiKoy();
@@ -110,7 +113,11 @@ void (async () => {
 })();
 
 function kaydet(): void {
-  if (saribel) kayit.saribel = { kayitNoktasi: saribel.kayitNoktasi, buluntular: [...saribel.buluntular], gorulen: [...saribel.gorulen] };
+  if (saribel) {
+    kayit.saribel = { kayitNoktasi: saribel.kayitNoktasi, buluntular: [...saribel.buluntular], gorulen: [...saribel.gorulen], tamam: saribel.tamam };
+    // Kart 19: Malgun yenilince Kırk Çilten yetenek olarak kayda girer.
+    if (saribel.tamam && !kayit.yetenekler.includes('kirk-cilten')) kayit.yetenekler.push('kirk-cilten');
+  }
   else kayit.deneme = oyuncu.konumAl();
   const simdi = performance.now();
   kayit.ayarlar.zorluk = zorluk.adi;
@@ -132,7 +139,7 @@ gosterge.yeniOyun = () => {
   void (async () => {
     await kayitci.sifirla();
     kayit = yeniKayit();
-    if (saribel) { saribel.kayitNoktasi = 'K1'; saribel.buluntular = []; saribel.gorulen = []; saribel.piriltiKoy(); }
+    if (saribel) { saribel.kayitNoktasi = 'K1'; saribel.buluntular = []; saribel.gorulen = []; saribel.tamam = false; saribel.piriltiKoy(); }
     oyuncu.yenidenBasla();
     oturumBasi = performance.now();
   })();
@@ -176,4 +183,4 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Yalnız geliştirme sunucusunda: denemeler için oyun nesnesine erişim (yayın sürümüne girmez).
-if (import.meta.env.DEV) { (window as unknown as { bolum: unknown }).bolum = saribel; (window as unknown as { kontrol: unknown }).kontrol = kontrol; (window as unknown as { oyun: unknown }).oyun = oyuncu; (window as unknown as { cizer: unknown }).cizer = renderer; (window as unknown as { efekt: unknown }).efekt = efekt; }
+if (import.meta.env.DEV) { (window as unknown as { bolum: unknown }).bolum = saribel; (window as unknown as { kontrol: unknown }).kontrol = kontrol; (window as unknown as { oyun: unknown }).oyun = oyuncu; (window as unknown as { cizer: unknown }).cizer = renderer; (window as unknown as { efekt: unknown }).efekt = efekt; (window as unknown as { hud: unknown }).hud = hud; }

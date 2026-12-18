@@ -29,6 +29,12 @@ export interface Bolum {
   diril?(d: { canli: boolean } | { kurtlar: { canli: boolean }[] }): boolean;
   /** Yeniden başlarken bölümün kendi durumu (uyku kapıları). */
   sifirla?(): void;
+  /** Kart 19: patron dövüşünde düşünce doğulan yer (Sarı-Bel: K3). Yoksa deneme alanındaki sabit giriş. */
+  patronGirisi?(): { x: number; z: number; yon: number };
+  /** Kart 19 (sinematograf): bölümün kendi patron kamerası (Sarı-Bel arenası). */
+  readonly patronKamera?: { uzak: number; yakinUzak: number; egim: number; k: number; ust: number; boy: number };
+  /** Kart 19 (sinematograf, Kart 18 küçüğü): keşif kamera uzaklığı çarpanı ve omuz kayması (sırtta yakın). */
+  kesifKadraj?(): { uzakCarpan: number; omuz: number } | null;
   /** Kart 18: ara sahne (etkinken düşmanlar donar, oyuncu denetimi kapalı; kamera ara sahnenin). */
   araSahne?: { readonly etkin: boolean; guncelle(dt: number, kamera: THREE.PerspectiveCamera, o: Oyuncu): void };
 }

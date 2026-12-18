@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { zeminY } from './bolumler/zemin';
 import type { Savas, Hedef } from './savas';
 import type { Savunma } from './savunma';
 
@@ -79,23 +80,26 @@ export class KirkCilten {
     sahne.add(this.halka);
   }
 
+  /** Kart 19: Sarı-Bel'de Malgun yenilene kadar kilitli (sonunda verilir; plan §1). Deneme alanında hep açık. */
+  kilitli = false;
+
   get aktif(): boolean { return this.kalan > 0; }
 
   durum(): string {
-    return `Kut ${Math.round(this.savas.kut)}/${this.savas.kutEn}${this.aktif ? ` · Kırk Çilten ${this.kalan.toFixed(1)} sn` : ''}`;
+    return `Kut ${Math.round(this.savas.kut)}/${this.savas.kutEn}${this.kilitli ? ' · Kırk Çilten henüz verilmedi' : ''}${this.aktif ? ` · Kırk Çilten ${this.kalan.toFixed(1)} sn` : ''}`;
   }
 
   /** Kut doluysa Kırk Çilten gelir; doluysa true. */
   cagir(oyuncu: THREE.Vector3): boolean {
-    if (this.savas.kut < this.savas.kutEn || this.aktif) return false;
+    if (this.kilitli || this.savas.kut < this.savas.kutEn || this.aktif) return false;
     this.savas.kut = 0;
     this.kalan = SURE;
     this.halkaSure = 0.8;
     this.halka.visible = true;
-    this.halka.position.set(oyuncu.x, 0.05, oyuncu.z);
+    this.halka.position.set(oyuncu.x, oyuncu.y + 0.05, oyuncu.z);
     this.ruhlar.forEach((r, i) => {
       r.aci = (i / SAYI) * Math.PI * 2;
-      r.grup.position.set(oyuncu.x + Math.sin(r.aci) * 2, 0, oyuncu.z + Math.cos(r.aci) * 2);
+      r.grup.position.set(oyuncu.x + Math.sin(r.aci) * 2, oyuncu.y, oyuncu.z + Math.cos(r.aci) * 2);
       r.grup.rotation.y = r.aci;
       r.grup.visible = true;
       r.hedef = null;
@@ -132,7 +136,7 @@ export class KirkCilten {
     const sonum = Math.min(1, this.kalan / 0.8, (SURE - this.kalan) / 0.4);
     this.mat.opacity = this.koyu.opacity = 0.85 * Math.max(0, sonum);
     this.isik.intensity = 3 * Math.max(0, sonum);
-    this.isik.position.set(oyuncu.x, 2.5, oyuncu.z);
+    this.isik.position.set(oyuncu.x, oyuncu.y + 2.5, oyuncu.z);
     if (this.kalan <= 0) { this.bitir(); this.savunma.metin('Çiltenler çekildi', '#9fb8d8'); return; }
 
     const sayim = this.sayim;
@@ -187,9 +191,10 @@ export class KirkCilten {
         const yon = new THREE.Vector2(r.hedef.konum.x - r.grup.position.x, r.hedef.konum.z - r.grup.position.z).normalize();
         this.savunma.sekYok = true;
         try { r.hedef.vurul(yon, 1, hasar, ISIRIK_DENGE); } finally { this.savunma.sekYok = false; }
-        r.grup.position.y = 0.25; // sıçrayış
+        r.grup.position.y = zeminY(r.grup.position.x, r.grup.position.z) + 0.25; // sıçrayış (Kart 19: yükseltide yerden)
       } else {
-        r.grup.position.y = Math.max(0, r.grup.position.y - dt * 1.5);
+        const yer = zeminY(r.grup.position.x, r.grup.position.z);
+        r.grup.position.y = Math.max(yer, Math.min(r.grup.position.y, yer + 0.25) - dt * 1.5);
       }
     }
   }
