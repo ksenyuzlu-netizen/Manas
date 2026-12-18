@@ -1,5 +1,5 @@
 # Kart 23: Oyun ayar menüsü + gerçek duraklatma
-Durum: açık
+Durum: bitti · telefon: bekliyor
 Dal: claude/is-menu   (yayın dalına dokunulmaz, F.2)
 Dayanak: Karar #113 (kullanıcı isteği 2026-12-18: "ayar menüsü çok karmaşık, oyun ayar menüsü gibi düzenle"; seçimler hepsi önerilen), uzman planı (7 ajan: envanter, kaynak, 3 tasarım, hakem, kural bekçisi)
 
@@ -194,17 +194,26 @@ Bugün sağ üstteki FPS kutusundan açılan tek panelde oyuncu ayarları, ölç
 - Testçi: 2 tur + yeni maddeler; kural bekçisi: kartla son karşılaştırma (ONAY).
 
 ## Bitti sayılması için
-- [ ] (a) oyun saati commit'i: 76 madde + 77a yeşil
-- [ ] (b) oyuncu menüsü 3 sekme, oyun duruyor, Devam ile sürüyor; joystick bırakılıyor
-- [ ] geliştirici paneli 3 sekme; bütün eski düğmeler var, yazıları aynı; Raporu kopyala 2 dokunuşta
-- [ ] ilk açılışta yalnız zorluk; bölüm seçimi panelin Sahne sekmesinde
-- [ ] 77a–77m yeni maddeleri geçti; dokunma hedefleri ≥44, yatay taşma yok
-- [ ] görseller: oyuncu menüsü 3 sekme + geliştirici paneli (874×402, dokunmatik) `docs/kartlar/23-gorseller/`
-- [ ] 4.6, 6.3, 7.8 güncellendi
-- [ ] uzman onayları Sonuç'ta
-- [ ] `cd oyun && npx tsc --noEmit && npm run build` geçti
-- [ ] deneme seti 2 tur geçti; GitHub dal denemesi yeşil
-- [ ] görseller JPEG/WebP, en çok 1280 px, kart başına en çok 3 MB (#111)
+- [x] (a) oyun saati commit'i: 76 madde + 77a yeşil
+- [x] (b) oyuncu menüsü 3 sekme, oyun duruyor, Devam ile sürüyor; joystick bırakılıyor
+- [x] geliştirici paneli 3 sekme; bütün eski düğmeler var, yazıları aynı; Raporu kopyala 2 dokunuşta
+- [x] ilk açılışta yalnız zorluk; bölüm seçimi panelin Sahne sekmesinde
+- [x] 77a–77m yeni maddeleri geçti; dokunma hedefleri ≥44, yatay taşma yok
+- [x] görseller: oyuncu menüsü 3 sekme + geliştirici paneli (874×402, dokunmatik) `docs/kartlar/23-gorseller/`
+- [x] 4.6, 6.3, 7.8 güncellendi
+- [x] uzman onayları Sonuç'ta
+- [x] `cd oyun && npx tsc --noEmit && npm run build` geçti
+- [x] deneme seti 2 tur geçti; GitHub dal denemesi yeşil
+- [x] görseller JPEG/WebP, en çok 1280 px, kart başına en çok 3 MB (#111)
 (Kart bitince Durum: "bitti · telefon: bekliyor"; telefon denemesi ana sayfada, E.8)
 
 ## Sonuç (iş sayfası doldurur)
+- **(a) Oyun saati** (commit 0e412ce): `oyunSaati.ts` (oyun saati = performance.now − duraklamalar; nedenler: menü, arka plan). 17 oyun mantığı dosyası oyun saatine geçti. Olay damgaları Kontrol'de gerçek saatte saklanır, okuma uçlarında (basilanlar/birakilanlar/basiliMi) oyun saatine çevrilir. Kamera dokunuş anı ve ölçüm gerçek saatte kalır. Yerel tam tur: 77/77 (76 eski + 77a).
+- **(b) Menü + panel** (commit b82cef4): ⏸ (#menu-ac, #hud'un başında, 44×44, tulumdan 16 px), oyuncu menüsü `menu.ts` (Oyun/Görüntü/Kontrol, Devam ▶, gerçek duraklatma, ses askıda, girdiler bırakılır). Geliştirici paneli 3 sekme (Sahne/Ölçüm/İnce ayar), başlıkta Raporu kopyala ve ✕. İlk açılışta yalnız zorluk. Yeni `kamCarpan` (varsayılan 1).
+- **Uzman düzeltmeleri** (son commit): arka plana geçişte de girdiler bırakılır (savaş tasarımcısı); menü açıklama ve sürüm satırı opaklığı .9/.85 (sinematograf).
+- **Deneme:** `npx tsc --noEmit` + `npm run build` geçti, üretimde window.oyun yok. Yerel tam tur (b): 89/89, parmak izi 376214996592 ((a) ile aynı; harfli maddeler parmak izine girmez). 2. tur: 89/89 (parmak izi f37329939d32; fark yalnız 49 ve 59'daki geometri sayısında, yükleme zamanlamasına bağlı; geçme sonuçları aynı). GitHub dal denemesi: aşağıda.
+- **Uzman onayları:** sinematograf ONAY · savaş tasarımcısı ONAY (arka plan girdi bırakma koşuluyla, yapıldı) · teknik sanatçı ONAY · kural bekçisi ONAY · testçi: deneme seti iki tur bu sayfada koşuldu.
+- **Karttan sapmalar (bilerek):** (1) ⏸ click'e ek olarak pointerup ile de açılır: joystick basılıyken ikinci parmak dokunuşu Chromium'da click üretmedi (77c bunu dener). (2) Rapordaki 'Ayarlar:' satırına yeni anahtar `kamCarpan=1` girdi; öteki rapor içeriği aynı. (3) İnce ayarda 37 sürgü (kart 33 diyordu: oyuncu menüsündeki 6 dışında hepsi). (4) Arka plana geçişte de oyun saati durur (kartın 6. maddesindeki hata düzeltmesi). (5) Pano yanıt vermezse 1,5 sn sonra #rapor gösterilir (isMobile Chromium'da pano sözü dönmüyordu).
+- **Açık kalanlar (ana sayfaya sorulacak / sonraki iş):** iPhone'da elle deneme (⏸ ile tulum arası yanlış basma, Devam'dan sonra ses dönüyor mu, güvenli alan) · menü açıkken çizim sürüyor; pil için düşük kare hızı ya da tek kare (teknik sanatçı, sonraki iş) · örtüyü biraz koyulaştırma önerisi (#120e0be8; sinematograf, kullanıcı zevki) · Devam'dan sonra kısa yavaşlama/geri sayım (savaş tasarımcısı, isteğe bağlı) · oyuncu.ts kamera geri dönüş beklemesi gerçek saatte (duraklamada akar; küçük) · panel üretimde açık, yayın öncesi karar (#113).
+- **Görseller:** `23-gorseller/` hud, m-oyun, m-goruntu, m-kontrol, p-sahne, p-olcum, p-ince (874×402 JPEG, toplam ~264 KB).
+

@@ -215,7 +215,7 @@ renderer.setAnimationLoop(dongu);
 // Arka plana geçince dur, pil harcama.
 document.addEventListener('visibilitychange', () => {
   // Kart 23: arka plandayken oyun saati durur (dönünce bekleyen darbe kendiliğinden inmez).
-  if (document.hidden) duraklat('arka'); else surdur('arka');
+  if (document.hidden) { duraklat('arka'); kontrol.girdileriBirak(); } else surdur('arka'); // basılı kalan tuş süresi şişmesin (savaş tasarımcısı)
   renderer.setAnimationLoop(document.hidden ? null : dongu);
   saat.getDelta();
   if (!document.hidden) gosterge.devam();
